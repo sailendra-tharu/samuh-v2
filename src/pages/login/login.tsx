@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Controller, useForm, type SubmitHandler } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Eye, EyeOff, Handshake, LogIn, LockKeyhole, Mail, PiggyBank, ShieldCheck, Users } from 'lucide-react'
+import { Eye, EyeOff, Handshake, LockKeyhole, Mail, PiggyBank, ShieldCheck, Users } from 'lucide-react'
 import { Input } from '../../components/ui/input'
 import { Button } from '../../components/ui/button'
 import hamroSamuhLogo from '../../assets/hamro-samuh-logo.svg'
@@ -174,7 +174,7 @@ export default function Login() {
             type="submit"
             disabled={isSubmitting}
           >
-            <LogIn /> {isSubmitting ? 'Signing in...' : 'Login'}
+           {isSubmitting ? 'Signing in...' : 'Login'}
           </Button>
         </form>
 
