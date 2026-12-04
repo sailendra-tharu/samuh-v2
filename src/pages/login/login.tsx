@@ -1,26 +1,12 @@
 import { useState } from 'react'
 import { Controller, useForm, type SubmitHandler } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { z } from 'zod'
 import { Eye, EyeOff, Handshake, LogIn, LockKeyhole, Mail, PiggyBank, ShieldCheck, Users } from 'lucide-react'
 import { Input } from '../../components/ui/input'
 import { Button } from '../../components/ui/button'
 import hamroSamuhLogo from '../../assets/hamro-samuh-logo.svg'
 import loginImage from '../../assets/login.png'
-
-const loginSchema = z.object({
-  email: z
-    .string()
-    .trim()
-    .min(1, 'Email is required.')
-    .email('Enter a valid email address.'),
-  password: z
-    .string()
-    .min(1, 'Password is required.')
-    .min(6, 'Password must be at least 6 characters.'),
-})
-
-type LoginValues = z.infer<typeof loginSchema>
+import { loginSchema, type LoginValues } from './schema'
 
 const features = [
   { icon: Users, label: 'Community Management', title: <>Community<br />Management</> },
@@ -42,10 +28,13 @@ export default function Login() {
 
   return (
     <main
-      className="relative flex min-h-svh items-center justify-center overflow-hidden bg-white bg-cover bg-center bg-no-repeat px-4 py-6 font-[Inter] text-[#17283a] sm:px-6 md:px-0 md:py-0"
+      className="relative flex min-h-svh items-center justify-center overflow-x-hidden bg-white bg-cover bg-center bg-no-repeat px-4 py-6 font-[Inter] text-[#17283a] sm:px-6 min-[1400px]:px-0 min-[1400px]:py-0"
       style={{ backgroundImage: `url(${loginImage})` }}
     >
-      <header className="absolute top-5 right-[5%] left-[6.3%] z-10 hidden items-center justify-between md:flex lg:top-6">
+      <div className="pointer-events-none absolute inset-x-0 bottom-[37%] hidden h-44 bg-[radial-gradient(ellipse_at_12%_100%,rgba(255,255,255,.95)_0_18%,transparent_19%),radial-gradient(ellipse_at_33%_100%,rgba(255,255,255,.9)_0_17%,transparent_18%),radial-gradient(ellipse_at_56%_100%,rgba(255,255,255,.9)_0_18%,transparent_19%),radial-gradient(ellipse_at_85%_100%,rgba(255,255,255,.8)_0_18%,transparent_19%)] min-[1400px]:block" />
+      <div className="pointer-events-none absolute top-[12%] left-[50%] hidden rotate-[-8deg] text-3xl tracking-[.45em] text-[#047a75] opacity-85 min-[1400px]:block">⌁⌁⌁</div>
+
+      <header className="absolute top-[3%] right-[3.8%] left-[9.7%] z-10 hidden items-center justify-between min-[1400px]:flex">
         <div className="flex items-center gap-3">
           <img src={hamroSamuhLogo} alt="Hamro Samuh" className="size-14 object-contain lg:size-16" />
           <div className="leading-none">
@@ -53,43 +42,52 @@ export default function Login() {
             <span className="mt-1 block text-xs text-[#23ad5e] lg:text-[13px]">Together We Grow</span>
           </div>
         </div>
-        <div className="flex items-center gap-2 text-xs font-semibold text-[#168c43] lg:text-[13px]">
+        <div className="flex items-center gap-2 rounded-full bg-white/50 px-5 py-3 text-xs font-semibold text-[#168c43] shadow-sm lg:text-[13px]">
           <ShieldCheck className="size-[19px] fill-[#168c43] text-white" />
           Secure &amp; Trusted
         </div>
       </header>
 
-      <aside className="hidden flex-col md:absolute md:top-[23.5%] md:left-[6.7%] md:flex">
+      <aside className="hidden flex-col min-[1400px]:absolute min-[1400px]:top-[21.5%] min-[1400px]:left-[7.2%] min-[1400px]:flex">
 
-        <h1 className="m-0 text-[clamp(42px,5vw,74px)] font-extrabold leading-[1.02] tracking-tight text-[#17283a]">
+        <h1 className="m-0 text-[clamp(42px,6.1vw,102px)] font-extrabold leading-[.98] tracking-[-.055em] text-[#082735]">
           Hamro <span className="text-[#20a45a]">Samuh</span>
         </h1>
-        <h2 className="mt-2 mb-5 text-[clamp(24px,2.4vw,34px)] font-semibold text-[#33435a]">
+        <h2 className="mt-2 mb-7 text-[clamp(24px,2.75vw,46px)] font-medium tracking-[-.04em] text-[#082735]">
           Together We Grow
         </h2>
-        <p className="max-w-[560px] text-[clamp(16px,1.35vw,20px)] leading-[1.5] text-[#405064]">
-          Join your community, manage savings,<br />and achieve more together.
-        </p>
+        <div className="border-l-[6px] border-[#10b85a] pl-6">
+          <p className="max-w-[620px] text-[clamp(16px,1.5vw,25px)] leading-[1.4] tracking-[-.025em] text-[#102c3b]">
+            Join your community, manage savings,<br />and achieve more together.
+          </p>
+        </div>
 
-        <div className="mt-8 flex gap-4 lg:gap-8">
+        <div className="mt-10 flex gap-5 lg:gap-11">
           {features.map(({ icon: Icon, title, label }) => (
-            <div key={label} className="flex w-[118px] flex-col items-center text-center text-[#21415f] lg:w-[130px]">
-              <span className="grid size-[52px] place-items-center rounded-[16px] bg-gradient-to-br from-[#dffbea] to-[#b9f5d1] text-[#008b43] shadow-[0_4px_10px_rgba(31,164,83,.06)]">
-                <Icon className="size-[27px]" strokeWidth={2.15} />
+            <div key={label} className="flex h-[130px] w-[164px] flex-col items-center justify-center rounded-[23px] border border-[#b8f2d0] bg-white/75 text-center text-[#102536] shadow-[0_5px_8px_rgba(11,133,79,.18)] backdrop-blur-[2px]">
+              <span className="grid size-[49px] place-items-center text-[#00aa46]">
+                <Icon className="size-[37px]" strokeWidth={2.25} />
               </span>
-              <b className="mt-2 text-[15px] leading-[1.25]">{title}</b>
+              <b className="mt-2 text-[17px] leading-[1.2] tracking-[-.03em]">{title}</b>
             </div>
           ))}
         </div>
       </aside>
 
       <section
-        className="relative z-10 w-full max-w-[430px] rounded-2xl border border-[#1d8045]/5 bg-white/98 px-5 py-6 text-center shadow-[0_12px_34px_rgba(31,73,49,.12)] sm:px-7 md:absolute md:top-[15.4%] md:right-[12.2%] md:h-[584px] md:w-[502px] md:max-w-none md:rounded-[24px] md:px-[38px] md:py-6"
+        className="relative z-10 my-auto w-full max-w-[430px] rounded-2xl border border-[#1d8045]/5 bg-white/98 px-5 py-6 text-center shadow-[0_18px_40px_rgba(31,73,49,.15)] sm:max-w-[500px] sm:px-9 sm:py-8 min-[1400px]:absolute min-[1400px]:top-[max(32px,calc((100svh-677px)/2))] min-[1400px]:right-[8.5%] min-[1400px]:h-[677px] min-[1400px]:w-[558px] min-[1400px]:max-w-none min-[1400px]:rounded-[34px] min-[1400px]:px-[38px] min-[1400px]:py-8"
         aria-label="Login form"
       >
-        <div className="mb-4 md:mb-[18px]">
-          
-          <h1 className="mt-3 mb-1 text-[24px] font-bold leading-[1.2] text-[#17283a] sm:text-[26px]">
+        <div className="mb-4 min-[1400px]:mb-[18px]">
+          <div className="flex items-center justify-center gap-2.5 sm:gap-3">
+            <img src={hamroSamuhLogo} alt="Hamro Samuh" className="size-12 shrink-0 object-contain sm:size-[72px]" />
+            <div className="text-left leading-none">
+              <strong className="block text-base font-extrabold leading-tight text-[#078f42] sm:text-[29px]">HAMRO SAMUH</strong>
+              <span className="mt-1 block text-[11px] leading-none text-[#009b47] sm:text-[19px]">Together We Grow</span>
+            </div>
+          </div>
+          <div className="mx-auto mt-3 mb-4 h-[4px] w-[78px] rounded-full bg-gradient-to-r from-[#008e43] via-[#00a94e] to-[#6ee69b] sm:mt-4 sm:mb-5 sm:h-[5px] sm:w-[99px]" />
+          <h1 className="mt-3 mb-1 text-[24px] font-bold leading-[1.2] text-[#17283a] sm:text-[29px]">
             Welcome Back!
           </h1>
           <p className="text-sm text-[#657187] sm:text-[15px]">
