@@ -3,6 +3,7 @@ import { AppLayout } from '@/layouts/app-layout'
 import Dashboard from '@/pages/dashboard/dashboard'
 import Login from '@/pages/login/login'
 import PlaceholderPage from '@/pages/placeholder-page'
+import Members from '@/pages/members/members'
 import { routes } from '@/config/routes'
 import { useAuth } from '@/providers/auth-provider'
 
@@ -37,10 +38,7 @@ export default function AppRoutes() {
         <Route element={<ProtectedRoute />}>
           <Route element={<AppLayout />}>
             <Route path={routes.dashboard} element={<Dashboard />} />
-            <Route
-              path={routes.members}
-              element={<PlaceholderPage title="Members" description="Manage member profiles and community membership." />}
-            />
+            <Route path={routes.members} element={<Members />} />
             <Route
               path={routes.savings}
               element={<PlaceholderPage title="Savings" description="Review savings accounts, contributions, and balances." />}

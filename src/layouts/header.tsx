@@ -1,6 +1,7 @@
 import { Bell, CircleHelp, Menu } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
 import { routes } from '@/config/routes'
+import { Text } from '@/components/ui/text'
 
 type HeaderProps = {
   onOpenMobileMenu: () => void
@@ -30,8 +31,8 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
           <Menu className="size-5" />
         </button>
         <div>
-          <p className="text-xs text-samuh-muted">Overview</p>
-          <h1 className="text-lg font-bold text-samuh-navy">{activeItem}</h1>
+          <Text size="sm" weight="regular" className="text-samuh-muted">Overview</Text>
+          <Text as="h1" size="xl" weight="bold" leading="tight" className="mt-0.5 text-samuh-navy">{activeItem}</Text>
         </div>
       </div>
 
@@ -52,8 +53,8 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
         <div className="hidden items-center gap-2 rounded-xl border border-white/70 bg-white/60 px-2 py-1.5 shadow-sm sm:flex">
           <div className="grid size-9 place-items-center rounded-full bg-samuh-green-pale text-sm font-bold text-samuh-green">AS</div>
           <div className="leading-tight">
-            <strong className="block text-sm text-samuh-dark-green">Admin Samuh</strong>
-            <span className="text-xs text-samuh-muted">Administrator</span>
+            <Text as="strong" size="sm" weight="extrabold" className="block text-samuh-dark-green">Admin Samuh</Text>
+            <Text size="xs" weight="regular" className="text-samuh-muted">Administrator</Text>
           </div>
         </div>
       </div>

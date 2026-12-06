@@ -16,6 +16,7 @@ import hamroSamuhLogo from '@/assets/hamro-samuh-logo.svg'
 import sidebarBackground from '@/assets/size.png'
 import { routes } from '@/config/routes'
 import { useAuth } from '@/providers/auth-provider'
+import { Text } from '@/components/ui/text'
 
 type NavItem = {
   label: string
@@ -74,8 +75,8 @@ export function Sidebar({
             <img src={hamroSamuhLogo} alt="Hamro Samuh" className={`${isCollapsed ? 'lg:size-8' : 'size-9'} object-contain`} />
           </div>
           <div className={`ml-3 overflow-hidden whitespace-nowrap transition-[opacity,margin,width] ${isCollapsed ? 'lg:ml-0 lg:w-0 lg:opacity-0' : 'opacity-100'}`}>
-            <strong className="block text-base font-extrabold tracking-tight text-white">HAMRO SAMUH</strong>
-            <span className="text-xs text-white/80">Together we grow</span>
+            <Text as="strong" size="base" weight="extrabold" leading="tight" className="block tracking-tight text-white">HAMRO SAMUH</Text>
+            <Text size="xs" weight="regular" className="text-white/80">Together we grow</Text>
           </div>
           <button className="ml-auto text-white lg:hidden" onClick={onMobileMenuClose} aria-label="Close menu">
             <X className="size-5" />
@@ -98,7 +99,7 @@ export function Sidebar({
               }
             >
               <Icon className="size-5 shrink-0" />
-              <span className={`ml-3 whitespace-nowrap transition-opacity ${isCollapsed ? 'lg:opacity-0' : 'opacity-100'}`}>{label}</span>
+              <Text as="span" size="sm" weight="semibold" className={`ml-3 whitespace-nowrap transition-opacity ${isCollapsed ? 'lg:opacity-0' : 'opacity-100'}`}>{label}</Text>
             </NavLink>
           ))}
         </nav>
@@ -107,8 +108,10 @@ export function Sidebar({
           <button className="mb-2 flex h-[52px] w-full items-center rounded-xl bg-samuh-green px-3 text-left text-sm hover:bg-samuh-green-light" title={isCollapsed ? 'Admin profile' : undefined}>
             <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-white text-lg font-bold text-samuh-green">●</div>
             <span className={`ml-3 whitespace-nowrap transition-opacity ${isCollapsed ? 'lg:opacity-0' : 'opacity-100'}`}>
-              <strong className="block leading-tight">Admin</strong>
-              <small className="block text-[10px] text-white/75">Administrator</small>
+              <Text as="span" size="sm" weight="regular" className={`ml-3 whitespace-nowrap transition-opacity ${isCollapsed ? 'lg:opacity-0' : 'opacity-100'}`}>
+                <Text as="strong" size="sm" weight="bold" leading="tight" className="block">Admin</Text>
+                <Text as="small" size="xs" weight="regular" className="block text-white/75">Administrator</Text>
+              </Text>
             </span>
             {!isCollapsed && <ChevronRight className="ml-auto size-4 rotate-90" />}
           </button>
@@ -121,7 +124,7 @@ export function Sidebar({
             }}
           >
             <LogOut className="size-5 shrink-0" />
-            <span className={`ml-3 whitespace-nowrap transition-opacity ${isCollapsed ? 'lg:opacity-0' : 'opacity-100'}`}>Logout</span>
+            <Text as="span" size="sm" weight="semibold" className={`ml-3 whitespace-nowrap transition-opacity ${isCollapsed ? 'lg:opacity-0' : 'opacity-100'}`}>Logout</Text>
           </button>
         </div>
 

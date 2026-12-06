@@ -4,6 +4,7 @@ import { Controller, useForm, type SubmitHandler } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Eye, EyeOff, Handshake, LockKeyhole, Mail, PiggyBank, ShieldCheck, Users } from 'lucide-react'
 import { Input } from '../../components/ui/input'
+import { Text } from '@/components/ui/text'
 import { Button } from '../../components/ui/button'
 import hamroSamuhLogo from '../../assets/hamro-samuh-logo.svg'
 import loginImage from '../../assets/login.png'
@@ -57,16 +58,16 @@ export default function Login() {
       </header>
 
       <aside className="hidden flex-col min-[1400px]:absolute min-[1400px]:top-[21.5%] min-[1400px]:left-[7.2%] min-[1400px]:flex">
-        <h1 className="m-0 text-[clamp(42px,6.1vw,102px)] font-extrabold leading-[.98] tracking-[-.055em] text-samuh-deep-navy">
-          Hamro <span className="text-samuh-green-bright">Samuh</span>
-        </h1>
-        <h2 className="mt-2 mb-7 text-[clamp(24px,2.75vw,46px)] font-medium tracking-[-.04em] text-samuh-deep-navy">
+        <Text as="h1" size="hero" weight="extrabold" leading="tight" className="tracking-[-.055em] text-samuh-deep-navy">
+          Hamro <Text as="span" size="hero" weight="extrabold" className="text-samuh-green-bright">Samuh</Text>
+        </Text>
+        <Text as="h2" size="section" weight="medium" leading="normal" className="mt-2 mb-7 tracking-[-.04em] text-samuh-deep-navy">
           Together We Grow
-        </h2>
+        </Text>
         <div className="border-l-[6px] border-samuh-green-border pl-6">
-          <p className="max-w-[620px] text-[clamp(16px,1.5vw,25px)] leading-[1.4] tracking-[-.025em] text-samuh-sidebar-navy">
+          <Text size="bodyLarge" weight="regular" leading="relaxed" className="max-w-[620px] tracking-[-.025em] text-samuh-sidebar-navy">
             Join your community, manage savings,<br />and achieve more together.
-          </p>
+          </Text>
         </div>
 
         <div className="mt-10 flex gap-5 lg:gap-11">
@@ -94,8 +95,6 @@ export default function Login() {
             </div>
           </div>
           <div className="mx-auto mt-3 mb-4 h-[4px] w-[78px] rounded-full bg-gradient-to-r from-samuh-green via-samuh-green-light to-samuh-green-pale sm:mt-4 sm:mb-5 sm:h-[5px] sm:w-[99px]" />
-          <h1 className="mt-3 mb-1 text-[24px] font-bold leading-[1.2] text-samuh-navy sm:text-[29px]">Welcome Back!</h1>
-          <p className="text-sm text-samuh-muted-blue sm:text-[15px]">Sign in to your account to continue</p>
         </div>
 
         <form className="text-left" onSubmit={handleSubmit(onSubmit)} noValidate>
@@ -106,7 +105,7 @@ export default function Login() {
                 <Mail className="absolute left-[15px] z-10 size-[19px] text-samuh-icon-muted" aria-hidden="true" />
                 <Input {...field} id="email" type="email" placeholder="Enter your email" autoComplete="email" aria-invalid={fieldState.invalid} className="h-12 pl-12 pr-11 text-sm text-samuh-navy" />
               </div>
-              {fieldState.error && <p className="mt-1 text-xs text-samuh-error" role="alert">{fieldState.error.message}</p>}
+              {fieldState.error && <Text size="xs" weight="regular" className="mt-1 text-samuh-error" role="alert">{fieldState.error.message}</Text>}
             </div>
           )} />
 
@@ -120,7 +119,7 @@ export default function Login() {
                   {showPassword ? <Eye className="size-[19px]" /> : <EyeOff className="size-[19px]" />}
                 </button>
               </div>
-              {fieldState.error && <p className="mt-1 text-xs text-samuh-error" role="alert">{fieldState.error.message}</p>}
+              {fieldState.error && <Text size="xs" weight="regular" className="mt-1 text-samuh-error" role="alert">{fieldState.error.message}</Text>}
             </div>
           )} />
 
@@ -130,7 +129,7 @@ export default function Login() {
           </Button>
         </form>
 
-        {mutation.error && <p className="mb-3 text-sm text-samuh-error" role="alert">{mutation.error.message}</p>}
+        {mutation.error && <Text size="sm" weight="regular" className="mb-3 text-samuh-error" role="alert">{mutation.error.message}</Text>}
 
         <div className="my-[5px] flex h-[22px] items-center text-[13px] text-samuh-icon-muted">
           <span className="h-px flex-1 bg-samuh-divider" />
@@ -143,10 +142,10 @@ export default function Login() {
           Continue with Google
         </Button>
 
-        <p className="mt-4 text-xs text-samuh-muted-blue sm:text-[13px]">
+        <Text className="mt-4 text-xs text-samuh-muted-blue sm:text-[13px]">
           Don&apos;t have an account?{' '}
           <button className="cursor-pointer border-0 bg-transparent font-bold text-samuh-green-link" type="button">Join Our Samuh</button>
-        </p>
+        </Text>
       </section>
     </main>
   )

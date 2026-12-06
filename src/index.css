@@ -27,6 +27,7 @@
   --samuh-muted-blue: #657187;
   --samuh-icon-muted: #7d8ca1;
   --samuh-error: #b42318;
+  --samuh-edit: #7c3aed;
   --samuh-border: #e1ebe5;
   --samuh-border-blue: #ccd4df;
   --samuh-divider: #dfe3ea;
@@ -149,6 +150,7 @@ body {
   --color-samuh-muted-blue: var(--samuh-muted-blue);
   --color-samuh-icon-muted: var(--samuh-icon-muted);
   --color-samuh-error: var(--samuh-error);
+  --color-samuh-edit: var(--samuh-edit);
   --color-samuh-border: var(--samuh-border);
   --color-samuh-border-blue: var(--samuh-border-blue);
   --color-samuh-divider: var(--samuh-divider);
