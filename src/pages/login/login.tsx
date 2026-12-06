@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Controller, useForm, type SubmitHandler } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Eye, EyeOff, Handshake, LockKeyhole, Mail, PiggyBank, ShieldCheck, Users } from 'lucide-react'
@@ -6,7 +7,9 @@ import { Input } from '../../components/ui/input'
 import { Button } from '../../components/ui/button'
 import hamroSamuhLogo from '../../assets/hamro-samuh-logo.svg'
 import loginImage from '../../assets/login.png'
-import { loginSchema, type LoginValues } from './schema'
+import { loginSchema, type LoginValues } from '@/schema/login'
+import { routes } from '../../config/routes'
+import { useLogin } from '@/hook/login'
 
 const features = [
   { icon: Users, label: 'Community Management', title: <>Community<br />Management</> },
@@ -15,6 +18,7 @@ const features = [
 ]
 
 export default function Login() {
+  const navigate = useNavigate()
   const [showPassword, setShowPassword] = useState(false)
   const { control, handleSubmit, formState: { isSubmitting } } = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
@@ -22,8 +26,14 @@ export default function Login() {
     mode: 'onBlur',
   })
 
-  const onSubmit: SubmitHandler<LoginValues> = async (values) => {
-    console.log('Login values:', values)
+  const mutation = useLogin()
+
+  const onSubmit: SubmitHandler<LoginValues> = async (data) => {
+    mutation.mutate(data, {
+      onSuccess: () => {
+        navigate(routes.dashboard, { replace: true })
+      },
+    })
   }
 
   return (
@@ -147,6 +157,7 @@ export default function Login() {
                   <button
                     className="absolute right-3 z-10 grid size-7 cursor-pointer place-items-center border-0 bg-transparent text-[#8795a8]"
                     type="button"
+                    aria-pressed={showPassword}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                     onClick={() => setShowPassword((visible) => !visible)}
                   >
@@ -172,11 +183,17 @@ export default function Login() {
           <Button
             className="clear-both h-[42px] w-full rounded-lg border-0 bg-[#249f56] text-sm font-bold text-white hover:bg-[#1c8f4b]"
             type="submit"
-            disabled={isSubmitting}
+            disabled={isSubmitting || mutation.isPending}
           >
-           {isSubmitting ? 'Signing in...' : 'Login'}
+           {mutation.isPending ? 'Signing in...' : 'Login'}
           </Button>
         </form>
+
+        {mutation.error && (
+            <p className="mb-3 text-sm text-[#b42318]" role="alert">
+              {mutation.error.message}
+            </p>
+          )}
 
         <div className="my-[5px] flex h-[22px] items-center text-[13px] text-[#8190a3]">
           <span className="h-px flex-1 bg-[#dfe3ea]" />

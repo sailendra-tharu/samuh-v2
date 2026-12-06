@@ -1,7 +1,7 @@
-import Login from './pages/login/login'
+import AppRoutes from './routes/route'
 
 function App() {
-  return <Login />
+  return <AppRoutes />
 }
 
 export default App
