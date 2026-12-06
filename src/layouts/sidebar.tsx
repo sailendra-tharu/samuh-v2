@@ -52,14 +52,14 @@ export function Sidebar({
     <>
       {isMobileMenuOpen && (
         <button
-          className="fixed inset-0 z-30 bg-[#102c3b]/40 lg:hidden"
+          className="fixed inset-0 z-30 bg-samuh-sidebar-navy/40 lg:hidden"
           aria-label="Close navigation menu"
           onClick={onMobileMenuClose}
         />
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex h-svh w-[276px] flex-col overflow-visible rounded-r-2xl bg-[#005b36] text-white shadow-[5px_0_18px_rgba(0,70,40,.12)] transition-[transform,width] duration-200 lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex h-svh w-[276px] flex-col overflow-visible rounded-r-2xl bg-samuh-teal text-white shadow-[5px_0_18px_rgba(0,70,40,.12)] transition-[transform,width] duration-200 lg:translate-x-0 ${
           isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         } ${isCollapsed ? 'lg:w-[84px]' : 'lg:w-[276px]'}`}
       >
@@ -92,8 +92,8 @@ export function Sidebar({
               className={({ isActive }) =>
                 `flex h-11 w-full items-center rounded-xl px-3 text-left text-sm font-semibold transition-colors ${
                   isActive
-                    ? 'bg-[#00bd57] text-white shadow-[0_7px_14px_rgba(0,30,14,.2)]'
-                    : 'text-[#c6ead8] hover:bg-white/10 hover:text-white'
+                    ? 'bg-samuh-green-light text-white shadow-[0_7px_14px_rgba(0,30,14,.2)]'
+                    : 'text-samuh-green-pale hover:bg-white/10 hover:text-white'
                 }`
               }
             >
@@ -104,8 +104,8 @@ export function Sidebar({
         </nav>
 
         <div className="relative z-10 mt-auto p-3">
-          <button className="mb-2 flex h-[52px] w-full items-center rounded-xl bg-[#008447] px-3 text-left text-sm hover:bg-[#079052]" title={isCollapsed ? 'Admin profile' : undefined}>
-            <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-white text-lg font-bold text-[#008447]">●</div>
+          <button className="mb-2 flex h-[52px] w-full items-center rounded-xl bg-samuh-green px-3 text-left text-sm hover:bg-samuh-green-light" title={isCollapsed ? 'Admin profile' : undefined}>
+            <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-white text-lg font-bold text-samuh-green">●</div>
             <span className={`ml-3 whitespace-nowrap transition-opacity ${isCollapsed ? 'lg:opacity-0' : 'opacity-100'}`}>
               <strong className="block leading-tight">Admin</strong>
               <small className="block text-[10px] text-white/75">Administrator</small>
@@ -126,7 +126,7 @@ export function Sidebar({
         </div>
 
         <button
-          className="absolute top-6 -right-3 z-20 hidden size-8 place-items-center rounded-full border border-[#dce9e1] bg-white text-[#527060] shadow-md lg:grid"
+          className="absolute top-6 -right-3 z-20 hidden size-8 place-items-center rounded-full border border-samuh-border bg-white text-samuh-muted shadow-md lg:grid"
           onClick={onToggleCollapse}
           aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         >

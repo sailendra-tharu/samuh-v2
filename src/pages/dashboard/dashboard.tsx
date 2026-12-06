@@ -9,12 +9,12 @@ export default function Dashboard() {
     <>
       <section className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h2 className="text-2xl font-bold text-[#17283a]">Good morning, Admin</h2>
-          <p className="mt-1 text-sm text-[#708478]">
+          <h2 className="text-2xl font-bold text-samuh-navy">Good morning, Admin</h2>
+          <p className="mt-1 text-sm text-samuh-muted">
             Here is what is happening with your samuh today.
           </p>
         </div>
-        <button className="h-10 rounded-lg bg-[#168c43] px-4 text-sm font-bold text-white hover:bg-[#117638]">
+        <button className="h-10 rounded-lg bg-samuh-green px-4 text-sm font-bold text-white hover:bg-samuh-green-dark">
           + Add member
         </button>
       </section>
@@ -23,18 +23,18 @@ export default function Dashboard() {
         {stats.map(([label, value, detail]) => (
           <article
             key={label}
-            className="rounded-xl border border-[#e1ebe5] bg-white p-5 shadow-[0_2px_5px_rgba(29,74,48,.04)]"
+            className="rounded-xl border border-samuh-border bg-white p-5 shadow-[0_2px_5px_rgba(29,74,48,.04)]"
           >
-            <p className="text-sm font-medium text-[#708478]">{label}</p>
-            <strong className="mt-2 block text-2xl text-[#17283a]">{value}</strong>
-            <span className="mt-2 block text-xs font-semibold text-[#168c43]">{detail}</span>
+            <p className="text-sm font-medium text-samuh-muted">{label}</p>
+            <strong className="mt-2 block text-2xl text-samuh-navy">{value}</strong>
+            <span className="mt-2 block text-xs font-semibold text-samuh-green">{detail}</span>
           </article>
         ))}
       </section>
 
-      <section className="mt-6 rounded-xl border border-[#e1ebe5] bg-white p-5">
-        <h3 className="font-bold text-[#263d30]">Recent activity</h3>
-        <p className="mt-2 text-sm text-[#708478]">
+      <section className="mt-6 rounded-xl border border-samuh-border bg-white p-5">
+        <h3 className="font-bold text-samuh-dark-green">Recent activity</h3>
+        <p className="mt-2 text-sm text-samuh-muted">
           Your latest member, savings, and loan activity will appear here.
         </p>
       </section>

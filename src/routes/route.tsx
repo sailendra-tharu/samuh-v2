@@ -8,8 +8,8 @@ import { useAuth } from '@/providers/auth-provider'
 
 function LoadingScreen() {
   return (
-    <main className="grid min-h-svh place-items-center bg-[#f7faf8]">
-      <div className="size-8 animate-spin rounded-full border-4 border-[#d8ece0] border-t-[#168c43]" aria-label="Loading" />
+    <main className="grid min-h-svh place-items-center bg-samuh-app-bg">
+      <div className="size-8 animate-spin rounded-full border-4 border-samuh-border border-t-samuh-green" aria-label="Loading" />
     </main>
   )
 }

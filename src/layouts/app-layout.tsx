@@ -9,7 +9,7 @@ export function AppLayout() {
   const [isCollapsed, setIsCollapsed] = useState(false)
 
   return (
-    <div className="min-h-svh bg-[#f7faf8] font-[Inter] text-[#17283a]">
+    <div className="min-h-svh bg-samuh-app-bg font-[Inter] text-samuh-navy">
       <Sidebar
         isMobileMenuOpen={isMobileMenuOpen}
         isCollapsed={isCollapsed}
