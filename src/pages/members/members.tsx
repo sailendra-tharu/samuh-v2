@@ -1,36 +1,49 @@
-import { useMemo, useState } from 'react'
-import { ChevronDown, Plus, Search } from 'lucide-react'
+import { useState } from 'react'
+import { Plus, Search } from 'lucide-react'
 import { DataTable } from '@/components/ui/data-table'
 import { Input } from '@/components/ui/input'
+import { Select } from '@/components/ui/select'
 import { Button } from '@/components/ui/button'
-import { members } from './data'
+import { Text } from '@/components/ui/text'
+import { useMembers } from '@/hook/members'
 import { useMemberColumns } from './use-columns'
+import { MemberStatus, type MemberStatusValue } from '@/enum/member'
+import { useDebounce } from '@/hook/use-debounce'
 
 export default function Members() {
   const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState<'All' | 'Active' | 'Inactive'>('All')
+  const debouncedSearch = useDebounce(search, 300)
+  
+  const [statusFilter, setStatusFilter] = useState<MemberStatusValue>(MemberStatus.All)
+
   const columns = useMemberColumns()
 
-  const filteredMembers = useMemo(() => {
-    const query = search.trim().toLowerCase()
-
-    return members.filter((member) => {
-      const matchesSearch =
-        !query ||
-        [member.id, member.name, member.email, member.phone].some((value) =>
-          value.toLowerCase().includes(query),
-        )
-      const matchesStatus = statusFilter === 'All' || member.status === statusFilter
-
-      return matchesSearch && matchesStatus
-    })
-  }, [search, statusFilter])
+  const { data: members = [], isLoading, isError, error, refetch } = useMembers(
+    debouncedSearch,
+    statusFilter,
+  )
 
   return (
     <>
       <section className="rounded-xl border border-samuh-border bg-white p-4">
-        <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <div className="relative w-full sm:max-w-[360px]">
+        {isLoading && (
+          <Text size="sm" weight="regular" className="mb-3 text-samuh-muted" role="status">
+            Loading members...
+          </Text>
+        )}
+        {isError && (
+          <div className="mb-3 flex items-center justify-between gap-3 rounded-lg bg-samuh-error/10 px-4 py-3">
+            <Text size="sm" weight="regular" className="text-samuh-error">
+              {error instanceof Error ? error.message : 'Could not load members.'}
+            </Text>
+            <Button variant="outline" size="sm" onClick={() => refetch()}>
+              Retry
+            </Button>
+          </div>
+        )}
+
+        <div className="mb-4 grid gap-3 md:grid-cols-[minmax(240px,360px)_auto] md:items-center md:justify-between">
+          <div className="relative w-full">
             <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-samuh-icon-muted" />
             <Input
               value={search}
@@ -41,24 +54,20 @@ export default function Members() {
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 md:justify-end">
-            <div className="relative">
-              <select
-                value={statusFilter}
-                onChange={(event) =>
-                  setStatusFilter(event.target.value as 'All' | 'Active' | 'Inactive')
-                }
-                className="h-11 appearance-none rounded-lg border border-samuh-border bg-white py-0 pl-4 pr-10 text-sm font-medium text-samuh-navy outline-none"
-                aria-label="Filter members"
-              >
-                <option value="All">All Members</option>
-                <option value="Active">Active</option>
-                <option value="Inactive">Inactive</option>
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-samuh-muted" />
-            </div>
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:flex sm:justify-end md:gap-3">
+            <Select
+              value={statusFilter}
+              onValueChange={(value) => setStatusFilter(value as MemberStatusValue)}
+              options={[
+                { label: MemberStatus.All, value: MemberStatus.All, dotClassName: 'bg-samuh-muted' },
+                { label: MemberStatus.Active, value: MemberStatus.Active, dotClassName: 'bg-samuh-green' },
+                { label: MemberStatus.Inactive, value: MemberStatus.Inactive, dotClassName: 'bg-samuh-error' },
+              ]}
+              ariaLabel="Member status"
+              className="w-full sm:w-36"
+            />
 
-            <Button className="h-11 gap-2 bg-samuh-green px-4 text-white hover:bg-samuh-green-dark">
+            <Button className="h-11 shrink-0 gap-2 whitespace-nowrap bg-samuh-green px-4 text-white hover:bg-samuh-green-dark">
               <Plus className="size-4" />
               Add Member
             </Button>
@@ -67,7 +76,7 @@ export default function Members() {
 
         <DataTable
           columns={columns}
-          data={filteredMembers}
+          data={members}
           emptyMessage="No members found."
           showPagination
           pageSize={5}

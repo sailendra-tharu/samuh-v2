@@ -3,7 +3,8 @@ import { Edit3, Eye, Trash2 } from 'lucide-react'
 import type { ColumnDef } from '@tanstack/react-table'
 import { Button } from '@/components/ui/button'
 import { Text } from '@/components/ui/text'
-import type { Member } from './data'
+import { MemberStatus } from '@/enum/member'
+import type { Member } from '@/schema/member'
 
 function getInitials(name: string) {
   return name
@@ -22,10 +23,10 @@ export function useMemberColumns() {
       size: 210,
       cell: ({ row }) => (
         <div className="flex items-center gap-3">
-          <Text as="span" size="xs" weight="semibold" className="grid size-10 place-items-center rounded-full bg-samuh-green-pale text-samuh-green">
+          <Text as="span" size="xs" weight="regular" className="grid size-9 place-items-center rounded-full bg-samuh-green-pale text-samuh-green">
             {getInitials(row.original.name)}
           </Text>
-          <Text size="sm" weight="medium" leading="tight" className="text-samuh-navy">
+          <Text size="xs" weight="regular" leading="tight" className="text-samuh-navy">
             {row.original.id}
           </Text>
         </div>
@@ -37,7 +38,7 @@ export function useMemberColumns() {
       size: 220,
       cell: ({ row }) => (
         <div>
-          <Text size="sm" weight="medium" leading="tight" className="text-samuh-navy">
+          <Text size="xs" weight="regular" leading="tight" className="text-samuh-navy">
             {row.original.name}
           </Text>
         </div>
@@ -48,7 +49,7 @@ export function useMemberColumns() {
       header: 'Email',
       size: 220,
       cell: ({ row }) => (
-        <Text size="sm" weight="regular" leading="tight" className="text-samuh-navy">
+        <Text size="xs" weight="regular" leading="tight" className="text-samuh-navy">
           {row.original.email}
         </Text>
       ),
@@ -58,7 +59,7 @@ export function useMemberColumns() {
       header: 'Phone Number',
       size: 170,
       cell: ({ row }) => (
-        <Text size="sm" weight="regular" leading="tight" className="text-samuh-navy">
+        <Text size="xs" weight="regular" leading="tight" className="text-samuh-navy">
           {row.original.phone}
         </Text>
       ),
@@ -68,7 +69,7 @@ export function useMemberColumns() {
       size: 190,
       header: 'Joined Date',
       cell: ({ row }) => (
-        <Text size="sm" weight="regular" leading="tight" className="text-samuh-navy">
+        <Text size="xs" weight="regular" leading="tight" className="text-samuh-navy">
           {row.original.joinedDate}
         </Text>
       ),
@@ -78,12 +79,12 @@ export function useMemberColumns() {
       header: 'Status',
       size: 130,
       cell: ({ row }) => {
-        const isActive = row.original.status === 'Active'
+        const isActive = row.original.status === MemberStatus.Active
         return (
           <Text
             as="span"
             size="xs"
-            weight="medium"
+            weight="regular"
             className={`inline-flex items-center gap-2 rounded-full px-3 py-1 ${isActive ? 'bg-samuh-green-pale text-samuh-green' : 'bg-samuh-error/10 text-samuh-error'}`}
           >
             <span className={`size-1.5 rounded-full ${isActive ? 'bg-samuh-green' : 'bg-samuh-error'}`} />

@@ -92,11 +92,11 @@ export function DataTable<TData>({
         </Table>
 
         {showPagination && (
-          <div className="flex h-16 items-center justify-between border-t border-samuh-border px-5">
+          <div className="flex flex-col gap-3 border-t border-samuh-border px-5 py-3 sm:h-16 sm:flex-row sm:items-center sm:justify-between sm:py-0">
             <Text size="xs" weight="regular" className="text-samuh-muted">
               Showing {firstRow} to {lastRow} of {rowCount} members
             </Text>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center justify-end gap-2">
               <Button variant="outline" size="icon" className="border-samuh-border text-samuh-muted" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()} aria-label="Previous page">
                 <ChevronLeft className="size-4" />
               </Button>
