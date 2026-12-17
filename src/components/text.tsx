@@ -37,7 +37,14 @@ const Text = ({
   className,
 }: TextProps) => {
   return (
-    <p className={clsx(sizeStyles[size], weightStyles[weight], className)}>
+    <p
+      className={clsx(
+        "font-[Georgia,'Times_New_Roman',serif]",
+        sizeStyles[size],
+        weightStyles[weight],
+        className
+      )}
+    >
       {children}
     </p>
   );
