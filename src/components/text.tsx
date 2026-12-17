@@ -1,4 +1,3 @@
-
 import React from "react";
 import clsx from "clsx";
 
@@ -30,19 +29,14 @@ const weightStyles: Record<TextWeight, string> = {
   bold: "font-bold",
 };
 
-const Text = ({
-  children,
-  size = "base",
-  weight = "normal",
-  className,
-}: TextProps) => {
+const Text = ({ children, size = "base", weight = "normal", className }: TextProps) => {
   return (
     <p
       className={clsx(
         "font-[Georgia,'Times_New_Roman',serif]",
         sizeStyles[size],
         weightStyles[weight],
-        className
+        className,
       )}
     >
       {children}
