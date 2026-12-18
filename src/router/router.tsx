@@ -6,6 +6,7 @@ import { PrivateRoutes, PublicRoutes } from "@/layout/protectedRoutes";
 
 const Login = lazy(() => import("@/pages/auth/login"));
 const Dashboard = lazy(() => import("@/pages/dashboard"));
+const NotFound = lazy(() => import("@/pages/not-found"));
 
 export const router = createBrowserRouter([
   {
@@ -29,6 +30,10 @@ export const router = createBrowserRouter([
         element: <Dashboard />,
       },
     ],
+  },
+  {
+    path: "*",
+    element: <NotFound />,
   },
 ]);
 
