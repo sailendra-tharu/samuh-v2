@@ -40,11 +40,11 @@ function Login() {
 
   return (
     <main
-      className="relative isolate flex h-svh min-h-0 w-full items-center justify-between overflow-hidden bg-cover bg-center px-[9.2vw] py-12 text-left text-primary max-[1050px]:px-[4vw] max-[1050px]:py-8 max-[760px]:h-auto max-[760px]:min-h-svh max-[760px]:justify-center max-[760px]:overflow-y-auto max-[760px]:bg-[position:43%_center] max-[760px]:px-4 max-[760px]:py-6"
+      className="relative isolate flex h-svh min-h-0 w-full items-center justify-between overflow-hidden bg-cover bg-center px-[9.2vw] py-12 text-left text-primary max-[1050px]:px-[4vw] max-[1050px]:py-8 max-[900px]:h-auto max-[900px]:min-h-svh max-[900px]:justify-center max-[900px]:overflow-y-auto max-[900px]:px-6 max-[900px]:py-8 max-[760px]:bg-[position:43%_center] max-[760px]:px-4 max-[760px]:py-6"
       style={{ backgroundImage: `url(${loginBackground})` }}
     >
       <section
-        className="relative z-[1] flex min-w-0 flex-1 translate-x-3 -translate-y-8 flex-col self-center max-[1050px]:translate-x-1 max-[1050px]:-translate-y-4 max-[760px]:hidden"
+        className="relative z-[1] flex min-w-0 flex-1 translate-x-3 -translate-y-8 flex-col self-center max-[1050px]:translate-x-1 max-[1050px]:-translate-y-4 max-[900px]:hidden"
         aria-label="About Hamro Samuh"
       >
         <div className="max-w-[560px]">
@@ -93,7 +93,7 @@ function Login() {
       </section>
 
       <section
-        className="relative z-[1] flex w-[clamp(390px,33vw,460px)] shrink-0 -translate-x-3 flex-col items-stretch rounded-[30px] border border-white/90 bg-white/[0.96] px-[34px] pt-[32px] pb-6 text-card shadow-md max-[1050px]:w-[420px] max-[1050px]:-translate-x-2 max-[1050px]:px-[30px] max-[760px]:w-full max-[760px]:max-w-[420px] max-[760px]:translate-x-0 max-[760px]:rounded-[25px] max-[760px]:px-[clamp(20px,6vw,30px)]"
+        className="relative z-[1] flex w-[clamp(390px,33vw,460px)] shrink-0 -translate-x-3 flex-col items-stretch rounded-[30px] border border-white/90 bg-white/[0.96] px-[34px] pt-[32px] pb-6 text-card shadow-md max-[1050px]:w-[420px] max-[1050px]:-translate-x-2 max-[1050px]:px-[30px] max-[900px]:translate-x-0 max-[760px]:w-full max-[760px]:max-w-[420px] max-[760px]:rounded-[25px] max-[760px]:px-[clamp(20px,6vw,30px)]"
         aria-labelledby="login-heading"
       >
         <header className="mb-[22px] text-center">
