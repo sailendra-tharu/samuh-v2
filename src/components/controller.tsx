@@ -34,7 +34,7 @@ export function ControllerField({
       render={({ field, fieldState: { error } }) => (
         <div className="mb-5">
           {label && (
-            <label className="mb-2 flex items-center gap-2 text-sm font-semibold text-primary">
+            <label htmlFor={name} className="mb-2 flex items-center gap-2 text-sm font-semibold text-primary">
               {Icon && <Icon size={17} className="text-brand-accent" />}
               {label}
             </label>
@@ -44,7 +44,8 @@ export function ControllerField({
             <input
               {...field}
               {...props}
-              className={`w-full min-h-[52px] rounded-lg border bg-white px-4 py-3 pr-12 text-base outline-none transition placeholder:text-gray-400 focus:ring-2 focus:ring-brand-accent/20 ${error ? "border-red-500 focus:border-red-500" : "border-gray-300 focus:border-brand-accent"}`}
+              id={name}
+              className={`w-full min-h-[52px] rounded-lg border bg-white px-4 py-3 pr-12 text-base text-gray-900 caret-brand-accent [color-scheme:light] outline-none transition placeholder:text-gray-400 focus:ring-2 focus:ring-brand-accent/20 ${error ? "border-red-500 focus:border-red-500" : "border-gray-300 focus:border-brand-accent"}`}
             />
 
             {RightIcon && (

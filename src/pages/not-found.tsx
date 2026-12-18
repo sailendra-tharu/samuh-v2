@@ -15,11 +15,11 @@ function NotFound() {
           <Text
             size="xl"
             weight="bold"
-            className="rounded-full bg-gradient-to-r from-[#00d887] to-[#00a96d] px-6 py-1.5 tracking-wide text-white"
+            className="rounded-full bg-brand-gradient px-6 py-1.5 tracking-wide text-white"
           >
             404
           </Text>
-          <span aria-hidden="true" className="h-1 w-6 -rotate-[25deg] rounded-full bg-[#00c978]" />
+          <span aria-hidden="true" className="h-1 w-6 -rotate-[25deg] rounded-full bg-brand-light-accent" />
         </div>
 
         <Text
@@ -31,13 +31,13 @@ function NotFound() {
         </Text>
         <Text
           size="lg"
-          className="mx-auto mb-8 max-w-[480px] leading-relaxed text-[#545b79] sm:text-xl"
+          className="mx-auto mb-8 max-w-[480px] leading-relaxed text-not-found-muted sm:text-xl"
         >
           Oops! The page you’re looking for doesn’t exist or may have been moved.
         </Text>
         <Link
           to="/"
-          className=" mt-2 inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full bg-green-500 px-8 py-3 font-semibold text-white no-underline shadow-md transition hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#00b875]"
+          className=" mt-2 inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full bg-green-500 px-8 py-3 font-semibold text-white no-underline shadow-md transition hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-focus"
         >
           <House size={18} fill="currentColor" />
           <Text size="base" weight="semibold" className="text-white">

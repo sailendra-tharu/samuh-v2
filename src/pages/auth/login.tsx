@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Mail, Lock, Eye, EyeOff } from "lucide-react";
+import { useNavigate } from "react-router";
 
 import logo from "@/assets/logo.png";
 import Text from "@/components/text";
@@ -11,9 +12,12 @@ import loginBackground from "@/assets/login.png";
 import { userSchema, type User } from "@/schema/auth";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ControllerField } from "@/components/controller";
+import { useAuth } from "@/provider/authContext";
 
 function Login() {
   const [showPassword, setShowPassword] = useState(false);
+  const navigate = useNavigate();
+  const { login } = useAuth();
 
   const {
     control,
@@ -27,15 +31,10 @@ function Login() {
     },
   });
 
-  const onSubmit = async (data: User) => {
-    try {
-      console.log(data);
-
-      // Call your authentication API here.
-      // await loginMutation.mutateAsync(data);
-    } catch (error) {
-      console.error("Login failed:", error);
-    }
+  const onSubmit = (data: User) => {
+    // Temporary local sign-in until the authentication API is available.
+    login({ email: data.email }, "temporary-local-session");
+    navigate("/dashboard", { replace: true });
   };
 
   return (

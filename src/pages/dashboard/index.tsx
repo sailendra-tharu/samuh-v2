@@ -1,9 +1,5 @@
 function Dashboard() {
-  return (
-    <main className="min-h-svh bg-background p-6 text-foreground">
-      <h1 className="text-2xl font-semibold">Dashboard</h1>
-    </main>
-  );
+  return <section className="min-h-full px-5 py-6 sm:px-8 sm:py-8" />;
 }
 
 export default Dashboard;

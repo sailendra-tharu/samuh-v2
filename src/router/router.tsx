@@ -1,4 +1,5 @@
 
+/* eslint-disable react-refresh/only-export-components -- route modules export lazy page references and the router instance. */
 import { lazy } from "react";
 import { createBrowserRouter, Navigate } from "react-router";
 
@@ -6,6 +7,7 @@ import { PrivateRoutes, PublicRoutes } from "@/layout/protectedRoutes";
 
 const Login = lazy(() => import("@/pages/auth/login"));
 const Dashboard = lazy(() => import("@/pages/dashboard"));
+const AppLayout = lazy(() => import("@/layout/appLayout"));
 const NotFound = lazy(() => import("@/pages/not-found"));
 
 export const router = createBrowserRouter([
@@ -26,8 +28,13 @@ export const router = createBrowserRouter([
     element: <PrivateRoutes />,
     children: [
       {
-        path: "/dashboard",
-        element: <Dashboard />,
+        element: <AppLayout />,
+        children: [
+          {
+            path: "/dashboard",
+            element: <Dashboard />,
+          },
+        ],
       },
     ],
   },
