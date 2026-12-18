@@ -1,13 +1,16 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { Handshake, ShieldCheck, UsersRound, Mail, Lock, Eye, EyeOff } from "lucide-react";
-import loginBackground from "@/assets/login.png";
+import { Mail, Lock, Eye, EyeOff } from "lucide-react";
+
 import logo from "@/assets/logo.png";
 import Text from "@/components/text";
-import { ControllerField } from "@/components/controller";
+import { Button } from "@/components/button";
+import { loginCards } from "@/data/logincard";
 import LoginCard from "@/components/logincard";
+import loginBackground from "@/assets/login.png";
 import { userSchema, type User } from "@/schema/auth";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { ControllerField } from "@/components/controller";
 
 function Login() {
   const [showPassword, setShowPassword] = useState(false);
@@ -78,17 +81,19 @@ function Login() {
           </Text>
 
           <div className="mt-5 flex gap-7">
-            <LoginCard icon={UsersRound} title="Community Management" />
-
-            <LoginCard icon={Handshake} title="Savings Together" />
-
-            <LoginCard icon={ShieldCheck} title="Financial Support" />
+            {loginCards.map((item, index) => (
+              <LoginCard
+                key={index}
+                icon={item.icon}
+                title={item.title}
+              />
+            ))}
           </div>
         </div>
       </section>
 
       <section
-        className="relative z-[1] flex w-[clamp(390px,33vw,460px)] shrink-0 -translate-x-3 flex-col items-stretch rounded-[30px] border border-white/90 bg-white/[0.96] px-[34px] pt-[32px] pb-6 text-card shadow-[0_18px_45px_rgba(15,97,67,0.12)] max-[1050px]:w-[420px] max-[1050px]:-translate-x-2 max-[1050px]:px-[30px] max-[760px]:w-full max-[760px]:max-w-[420px] max-[760px]:translate-x-0 max-[760px]:rounded-[25px] max-[760px]:px-[clamp(20px,6vw,30px)]"
+        className="relative z-[1] flex w-[clamp(390px,33vw,460px)] shrink-0 -translate-x-3 flex-col items-stretch rounded-[30px] border border-white/90 bg-white/[0.96] px-[34px] pt-[32px] pb-6 text-card shadow-md max-[1050px]:w-[420px] max-[1050px]:-translate-x-2 max-[1050px]:px-[30px] max-[760px]:w-full max-[760px]:max-w-[420px] max-[760px]:translate-x-0 max-[760px]:rounded-[25px] max-[760px]:px-[clamp(20px,6vw,30px)]"
         aria-labelledby="login-heading"
       >
         <header className="mb-[22px] text-center">
@@ -133,13 +138,13 @@ function Login() {
           >
             Forgot Password?
           </a>
-          <button
+          <Button
             className="flex min-h-[52px] items-center justify-center gap-[11px] rounded-[14px] border-0 bg-gradient-to-r from-brand-accent to-brand text-base font-bold text-white transition active:translate-y-px hover:brightness-[0.97] disabled:cursor-not-allowed disabled:opacity-60"
             type="submit"
             disabled={isSubmitting}
           >
             <span>{isSubmitting ? "Logging in..." : "Login"}</span>
-          </button>
+          </Button>
         </form>
       </section>
     </main>
