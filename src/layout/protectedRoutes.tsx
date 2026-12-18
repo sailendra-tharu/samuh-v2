@@ -1,17 +1,18 @@
 import { Navigate, Outlet } from "react-router";
-
-// Replace this with your actual Auth Context or state hook
-const useAuth = () => {
-  const token = localStorage.getItem("token");
-  return Boolean(token);
-};
+import { useAuth } from "@/provider/authContext";
 
 export const PrivateRoutes = () => {
-  const isAuth = useAuth();
-  return isAuth ? <Outlet /> : <Navigate to="/login" replace />;
+  const { isAuthenticated } = useAuth();
+
+  return isAuthenticated
+    ? <Outlet />
+    : <Navigate to="/login" replace />;
 };
 
 export const PublicRoutes = () => {
-  const isAuth = useAuth();
-  return isAuth ? <Navigate to="/dashboard" replace /> : <Outlet />;
+  const { isAuthenticated } = useAuth();
+
+  return isAuthenticated
+    ? <Navigate to="/dashboard" replace />
+    : <Outlet />;
 };
