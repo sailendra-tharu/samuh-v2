@@ -82,11 +82,7 @@ function Login() {
 
           <div className="mt-5 flex gap-7">
             {loginCards.map((item, index) => (
-              <LoginCard
-                key={index}
-                icon={item.icon}
-                title={item.title}
-              />
+              <LoginCard key={index} icon={item.icon} title={item.title} />
             ))}
           </div>
         </div>
