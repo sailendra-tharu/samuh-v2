@@ -1,4 +1,5 @@
 import React from "react";
+import Text from "@/components/text";
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: "primary" | "secondary" | "outline" | "danger" | "ghost";
@@ -40,7 +41,15 @@ export const Button: React.FC<ButtonProps> = ({
       className={`${baseStyles} ${variants[variant]} ${sizes[size]} ${className}`}
       {...props}
     >
-      {isLoading ? "Loading..." : children}
+      {isLoading ? (
+        <Text
+          as="span"
+          size={size === "sm" ? "sm" : size === "lg" ? "lg" : "base"}
+          weight="medium"
+        >
+          Loading...
+        </Text>
+      ) : children}
     </button>
   );
 };

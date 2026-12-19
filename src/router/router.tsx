@@ -6,7 +6,7 @@ import { createBrowserRouter, Navigate } from "react-router";
 import { PrivateRoutes, PublicRoutes } from "@/layout/protectedRoutes";
 
 const Login = lazy(() => import("@/pages/auth/login"));
-const Dashboard = lazy(() => import("@/pages/dashboard"));
+const Dashboard = lazy(() => import("@/pages/dashboard/dashboard"));
 const AppLayout = lazy(() => import("@/layout/appLayout"));
 const NotFound = lazy(() => import("@/pages/not-found"));
 

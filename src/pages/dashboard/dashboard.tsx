@@ -1,0 +1,76 @@
+import {
+  Banknote,
+  CalendarDays,
+  ChartNoAxesCombined,
+  HandCoins,
+  Landmark,
+  ReceiptText,
+  TrendingDown,
+  UsersRound,
+  Wallet,
+  WalletCards,
+} from "lucide-react";
+
+import DashboardStatCard from "@/components/dashboardStatCard";
+import Text from "@/components/text";
+import { ChartBarMultiple } from "@/pages/dashboard/barcharts";
+import DashboardMetricsLineChart from "@/pages/dashboard/financialLineChart";
+import { ChartPieSavingsLoans } from "@/pages/dashboard/piecharts";
+import TopContributorsCard from "@/pages/dashboard/topContributorsCard";
+
+function Dashboard() {
+  return (
+      <>
+      <section className="relative overflow-hidden rounded-2xl bg-brand-dark px-4 py-5 text-left text-white shadow-[0_18px_45px_-24px_rgba(16,63,52,0.8)] sm:rounded-[28px] sm:px-8 sm:py-8">
+      <div className="relative z-10 flex flex-col justify-between gap-7 lg:flex-row lg:items-end">
+        <div>
+          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-medium text-emerald-50">
+            <span className="h-1.5 w-1.5 rounded-full bg-brand-bright" />
+            <Text as="span" size="xs" weight="medium" className="text-emerald-50">Group overview</Text>
+          </div>
+          <Text as="h2" size="2xl" weight="semibold" className="max-w-xl !text-white tracking-[-0.04em] sm:text-4xl">
+            Welcome back, <Text as="span" size="2xl" weight="semibold" className="!text-white tracking-[-0.04em] sm:text-4xl">John Doe</Text>
+          </Text>
+          <Text size="sm" className="mt-3 max-w-lg leading-6 text-emerald-100/75 sm:text-base">
+            Keep your community moving forward with a clear view of every
+            contribution and loan.
+          </Text>
+        </div>
+
+        <div className="flex flex-col items-start gap-4 lg:items-end">
+          <div className="flex items-center gap-2 text-sm text-emerald-100/75">
+            <CalendarDays className="h-4 w-4" />
+            <Text as="span" size="sm">Last updated 2 hours ago</Text>
+          </div>
+        </div>
+      </div>
+
+      <div className="absolute -right-16 -top-28 h-72 w-72 rounded-full border-[30px] border-white/5" />
+      <div className="absolute -bottom-36 right-24 h-72 w-72 rounded-full border-[30px] border-brand-bright/10" />
+      <div className="absolute bottom-0 left-1/2 h-px w-1/3 bg-white/10" />
+    </section><section className="min-h-full py-6">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
+          <DashboardStatCard icon={UsersRound} value={12} label="Total members" />
+          <DashboardStatCard icon={HandCoins} value={2000} label="Total collection" />
+          <DashboardStatCard icon={ChartNoAxesCombined} value={2000} label="Total profit" />
+          <DashboardStatCard icon={WalletCards} value={1000} label="Total savings" />
+          <DashboardStatCard icon={Wallet} value={1500} label="Net collection" />
+          <DashboardStatCard icon={ReceiptText} value={500} label="Outstanding balance" iconContainerClassName="bg-red-50 text-red-700" />
+          <DashboardStatCard icon={Banknote} value={1000} label="Total loan issued" iconContainerClassName="bg-red-50 text-red-700" />
+          <DashboardStatCard icon={HandCoins} value={8} label="Active Loan" iconContainerClassName="bg-red-50 text-red-700" />
+          <DashboardStatCard icon={Landmark} value={3000} label="Investment funds" iconContainerClassName="bg-red-50 text-red-700" />
+          <DashboardStatCard icon={TrendingDown} value={0} label="Loss" iconContainerClassName="bg-red-50 text-red-700" />
+        </div>
+        <div className="mt-6 grid items-stretch gap-4 lg:grid-cols-2">
+          <ChartBarMultiple />
+          <ChartPieSavingsLoans />
+        </div>
+        <div className="mt-6 grid items-stretch gap-4 lg:grid-cols-2">
+          <DashboardMetricsLineChart />
+          <TopContributorsCard />
+        </div>
+      </section></>
+  );
+}
+
+export default Dashboard;

@@ -131,14 +131,18 @@ function Login() {
             className="mt-[-10px] mb-3 self-end text-xs font-semibold text-brand-accent no-underline hover:underline"
             href="#forgot-password"
           >
-            Forgot Password?
+            <Text as="span" size="xs" weight="semibold" className="text-brand-accent">
+              Forgot Password?
+            </Text>
           </a>
           <Button
             className="flex min-h-[52px] items-center justify-center gap-[11px] rounded-[14px] border-0 bg-gradient-to-r from-brand-accent to-brand text-base font-bold text-white transition active:translate-y-px hover:brightness-[0.97] disabled:cursor-not-allowed disabled:opacity-60"
             type="submit"
             disabled={isSubmitting}
           >
-            <span>{isSubmitting ? "Logging in..." : "Login"}</span>
+            <Text as="span" size="base" weight="bold" className="text-white">
+              {isSubmitting ? "Logging in..." : "Login"}
+            </Text>
           </Button>
         </form>
       </section>

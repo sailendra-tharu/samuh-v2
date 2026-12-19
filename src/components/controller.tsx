@@ -1,6 +1,8 @@
 import { Controller, type Control, type FieldPath, type RegisterOptions } from "react-hook-form";
 import { Plus, type LucideIcon } from "lucide-react";
 import type { ComponentProps } from "react";
+import { Button } from "@/components/button";
+import Text from "@/components/text";
 import type { User } from "@/schema/auth";
 
 type ControllerFieldProps = Omit<
@@ -36,7 +38,7 @@ export function ControllerField({
           {label && (
             <label htmlFor={name} className="mb-2 flex items-center gap-2 text-sm font-semibold text-primary">
               {Icon && <Icon size={17} className="text-brand-accent" />}
-              {label}
+              <Text as="span" size="sm" weight="semibold">{label}</Text>
             </label>
           )}
 
@@ -49,21 +51,23 @@ export function ControllerField({
             />
 
             {RightIcon && (
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="sm"
                 onClick={onRightIconClick}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-brand-accent"
+                className="absolute right-3 top-1/2 -translate-y-1/2 !h-auto !w-auto !rounded-none !p-0 text-gray-500 hover:text-brand-accent"
                 aria-label="Toggle password visibility"
               >
                 <RightIcon size={18} />
-              </button>
+              </Button>
             )}
           </div>
 
           {error && (
-            <span className="mt-1 block text-xs text-red-500">
+            <Text size="xs" className="mt-1 block text-red-500">
               {error.message || "This field is required"}
-            </span>
+            </Text>
           )}
         </div>
       )}

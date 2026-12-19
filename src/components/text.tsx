@@ -5,8 +5,11 @@ type TextSize = "xs" | "sm" | "base" | "lg" | "xl" | "2xl" | "3xl";
 
 type TextWeight = "normal" | "medium" | "semibold" | "bold";
 
+type TextElement = "p" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "span";
+
 interface TextProps {
   children: React.ReactNode;
+  as?: TextElement;
   size?: TextSize;
   weight?: TextWeight;
   className?: string;
@@ -29,18 +32,17 @@ const weightStyles: Record<TextWeight, string> = {
   bold: "font-bold",
 };
 
-const Text = ({ children, size = "base", weight = "normal", className }: TextProps) => {
+const Text = ({ children, as: Element = "p", size = "base", weight = "normal", className }: TextProps) => {
   return (
-    <p
+    <Element
       className={clsx(
-        "font-[Georgia,'Times_New_Roman',serif]",
         sizeStyles[size],
         weightStyles[weight],
         className,
       )}
     >
       {children}
-    </p>
+    </Element>
   );
 };
 

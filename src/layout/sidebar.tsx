@@ -59,7 +59,7 @@ function Sidebar({ isOpen, onOpenChange }: SidebarProps) {
       {/* Sidebar */}
       <aside
         style={{ backgroundImage: `url(${sidebarBackground})` }}
-        className={`fixed inset-y-0 left-0 z-40 flex h-svh w-[248px] max-w-[calc(100vw-48px)] flex-col overflow-hidden rounded-r-[28px] bg-cover bg-center px-3 py-4 text-white  duration-300 md:relative md:z-40 md:max-w-none md:translate-x-0 md:overflow-visible md:shadow-none ${isCollapsed ? "md:w-[76px]" : "md:w-[248px]"
+        className={`fixed inset-y-0 left-0 z-40 flex h-svh w-[248px] max-w-[calc(100vw-48px)] flex-col overflow-hidden rounded-r-[28px] bg-cover bg-center px-3 py-4 text-white duration-300 md:sticky md:top-0 md:z-40 md:max-w-none md:shrink-0 md:translate-x-0 md:overflow-visible md:shadow-none ${isCollapsed ? "md:w-[76px]" : "md:w-[248px]"
           } ${isOpen ? "visible translate-x-0" : "invisible -translate-x-full pointer-events-none"} md:pointer-events-auto md:visible md:translate-x-0`}
       >
         {/* Collapse / Expand Button */}

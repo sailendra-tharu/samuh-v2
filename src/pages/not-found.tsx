@@ -27,7 +27,7 @@ function NotFound() {
           weight="bold"
           className="mb-4 whitespace-nowrap text-[clamp(2rem,7vw,4.5rem)] leading-[1.05] tracking-[-0.055em]"
         >
-          Page not <span className="text-brand-accent">found</span>
+          Page not <Text as="span" size="3xl" weight="bold" className="text-brand-accent">found</Text>
         </Text>
         <Text
           size="lg"
