@@ -25,7 +25,7 @@ export function ControllerField({
   rules = {},
   icon: Icon = Plus,
   rightIcon: RightIcon,
-  onRightIconClick = () => {},
+  onRightIconClick = () => { },
   ...props
 }: ControllerFieldProps) {
   return (
@@ -47,7 +47,8 @@ export function ControllerField({
               {...field}
               {...props}
               id={name}
-              className={`w-full min-h-[52px] rounded-lg border bg-white px-4 py-3 pr-12 text-base text-gray-900 caret-brand-accent [color-scheme:light] outline-none transition placeholder:text-gray-400 focus:ring-2 focus:ring-brand-accent/20 ${error ? "border-red-500 focus:border-red-500" : "border-gray-300 focus:border-brand-accent"}`}
+              className={`w-full min-h-[52px] rounded-lg border bg-white px-4 py-3 pr-12 text-base text-gray-900  outline-none transition placeholder:text-gray-400 placeholder:text-gray-400
+                          placeholder:font-normal placeholder:text-sm focus:ring-2 focus:ring-brand-accent/20 ${error ? "border-red-500 focus:border-red-500" : "border-gray-300 focus:border-brand-accent"}`}
             />
 
             {RightIcon && (

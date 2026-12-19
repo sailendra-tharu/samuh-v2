@@ -29,7 +29,7 @@ function Dashboard() {
             <Text as="span" size="xs" weight="medium" className="text-emerald-50">Group overview</Text>
           </div>
           <Text as="h2" size="2xl" weight="semibold" className="max-w-xl !text-white tracking-[-0.04em] sm:text-4xl">
-            Welcome back, <Text as="span" size="2xl" weight="semibold" className="!text-white tracking-[-0.04em] sm:text-4xl">John Doe</Text>
+            Welcome back, <Text as="span" size="2xl" weight="semibold" className="!text-white !text-inherit !tracking-inherit">John Doe</Text>
           </Text>
           <Text size="sm" className="mt-3 max-w-lg leading-6 text-emerald-100/75 sm:text-base">
             Keep your community moving forward with a clear view of every

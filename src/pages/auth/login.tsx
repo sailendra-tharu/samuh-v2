@@ -43,7 +43,7 @@ function Login() {
       style={{ backgroundImage: `url(${loginBackground})` }}
     >
       <section
-        className="relative z-[1] flex min-w-0 flex-1 translate-x-3 -translate-y-8 flex-col self-center max-[1050px]:translate-x-1 max-[1050px]:-translate-y-4 max-[900px]:hidden"
+        className="relative z-[1] flex min-w-0 flex-1 translate-x-3 -translate-y-8 flex-col max-[1050px]:translate-x-1 max-[1050px]:-translate-y-4 max-[900px]:hidden"
         aria-label="About Hamro Samuh"
       >
         <div className="max-w-[560px]">
@@ -93,13 +93,13 @@ function Login() {
       >
         <header className="mb-[22px] text-center">
           <Text
-            size="2xl"
-            weight="bold"
+            size="xl"
+            weight="semibold"
             className="mb-1 leading-[1.25] tracking-[-0.5px] text-heading"
           >
             Welcome Back!
           </Text>
-          <Text size="sm" className="leading-[1.4] text-primary">
+          <Text size="sm" weight="normal" className="text-primary">
             Sign in to your account to continue
           </Text>
         </header>
@@ -140,7 +140,7 @@ function Login() {
             type="submit"
             disabled={isSubmitting}
           >
-            <Text as="span" size="base" weight="bold" className="text-white">
+            <Text as="span" size="sm" weight="medium" className="text-white">
               {isSubmitting ? "Logging in..." : "Login"}
             </Text>
           </Button>
