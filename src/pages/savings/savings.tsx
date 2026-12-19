@@ -1,7 +1,8 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { Pencil, Trash2 } from "lucide-react";
+import { Download, HandCoins, Pencil, Plus, Trash2, Upload, UsersRound, WalletCards } from "lucide-react";
 
 import { Button } from "@/components/button";
+import DashboardStatCard from "@/components/dashboardStatCard";
 import { DataTable } from "@/components/ui/data-table";
 
 type Saving = {
@@ -52,26 +53,26 @@ const columns: ColumnDef<Saving, unknown>[] = [
     accessorKey: "fine",
     header: "Fine",
     meta: { className: "w-[140px] whitespace-nowrap text-right tabular-nums text-gray-700" },
-    cell: ({ row }) => `Rs. ${row.original.fine.toLocaleString()}`,
+    cell: ({ row }) => row.original.fine.toLocaleString(),
   },
   {
     accessorKey: "finePaid",
     header: "Fine paid",
     meta: { className: "w-[140px] whitespace-nowrap text-right tabular-nums text-gray-700" },
-    cell: ({ row }) => `Rs. ${row.original.finePaid.toLocaleString()}`,
+    cell: ({ row }) => row.original.finePaid.toLocaleString(),
   },
   {
     accessorKey: "paymentInterest",
     header: "Payment Interest",
     meta: { className: "w-[150px] whitespace-nowrap text-right tabular-nums text-gray-700" },
-    cell: ({ row }) => `Rs. ${row.original.paymentInterest.toLocaleString()}`,
+    cell: ({ row }) => row.original.paymentInterest.toLocaleString(),
   },
   {
     id: "actions",
-    header: "Action",
-    meta: { className: "w-[120px] whitespace-nowrap" },
+    header: () => <div className="text-center">Action</div>,
+    meta: { className: "w-[120px] whitespace-nowrap !px-0" },
     cell: ({ row }) => (
-      <div className="flex items-center">
+      <div className="flex items-center justify-center -space-x-2">
         <Button type="button" variant="ghost" size="sm" aria-label={`Edit savings for ${row.original.member}`} className="!size-10 p-0 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-900">
           <Pencil className="!size-5" strokeWidth={2.25} aria-hidden="true" />
         </Button>
@@ -86,6 +87,12 @@ const columns: ColumnDef<Saving, unknown>[] = [
 function SavingsPage() {
   return (
     <section className="space-y-6 text-left" aria-label="Savings">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <DashboardStatCard icon={WalletCards} value={savings.length} label="Total Savings" />
+        <DashboardStatCard icon={HandCoins} value={savings.reduce((total, saving) => total + saving.fine, 0).toLocaleString()} label="Total fines" iconContainerClassName="bg-amber-100 text-amber-700" />
+        <DashboardStatCard icon={HandCoins} value={savings.reduce((total, saving) => total + saving.finePaid, 0).toLocaleString()} label="Fines paid" />
+        <DashboardStatCard icon={UsersRound} value={savings.filter((saving) => saving.newMember).length} label="New Member" iconContainerClassName="bg-sky-100 text-sky-700" />
+      </div>
       <DataTable
         data={savings}
         columns={columns}
@@ -93,6 +100,22 @@ function SavingsPage() {
         searchKeys={["member", "group", "description"]}
         searchPlaceholder="Search savings..."
         emptyMessage="No savings records found."
+        toolbarAction={(
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <Button variant="outline" className="!px-4 !py-2 text-sm">
+              <Upload className="mr-2 size-4" aria-hidden="true" />
+              Import
+            </Button>
+            <Button variant="outline" className="!px-4 !py-2 text-sm">
+              <Download className="mr-2 size-4" aria-hidden="true" />
+              Export
+            </Button>
+            <Button className="!bg-green-600 !px-4 !py-2 text-sm text-white hover:!bg-green-700">
+              <Plus className="mr-2 size-4" aria-hidden="true" />
+              Add Saving
+            </Button>
+          </div>
+        )}
         tableClassName="min-w-[1490px] table-fixed"
       />
     </section>

@@ -1,6 +1,7 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { Pencil, Trash2 } from "lucide-react";
+import { Download, Pencil, Plus, Trash2, UsersRound } from "lucide-react";
 import { Button } from "@/components/button";
+import DashboardStatCard from "@/components/dashboardStatCard";
 import { DataTable } from "@/components/ui/data-table";
 
 type MemberStatus = "Active" | "Pending";
@@ -62,9 +63,10 @@ const memberColumns: ColumnDef<Member, unknown>[] = [
 	{ accessorKey: "group", header: "Group", meta: { className: "whitespace-nowrap text-gray-700" } },
 	{
 		id: "actions",
-		header: "Action",
+		header: () => <div className="text-center">Action</div>,
+		meta: { className: "!px-0" },
 		cell: ({ row }) => (
-			<div className="flex items-center">
+			<div className="flex items-center justify-center -space-x-2">
 				<Button
 					type="button"
 					variant="ghost"
@@ -91,6 +93,11 @@ const memberColumns: ColumnDef<Member, unknown>[] = [
 function MemberPage() {
 	return (
 		<section className="space-y-6 text-left" aria-label="Members">
+			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+				<DashboardStatCard icon={UsersRound} value={members.length} label="Total members" />
+				<DashboardStatCard icon={UsersRound} value={members.filter((member) => new Date(member.joined).getMonth() === new Date().getMonth()).length} label="Incoming members" />
+				<DashboardStatCard icon={UsersRound} value={members.filter((member) => member.status === "Pending").length} label="Outgoing members" iconContainerClassName="bg-amber-100 text-amber-700" />
+			</div>
 			<DataTable
 				data={members}
 				columns={memberColumns}
@@ -98,6 +105,18 @@ function MemberPage() {
 				searchKeys={["id", "name", "email", "phone", "group"]}
 				searchPlaceholder="Search members..."
 				emptyMessage="No members found."
+				toolbarAction={(
+					<div className="flex flex-wrap items-center justify-end gap-2">
+						<Button variant="outline" className="!px-4 !py-2 text-sm">
+							<Download className="mr-2 size-4" aria-hidden="true" />
+							Export
+						</Button>
+						<Button className="!bg-green-600 !px-4 !py-2 text-sm text-white hover:!bg-green-700">
+							<Plus className="mr-2 size-4" aria-hidden="true" />
+							Add Member
+						</Button>
+					</div>
+				)}
 				tableClassName="min-w-[1050px]"
 			/>
 		</section>

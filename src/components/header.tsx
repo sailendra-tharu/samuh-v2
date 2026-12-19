@@ -5,9 +5,31 @@ import { useAuth } from "@/provider/authContext";
 import Text from "@/components/text";
 import { Button } from "@/components/button";
 
-const pageNames: Record<string, { eyebrow: string; title: string }> = {
-  "/dashboard": { eyebrow: "Overview", title: "Dashboard" },
-  "/members": { eyebrow: "Members", title: "Members" },
+const pageContent: Record<string, { title: string; subtitle: string }> = {
+  "/dashboard": {
+    title: "Dashboard",
+    subtitle: "Manage and monitor your group’s financial activity with ease.",
+  },
+  "/members": {
+    title: "Members",
+    subtitle: "View and manage your group members.",
+  },
+  "/savings": {
+    title: "Savings",
+    subtitle: "Track member contributions and savings balances.",
+  },
+  "/loans": {
+    title: "Loans",
+    subtitle: "Manage loan records, repayments, and outstanding balances.",
+  },
+  "/investment": {
+    title: "Investments",
+    subtitle: "Monitor investments and their returns.",
+  },
+  "/profit-loss": {
+    title: "Profit & Loss",
+    subtitle: "Review your group’s income, expenses, and financial results.",
+  },
 };
 
 interface HeaderProps {
@@ -17,9 +39,9 @@ interface HeaderProps {
 function Header({ onOpenSidebar }: HeaderProps) {
   const location = useLocation();
   const { user } = useAuth();
-  const page = pageNames[location.pathname] ?? {
-    eyebrow: "Overview",
+  const page = pageContent[location.pathname] ?? {
     title: "Dashboard",
+    subtitle: "Manage and monitor your group’s financial activity with ease.",
   };
 
   const name = typeof user?.name === "string" ? user.name.trim() : "";
@@ -50,7 +72,7 @@ function Header({ onOpenSidebar }: HeaderProps) {
           {page.title}
         </Text>
         <Text size="xs" className="mt-1 truncate leading-tight text-slate-500 sm:text-sm">
-          Manage and monitor your group’s financial activity with ease.
+          {page.subtitle}
         </Text>
       </div>
 

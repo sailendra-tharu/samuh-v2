@@ -10,6 +10,8 @@ const Dashboard = lazy(() => import("@/pages/dashboard/dashboard"));
 const Member = lazy(() => import("@/pages/member/member"));
 const Savings = lazy(() => import("@/pages/savings/savings"));
 const Loan = lazy(() => import("@/pages/loan/loan"));
+const Investment = lazy(() => import("@/pages/investment/investment"));
+const ProfitLoss = lazy(() => import("@/pages/profit-loss/profitLoss"));
 const AppLayout = lazy(() => import("@/layout/appLayout"));
 const NotFound = lazy(() => import("@/pages/not-found"));
 
@@ -48,6 +50,14 @@ export const router = createBrowserRouter([
           {
             path: "/loans",
             element: <Loan />,
+          },
+          {
+            path: "/investment",
+            element: <Investment />,
+          },
+          {
+            path: "/profit-loss",
+            element: <ProfitLoss />,
           },
         ],
       },

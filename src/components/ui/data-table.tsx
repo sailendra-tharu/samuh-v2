@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Search } from "lucide-react";
 import {
   flexRender,
@@ -18,7 +18,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Card } from "@/components/ui/card";
 import { Button } from "@/components/button";
+import DebouncedInput from "@/components/debouncedInput";
 
 type DataTableColumnMeta = {
   className?: string;
@@ -35,6 +37,7 @@ type DataTableProps<T> = {
   emptyMessage?: string;
   tableClassName?: string;
   initialPageSize?: number;
+  toolbarAction?: ReactNode;
 };
 
 function DataTable<T>({
@@ -45,12 +48,13 @@ function DataTable<T>({
   searchPlaceholder = "Search...",
   emptyMessage = "No results found.",
   tableClassName,
-  initialPageSize = 10,
+  initialPageSize,
+  toolbarAction,
 }: DataTableProps<T>) {
   const [query, setQuery] = useState("");
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
-    pageSize: initialPageSize,
+    pageSize: initialPageSize ?? 10,
   });
   const table = useReactTable({
     data,
@@ -73,23 +77,24 @@ function DataTable<T>({
   });
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+    <Card className="overflow-hidden rounded-2xl border border-gray-200 bg-white !p-0 !gap-0 shadow-sm !ring-0">
       {searchKeys.length > 0 && (
-        <div className="border-b border-gray-100 p-4 sm:p-5">
-          <label className="relative block max-w-sm">
+        <div className="flex flex-col gap-3 border-b border-gray-100 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+          <label className="relative block w-full max-w-sm">
             <Search
               className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-gray-400"
               aria-hidden="true"
             />
-            <input
+            <DebouncedInput
               type="search"
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={setQuery}
               placeholder={searchPlaceholder}
               aria-label={searchPlaceholder}
               className="h-10 w-full rounded-lg border border-gray-200 bg-white pl-9 pr-3 text-sm text-heading outline-none transition placeholder:text-gray-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15"
             />
           </label>
+          {toolbarAction}
         </div>
       )}
 
@@ -185,7 +190,7 @@ function DataTable<T>({
           </Button>
         </div>
       </div>
-    </div>
+    </Card>
   );
 }
 
