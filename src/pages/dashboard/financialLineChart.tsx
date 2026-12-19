@@ -35,7 +35,7 @@ const chartConfig = {
   },
   savings: {
     label: "Total savings",
-    color: "var(--color-red-600)",
+    color: "var(--color-blue-600)",
   },
 } satisfies ChartConfig;
 
@@ -67,14 +67,14 @@ function DashboardMetricsLineChart() {
               tickLine={false}
               axisLine={false}
               width={64}
-              tickFormatter={(value: number) => `Rs ${value.toLocaleString()}`}
+              tickFormatter={(value: number) => `${value.toLocaleString()}`}
             />
             <ChartTooltip
               cursor={false}
               content={
                 <ChartTooltipContent
                   indicator="dot"
-                  className="min-w-[220px]"
+                  className="min-w-[100px]"
                 />
               }
             />

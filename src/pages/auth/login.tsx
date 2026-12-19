@@ -47,13 +47,13 @@ function Login() {
         aria-label="About Hamro Samuh"
       >
         <div className="max-w-[560px]">
-          <div className="mb-8 flex items-center gap-3 max-[1050px]:mb-6">
+          <div className="mb-8 flex items-center gap-1 max-[1050px]:mb-6">
             <img
-              className="size-[76px] shrink-0 object-contain"
+              className="size-[76px] shrink-0 -translate-x-3 object-contain"
               src={logo}
               alt="Hamro Samuh logo"
             />
-            <div className="flex flex-col">
+            <div className="flex -translate-y-1 flex-col">
               <Text size="lg" weight="bold" className="tracking-[0.1px] text-brand">
                 HAMRO SAMUH
               </Text>
