@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLocation, useNavigate } from "react-router";
 import {
   ChartNoAxesCombined,
   ChevronLeft,
@@ -19,10 +20,10 @@ import { Button } from "@/components/button";
 import Text from "@/components/text";
 
 const navigationItems = [
-  { label: "Dashboard", icon: LayoutDashboard },
-  { label: "Members", icon: UsersRound },
-  { label: "Savings", icon: Wallet },
-  { label: "Loans", icon: CreditCard },
+  { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard" },
+  { label: "Members", icon: UsersRound, path: "/members" },
+  { label: "Savings", icon: Wallet, path: "/savings" },
+  { label: "Loans", icon: CreditCard, path: "/loans" },
   { label: "Investment", icon: TrendingUp },
   { label: "Profit & Loss", icon: ChartNoAxesCombined },
 ];
@@ -38,6 +39,8 @@ function Sidebar({ isOpen, onOpenChange }: SidebarProps) {
   const [activeItem, setActiveItem] = useState("Dashboard");
   const [isCollapsed, setIsCollapsed] = useState(false);
 
+  const navigate = useNavigate();
+  const location = useLocation();
   const name = typeof user?.name === "string" ? user.name.trim() : "";
   const email = typeof user?.email === "string" ? user.email.trim() : "";
   const profileName = name || email.split("@")[0] || "Admin";
@@ -126,34 +129,39 @@ function Sidebar({ isOpen, onOpenChange }: SidebarProps) {
           className="flex flex-1 flex-col gap-1"
           aria-label="Main navigation"
         >
-          {navigationItems.map(({ label, icon: Icon }) => (
-            <Button
-              type="button"
-              variant="ghost"
-              key={label}
-              title={isCollapsed ? label : undefined}
-              onClick={() => {
-                setActiveItem(label);
-                onOpenChange(false);
-              }}
-              aria-current={activeItem === label ? "page" : undefined}
-              className={`min-h-11 justify-start gap-3 rounded-xl px-3 text-sm font-medium transition ${isCollapsed ? "md:justify-center md:px-0" : ""
-                } ${activeItem === label
-                  ? "!bg-emerald-500 !text-white shadow-md"
-                  : "text-emerald-50/85 hover:!bg-white/10"
-                }`}
-            >
-              <Icon size={18} strokeWidth={2.2} />
+          {navigationItems.map(({ label, icon: Icon, path }) => {
+            const isActive = path ? location.pathname === path : activeItem === label;
 
-              <Text
-                size="sm"
-                weight="medium"
-                className={isCollapsed ? "md:hidden" : ""}
+            return (
+              <Button
+                type="button"
+                variant="ghost"
+                key={label}
+                title={isCollapsed ? label : undefined}
+                onClick={() => {
+                  setActiveItem(label);
+                  if (path) navigate(path);
+                  onOpenChange(false);
+                }}
+                aria-current={isActive ? "page" : undefined}
+                className={`min-h-11 justify-start gap-3 rounded-xl px-3 text-sm font-medium transition ${isCollapsed ? "md:justify-center md:px-0" : ""
+                  } ${isActive
+                    ? "!bg-emerald-500 !text-white shadow-md"
+                    : "text-emerald-50/85 hover:!bg-white/10"
+                  }`}
               >
-                {label}
-              </Text>
-            </Button>
-          ))}
+                <Icon size={18} strokeWidth={2.2} />
+
+                <Text
+                  size="sm"
+                  weight="medium"
+                  className={isCollapsed ? "md:hidden" : ""}
+                >
+                  {label}
+                </Text>
+              </Button>
+            );
+          })}
         </nav>
 
         {/* User Profile and Logout */}

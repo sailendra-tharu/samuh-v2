@@ -7,6 +7,9 @@ import { PrivateRoutes, PublicRoutes } from "@/layout/protectedRoutes";
 
 const Login = lazy(() => import("@/pages/auth/login"));
 const Dashboard = lazy(() => import("@/pages/dashboard/dashboard"));
+const Member = lazy(() => import("@/pages/member/member"));
+const Savings = lazy(() => import("@/pages/savings/savings"));
+const Loan = lazy(() => import("@/pages/loan/loan"));
 const AppLayout = lazy(() => import("@/layout/appLayout"));
 const NotFound = lazy(() => import("@/pages/not-found"));
 
@@ -33,6 +36,18 @@ export const router = createBrowserRouter([
           {
             path: "/dashboard",
             element: <Dashboard />,
+          },
+          {
+            path: "/members",
+            element: <Member />,
+          },
+          {
+            path: "/savings",
+            element: <Savings />,
+          },
+          {
+            path: "/loans",
+            element: <Loan />,
           },
         ],
       },
