@@ -1,7 +1,7 @@
 import { Bell, ChevronDown, Menu } from "lucide-react";
 import { useLocation } from "react-router";
 
-import { useAuth } from "@/provider/authContext";
+import { useAuth } from "@/provider/useAuth";
 import Text from "@/components/text";
 import { Button } from "@/components/button";
 

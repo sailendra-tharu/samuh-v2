@@ -1,5 +1,5 @@
 import { Navigate, Outlet } from "react-router";
-import { useAuth } from "@/provider/authContext";
+import { useAuth } from "@/provider/useAuth";
 
 export const PrivateRoutes = () => {
   const { isAuthenticated } = useAuth();

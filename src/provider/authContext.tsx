@@ -1,46 +1,29 @@
 import {
-  createContext,
-  useContext,
   useState,
-  useEffect,
   useCallback,
   useMemo,
   type ReactNode,
 } from "react";
 
-export type AuthUser = Record<string, unknown>;
-
-interface AuthContextValue {
-  user: AuthUser | null;
-  isAuthenticated: boolean;
-  loading: boolean;
-  login: (userData: AuthUser, token: string) => void;
-  logout: () => void;
-}
+import { AuthContext, type AuthUser } from "@/provider/authContextValue";
 
 interface AuthProviderProps {
   children: ReactNode;
 }
 
-const AuthContext = createContext<AuthContextValue | undefined>(undefined);
-
 export function AuthProvider({ children }: AuthProviderProps) {
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  // Restore session on initial mount (e.g., from localStorage or an API check)
-  useEffect(() => {
+  const [user, setUser] = useState<AuthUser | null>(() => {
     const savedUser = localStorage.getItem("user");
     if (savedUser) {
       try {
-        setUser(JSON.parse(savedUser) as AuthUser);
+        return JSON.parse(savedUser) as AuthUser;
       } catch {
         localStorage.removeItem("user");
         localStorage.removeItem("token");
       }
     }
-    setLoading(false);
-  }, []);
+    return null;
+  });
 
   const login = useCallback((userData: AuthUser, token: string) => {
     localStorage.setItem("user", JSON.stringify(userData));
@@ -55,18 +38,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, isAuthenticated: !!user, loading, login, logout }),
-    [user, loading, login, logout],
+    () => ({ user, isAuthenticated: !!user, login, logout }),
+    [user, login, logout],
   );
 
-  return <AuthContext.Provider value={value}>{!loading && children}</AuthContext.Provider>;
-}
-
-// Custom hook with a guard to ensure it's used inside AuthProvider
-export function useAuth() {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error("useAuth must be used within an AuthProvider");
-  }
-  return context;
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

@@ -56,6 +56,8 @@ function DataTable<T>({
     pageIndex: 0,
     pageSize: initialPageSize ?? 10,
   });
+  // TanStack Table's instance methods are intentionally consumed directly by this component.
+  // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
     data,
     columns,

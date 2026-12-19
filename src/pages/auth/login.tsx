@@ -12,7 +12,7 @@ import loginBackground from "@/assets/login.png";
 import { userSchema, type User } from "@/schema/auth";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ControllerField } from "@/components/controller";
-import { useAuth } from "@/provider/authContext";
+import { useAuth } from "@/provider/useAuth";
 
 function Login() {
   const [showPassword, setShowPassword] = useState(false);

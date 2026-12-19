@@ -15,7 +15,7 @@ import {
 
 import logo from "@/assets/logo.png";
 import sidebarBackground from "@/assets/sidebar.png";
-import { useAuth } from "@/provider/authContext";
+import { useAuth } from "@/provider/useAuth";
 import { Button } from "@/components/button";
 import Text from "@/components/text";
 
