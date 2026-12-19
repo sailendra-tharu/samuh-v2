@@ -2,7 +2,6 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { Pencil, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/button";
-import Text from "@/components/text";
 import { DataTable } from "@/components/ui/data-table";
 
 type Saving = {
