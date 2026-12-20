@@ -6,11 +6,12 @@ import { useState } from "react";
 import { Button } from "@/components/button";
 import DashboardStatCard from "@/components/dashboardStatCard";
 import { DataTable } from "@/components/ui/data-table";
-import { loans } from "@/data/loans";
-import type { Loan } from "@/data/loans";
+import { type Loan } from "@/data/loans";
 import FormModal, { type FormField } from "@/components/form-modal";
 import DeleteConfirmModal from "@/components/delete-confirm-modal";
 import { useToast } from "@/components/use-toast";
+import { useLoans } from "@/context/loancontext";
+import { displayDateValue } from "@/lib/date";
 
 const loanFields: FormField[] = [
 	{ name: "member", label: "Member", required: true },
@@ -40,12 +41,7 @@ const createColumns = (onEdit: (loan: Loan) => void, onDelete: (loan: Loan) => v
 		accessorKey: "date",
 		header: "Date",
 		meta: { className: "w-[140px] whitespace-nowrap text-gray-700" },
-		cell: ({ row }) =>
-			new Date(`${row.original.date}T00:00:00`).toLocaleDateString("en-GB", {
-				day: "2-digit",
-				month: "short",
-				year: "numeric",
-			}),
+		cell: ({ row }) => displayDateValue(row.original.date),
 	},
 	{ accessorKey: "member", header: "Name", meta: { className: "w-[170px] whitespace-nowrap" } },
 	{ accessorKey: "term", header: "Term", meta: { className: "w-[110px] whitespace-nowrap" } },
@@ -147,10 +143,38 @@ const createColumns = (onEdit: (loan: Loan) => void, onDelete: (loan: Loan) => v
 function LoanPage() {
 	const navigate = useNavigate();
 	const { showToast } = useToast();
-	const [loanRows, setLoanRows] = useState(loans);
+	const {
+		loanRows,
+		setLoanRows,
+		setPreviousLoanRows,
+	} = useLoans();
 	const [editingLoan, setEditingLoan] = useState<Loan | null>(null);
 	const [deletingLoan, setDeletingLoan] = useState<Loan | null>(null);
 	const [modalOpen, setModalOpen] = useState(false);
+	const archivePreviousLoans = (previousRows: Loan[], newRows: Loan[]) => {
+		if (previousRows.length === 0) return;
+
+		const batchId = `ln-import-${Date.now()}`;
+		const archivedRows = previousRows.map((record) =>
+			record._historyBatch ? record : { ...record, _historyBatch: batchId }
+		);
+
+		setPreviousLoanRows((history) => {
+			const combined = [...history, ...archivedRows];
+			return Array.from(
+				new Map(
+					combined.map((record) => [
+						record._historyBatch
+							? `${record._historyBatch}|${record.id}|${record.member}|${record.date}|${record.description}`
+							: `${record.id}|${record.member}|${record.date}|${record.description}`,
+						record,
+					])
+				).values()
+			);
+		});
+
+		void newRows;
+	};
 
 	const saveLoan = (values: Record<string, string | number | boolean>) => {
 		if (editingLoan) {
@@ -201,6 +225,8 @@ function LoanPage() {
 			</div>
 			<DataTable
 				data={loanRows}
+				onDataChange={setLoanRows}
+				onImport={archivePreviousLoans}
 				columns={createColumns((loan) => { setEditingLoan(loan); setModalOpen(true); }, setDeletingLoan)}
 				getRowId={(loan) => loan.id}
 				searchKeys={["id", "member", "term", "status", "description"]}

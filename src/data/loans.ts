@@ -16,6 +16,7 @@ export type Loan = {
   emi: number;
   paidPrincipal: number;
   remainingPrincipal: number;
+  _historyBatch?: string;
 };
 
 export const loans: Loan[] = [

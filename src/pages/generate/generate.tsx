@@ -9,8 +9,10 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { DateInput } from "@/components/ui/date-input";
-import { loans as initialLoans, type Loan } from "@/data/loans";
-import { savings as initialSavings, type Saving } from "@/data/savings";
+import type { Loan } from "@/data/loans";
+import type { Saving } from "@/data/savings";
+import { useLoans } from "@/context/loancontext";
+import { useSavings } from "@/context/savingcontext";
 
 const formatAmount = (amount: number) => amount.toLocaleString("en-US");
 
@@ -199,13 +201,13 @@ function LoanEditor({ records, onChange }: { records: Loan[]; onChange: (index: 
 }
 
 function GeneratePage() {
+  const { savingRows } = useSavings();
+  const { loanRows } = useLoans();
   const [isGenerating, setIsGenerating] = useState(false);
   const [message, setMessage] = useState("");
   const [reports, setReports] = useState<GeneratedReport[]>([]);
-  const [savingRecords, setSavingRecords] = useState(initialSavings);
-  const [loanRecords, setLoanRecords] = useState(initialLoans);
-  const [draftSavings, setDraftSavings] = useState(initialSavings);
-  const [draftLoans, setDraftLoans] = useState(initialLoans);
+  const [draftSavings, setDraftSavings] = useState<Saving[]>([]);
+  const [draftLoans, setDraftLoans] = useState<Loan[]>([]);
   const [editingKind, setEditingKind] = useState<GeneratedReport["kind"] | null>(null);
 
   useEffect(() => () => {
@@ -222,13 +224,13 @@ function GeneratePage() {
           title: "Savings report",
           kind: "savings" as const,
           filename: "hamro-samuh-savings-report.pdf",
-          blob: generateSavingsPdf(savingRecords),
+          blob: generateSavingsPdf(savingRows),
         },
         {
           title: "Loan report",
           kind: "loans" as const,
           filename: "hamro-samuh-loan-report.pdf",
-          blob: generateLoansPdf(loanRecords),
+          blob: generateLoansPdf(loanRows),
         },
       ].map(({ kind, title, filename, blob }) => ({
         kind,
@@ -247,8 +249,8 @@ function GeneratePage() {
   };
 
   const beginEditing = (kind: GeneratedReport["kind"]) => {
-    setDraftSavings(savingRecords.map((record) => ({ ...record })));
-    setDraftLoans(loanRecords.map((record) => ({ ...record })));
+    setDraftSavings(savingRows.map((record) => ({ ...record })));
+    setDraftLoans(loanRows.map((record) => ({ ...record })));
     setEditingKind(kind);
   };
 
@@ -279,8 +281,6 @@ function GeneratePage() {
     setReports((currentReports) => currentReports.map((report) =>
       report.kind === kind ? { ...report, url } : report,
     ));
-    if (kind === "savings") setSavingRecords(draftSavings.map((record) => ({ ...record })));
-    else setLoanRecords(draftLoans.map((record) => ({ ...record })));
     setEditingKind(null);
     setMessage(`${reportToUpdate.title} updated. Download the updated PDF when ready.`);
   };

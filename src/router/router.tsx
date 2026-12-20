@@ -2,6 +2,8 @@
 import { lazy } from "react";
 import { createBrowserRouter, Navigate } from "react-router";
 
+import { SavingsProvider } from "@/context/savingcontext";
+import { LoanProvider } from "@/context/loancontext";
 import { PrivateRoutes, PublicRoutes } from "@/layout/protectedRoutes";
 
 const Login = lazy(() => import("@/pages/auth/login"));
@@ -33,7 +35,13 @@ export const router = createBrowserRouter([
     ],
   },
   {
-    element: <PrivateRoutes />,
+   element: (
+    <SavingsProvider>
+      <LoanProvider>
+        <PrivateRoutes />
+      </LoanProvider>
+    </SavingsProvider>
+  ),
     children: [
       {
         element: <AppLayout />,

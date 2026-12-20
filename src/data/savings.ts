@@ -9,6 +9,7 @@ export type Saving = {
   finePaid: number;
   payment: number;
   interest: number;
+  _historyBatch?: string;
 };
 
 export const savings: Saving[] = [

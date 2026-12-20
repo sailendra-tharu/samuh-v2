@@ -1,6 +1,6 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 
 import { Button } from "@/components/button";
@@ -10,13 +10,12 @@ import { DataTable } from "@/components/ui/data-table";
 import FormModal, { type FormField } from "@/components/form-modal";
 import DeleteConfirmModal from "@/components/delete-confirm-modal";
 import { useToast } from "@/components/use-toast";
-import { loans, type Loan } from "@/data/loans";
+import { useLoans } from "@/context/loancontext";
+import { displayDateValue } from "@/lib/date";
+import type { Loan } from "@/data/loans";
 
 function formatDate(value: string) {
-  const date = new Date(`${value}T00:00:00`);
-  return Number.isNaN(date.getTime())
-    ? value
-    : date.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+  return displayDateValue(value);
 }
 
 const historyFields: FormField[] = [
@@ -77,11 +76,35 @@ function LoanDetailPage() {
   const { loanId } = useParams();
   const navigate = useNavigate();
   const { showToast } = useToast();
-  const [historyRows, setHistoryRows] = useState(loans);
+  const { loanRows, setLoanRows, previousLoanRows, setPreviousLoanRows } = useLoans();
   const [editingLoan, setEditingLoan] = useState<Loan | null>(null);
   const [deletingLoan, setDeletingLoan] = useState<Loan | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
-  const loan = loans.find((item) => item.id === loanId);
+  const loan = loanRows.find((item) => item.id === loanId);
+  const previousLoans = useMemo(() => {
+    if (!loan) return [];
+    const normalizeMember = (member: string) => member.trim().replace(/\s+/g, " ").toLocaleLowerCase();
+    const memberMatches = (a: string, b: string) => {
+      const left = normalizeMember(a);
+      const right = normalizeMember(b);
+      if (!left || !right) return false;
+      if (left === right || left.includes(right) || right.includes(left)) return true;
+      const leftWords = left.split(" ");
+      const rightWords = right.split(" ");
+      return leftWords[0] === rightWords[0] ||
+        (leftWords.length > 1 && rightWords.length > 1 &&
+          leftWords[leftWords.length - 1] === rightWords[rightWords.length - 1]);
+    };
+    const member = normalizeMember(loan.member);
+    const rows = [
+      ...previousLoanRows.filter((item) => memberMatches(item.member, member)),
+      ...loanRows.filter((item) => memberMatches(item.member, member) && item.id !== loan.id && item.date < loan.date),
+    ];
+    return Array.from(new Map(rows.map((item) => [
+      `${item._historyBatch ?? "current"}|${item.id}|${item.member}|${item.date}|${item.description}|${item.principal}|${item.remainingPrincipal}`,
+      item,
+    ])).values()).sort((a, b) => b.date.localeCompare(a.date));
+  }, [loan, loanRows, previousLoanRows]);
 
   if (!loan) {
     return (
@@ -99,9 +122,38 @@ function LoanDetailPage() {
   }
 
   const initials = loan.member.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase();
-  const previousLoans = historyRows
-    .filter((item) => item.member === loan.member && item.id !== loan.id && item.date < loan.date)
-    .sort((a, b) => b.date.localeCompare(a.date));
+
+  const updateLoan = (updatedLoan: Loan) => {
+    const isHistorical = previousLoanRows.some((item) =>
+      item.id === updatedLoan.id &&
+      item.member === updatedLoan.member &&
+      item._historyBatch === updatedLoan._historyBatch
+    );
+    const updateRows = (rows: Loan[]) => rows.map((row) =>
+      row.id === updatedLoan.id &&
+      row.member === updatedLoan.member &&
+      row._historyBatch === updatedLoan._historyBatch
+        ? updatedLoan
+        : row
+    );
+    if (isHistorical) setPreviousLoanRows(updateRows);
+    else setLoanRows(updateRows);
+  };
+
+  const deleteLoan = (record: Loan) => {
+    const isHistorical = previousLoanRows.some((item) =>
+      item.id === record.id &&
+      item.member === record.member &&
+      item._historyBatch === record._historyBatch
+    );
+    const removeRows = (rows: Loan[]) => rows.filter((item) =>
+      item.id !== record.id ||
+      item.member !== record.member ||
+      item._historyBatch !== record._historyBatch
+    );
+    if (isHistorical) setPreviousLoanRows(removeRows);
+    else setLoanRows(removeRows);
+  };
 
   return (
     <section className="space-y-4 text-left" aria-label={`${loan.member} loan details`}>
@@ -125,6 +177,7 @@ function LoanDetailPage() {
         getRowId={(record) => record.id}
         emptyMessage="No previous loans found for this member."
         tableClassName="min-w-[1900px] table-fixed"
+        showImport={false}
       />
       <FormModal
         open={modalOpen}
@@ -136,8 +189,22 @@ function LoanDetailPage() {
         submitLabel="Save changes"
         onSubmit={(values) => {
           if (!editingLoan) return;
-          setHistoryRows((rows) => rows.map((row) => row.id === editingLoan.id ? { ...row, ...values } as Loan : row));
+          updateLoan({
+            ...editingLoan,
+            ...values,
+            renewal: Number(values.renewal),
+            renewalPaid: Number(values.renewalPaid),
+            principal: Number(values.principal),
+            fine: Number(values.fine),
+            finePaid: Number(values.finePaid),
+            interest: Number(values.interest),
+            emi: Number(values.emi),
+            paidPrincipal: Number(values.paidPrincipal),
+            remainingPrincipal: Number(values.remainingPrincipal),
+          } as Loan);
           showToast("Loan updated successfully.");
+          setEditingLoan(null);
+          setModalOpen(false);
         }}
       />
       <DeleteConfirmModal
@@ -146,7 +213,7 @@ function LoanDetailPage() {
         itemName={deletingLoan?.id ?? "this loan"}
         onConfirm={() => {
           if (!deletingLoan) return;
-          setHistoryRows((rows) => rows.filter((row) => row.id !== deletingLoan.id));
+          deleteLoan(deletingLoan);
           showToast("Loan deleted successfully.");
           setDeletingLoan(null);
         }}
