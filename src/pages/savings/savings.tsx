@@ -1,5 +1,5 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { Download, HandCoins, Pencil, Plus, Trash2, Upload, UsersRound, WalletCards } from "lucide-react";
+import { HandCoins, Pencil, Plus, Trash2, UsersRound, WalletCards } from "lucide-react";
 import { useNavigate } from "react-router";
 
 import { Button } from "@/components/button";
@@ -117,14 +117,6 @@ function SavingsPage() {
 				onRowClick={(saving) => navigate(`/savings/${saving.id}`)}
 				toolbarAction={
 					<div className="flex flex-wrap items-center justify-end gap-2">
-						<Button variant="outline" className="!px-4 !py-2 text-sm">
-							<Upload className="mr-2 size-4" aria-hidden="true" />
-							Import
-						</Button>
-						<Button variant="outline" className="!px-4 !py-2 text-sm">
-							<Download className="mr-2 size-4" aria-hidden="true" />
-							Export
-						</Button>
 						<Button className="!bg-green-600 !px-4 !py-2 text-sm text-white hover:!bg-green-700">
 							<Plus className="mr-2 size-4" aria-hidden="true" />
 							Add Saving

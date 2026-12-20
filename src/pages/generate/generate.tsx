@@ -6,6 +6,9 @@ import { Download, FilePenLine, RefreshCw, Settings, Sparkles } from "lucide-rea
 import { Button } from "@/components/button";
 import Text from "@/components/text";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { DateInput } from "@/components/ui/date-input";
 import { loans as initialLoans, type Loan } from "@/data/loans";
 import { savings as initialSavings, type Saving } from "@/data/savings";
 
@@ -111,17 +114,23 @@ function SavingEditor({ records, onChange }: { records: Saving[]; onChange: (ind
             <label key={key} className="space-y-1 text-xs font-medium text-slate-600">
               <span>{label}</span>
               {key === "newMember" ? (
-                <select value={String(record[key])} onChange={(event) => onChange(index, key, event.target.value)} className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/15">
+                <Select value={String(record[key])} onChange={(event) => onChange(index, key, event.target.value)} className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/15">
                   <option value="true">Yes</option>
                   <option value="false">No</option>
-                </select>
+                </Select>
+              ) : key === "date" ? (
+                <DateInput
+                  value={String(record[key])}
+                  onChange={(value) => onChange(index, key, value)}
+                  className="h-10 w-full"
+                />
               ) : (
-                <input
-                  type={key === "date" ? "date" : typeof record[key] === "number" ? "number" : "text"}
+                <Input
+                  type={typeof record[key] === "number" ? "number" : "text"}
                   min={typeof record[key] === "number" ? 0 : undefined}
                   value={String(record[key])}
                   onChange={(event) => onChange(index, key, event.target.value)}
-                  className="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm text-slate-800 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/15"
+                  className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/15"
                 />
               )}
             </label>
@@ -159,18 +168,24 @@ function LoanEditor({ records, onChange }: { records: Loan[]; onChange: (index: 
             <label key={key} className="space-y-1 text-xs font-medium text-slate-600">
               <span>{label}</span>
               {key === "status" ? (
-                <select value={record.status} onChange={(event) => onChange(index, key, event.target.value)} className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/15">
+                <Select value={record.status} onChange={(event) => onChange(index, key, event.target.value)}>
                   <option>Active</option>
                   <option>Paid</option>
                   <option>Overdue</option>
-                </select>
+                </Select>
+              ) : key === "date" ? (
+                <DateInput
+                  value={String(record[key])}
+                  onChange={(value) => onChange(index, key, value)}
+                  className="h-10 w-full"
+                />
               ) : (
-                <input
-                  type={key === "date" ? "date" : typeof record[key] === "number" ? "number" : "text"}
+                <Input
+                  type={typeof record[key] === "number" ? "number" : "text"}
                   min={typeof record[key] === "number" ? 0 : undefined}
                   value={String(record[key])}
                   onChange={(event) => onChange(index, key, event.target.value)}
-                  className="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm text-slate-800 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/15"
+                  className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/15"
                 />
               )}
             </label>

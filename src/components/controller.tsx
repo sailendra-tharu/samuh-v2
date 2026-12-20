@@ -2,6 +2,7 @@ import { Controller, type Control, type FieldPath, type RegisterOptions } from "
 import { Plus, type LucideIcon } from "lucide-react";
 import type { ComponentProps } from "react";
 import { Button } from "@/components/button";
+import { Input } from "@/components/ui/input";
 import Text from "@/components/text";
 import type { User } from "@/schema/auth";
 
@@ -43,7 +44,7 @@ export function ControllerField({
           )}
 
           <div className="relative">
-            <input
+            <Input
               {...field}
               {...props}
               id={name}

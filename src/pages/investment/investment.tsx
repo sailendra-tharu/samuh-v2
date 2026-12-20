@@ -1,5 +1,5 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { Banknote, Download, Pencil, Plus, TrendingUp, Trash2, Upload, UsersRound } from "lucide-react";
+import { Banknote, Pencil, Plus, TrendingUp, Trash2, UsersRound } from "lucide-react";
 
 import { Button } from "@/components/button";
 import DashboardStatCard from "@/components/dashboardStatCard";
@@ -89,14 +89,6 @@ function InvestmentPage() {
         emptyMessage="No investment records found."
         toolbarAction={(
           <div className="flex flex-wrap items-center justify-end gap-2">
-            <Button variant="outline" className="!px-4 !py-2 text-sm">
-              <Upload className="mr-2 size-4" aria-hidden="true" />
-              Import
-            </Button>
-            <Button variant="outline" className="!px-4 !py-2 text-sm">
-              <Download className="mr-2 size-4" aria-hidden="true" />
-              Export
-            </Button>
             <Button className="!bg-green-600 !px-4 !py-2 text-sm text-white hover:!bg-green-700">
               <Plus className="mr-2 size-4" aria-hidden="true" />
               Add Investment

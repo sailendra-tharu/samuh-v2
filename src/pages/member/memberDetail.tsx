@@ -5,6 +5,8 @@ import { useNavigate, useParams } from "react-router";
 import { Button } from "@/components/button";
 import Text from "@/components/text";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { DateInput } from "@/components/ui/date-input";
 import { members, type Member } from "@/data/members";
 
 type DocumentKey = "citizenshipFront" | "citizenshipBack" | "birthCertificate";
@@ -117,7 +119,7 @@ function MemberDetailPage() {
           {photoUrl || member.photoUrl ? <img src={photoUrl || member.photoUrl} alt={`${visibleMember.name} profile`} className="size-full object-cover" /> : initials}
           <span className="absolute inset-0 flex items-center justify-center bg-black/45 opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100"><Camera size={22} aria-hidden="true" /></span>
         </Button>
-        <input ref={photoInputRef} type="file" accept="image/*" className="sr-only" aria-label="Choose member photo" onChange={(event) => { const file = event.target.files?.[0]; if (file?.type.startsWith("image/")) setPhotoUrl(URL.createObjectURL(file)); event.target.value = ""; }} />
+        <Input ref={photoInputRef} type="file" accept="image/*" className="sr-only" aria-label="Choose member photo" onChange={(event) => { const file = event.target.files?.[0]; if (file?.type.startsWith("image/")) setPhotoUrl(URL.createObjectURL(file)); event.target.value = ""; }} />
         <div className="min-w-0">
           <Text as="h1" size="3xl" weight="bold" className="truncate text-slate-900">{visibleMember.name}</Text>
         </div>
@@ -147,13 +149,22 @@ function MemberDetailPage() {
               <div className="flex items-center gap-3 text-slate-800">
                 <Icon size={17} className="shrink-0 text-emerald-600" aria-hidden="true" />
                 {isEditing && field ? (
-                  <input
-                    type={field === "dob" ? "date" : "text"}
-                    value={field === "dob" ? visibleMember.dob : String(visibleMember[field] ?? "")}
-                    onChange={(event) => updateMemberField(field, event.target.value)}
-                    className="h-9 min-w-0 flex-1 rounded-lg border border-slate-200 px-3 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/15"
-                    aria-label={label}
-                  />
+                  field === "dob" ? (
+                    <DateInput
+                      value={visibleMember.dob}
+                      onChange={(date) => updateMemberField("dob", date)}
+                      className="h-9 min-w-0 flex-1 rounded-lg border border-slate-200 px-3 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/15"
+                      aria-label={label}
+                    />
+                  ) : (
+                    <Input
+                      type="text"
+                      value={String(visibleMember[field] ?? "")}
+                      onChange={(event) => updateMemberField(field, event.target.value)}
+                      className="h-9 min-w-0 flex-1 rounded-lg border border-slate-200 px-3 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/15"
+                      aria-label={label}
+                    />
+                  )
                 ) : <Text weight="medium" className="break-all text-slate-900">{value}</Text>}
               </div>
             </div>
@@ -183,7 +194,7 @@ function MemberDetailPage() {
                     </div>
                   )}
                 </Button>
-                <input ref={(element) => { documentInputRefs.current[key] = element; }} type="file" accept="image/*,application/pdf" className="sr-only" aria-label={`Choose ${document.title}`} onChange={(event) => { setDocumentFile(key, event.target.files?.[0]); event.target.value = ""; }} />
+                <Input ref={(element) => { documentInputRefs.current[key] = element; }} type="file" accept="image/*,application/pdf" className="sr-only" aria-label={`Choose ${document.title}`} onChange={(event) => { setDocumentFile(key, event.target.files?.[0]); event.target.value = ""; }} />
                 <div className="mt-2 flex flex-wrap items-center justify-between gap-1">
                   {document.url ? (
                     <Button type="button" variant="outline" onClick={() => setPreviewDocument(document)} className="h-8 gap-1.5 rounded-lg border-slate-200 px-2.5 py-1 text-xs text-slate-700"><Eye size={14} />Preview</Button>

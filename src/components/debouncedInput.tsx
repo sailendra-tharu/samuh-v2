@@ -1,4 +1,5 @@
 import { useEffect, useState, type ComponentProps } from "react";
+import { Input } from "@/components/ui/input";
 
 type DebouncedInputProps = Omit<ComponentProps<"input">, "value" | "onChange"> & {
   value: string;
@@ -17,7 +18,7 @@ function DebouncedInput({ value, onChange, debounce = 300, ...props }: Debounced
   }, [inputValue, value, debounce, onChange]);
 
   return (
-    <input
+    <Input
       {...props}
       value={inputValue}
       onChange={(event) => setInputValue(event.target.value)}

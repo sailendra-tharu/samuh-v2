@@ -1,5 +1,5 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { Download, Pencil, Plus, Trash2, UsersRound } from "lucide-react";
+import { Pencil, Plus, Trash2, UsersRound } from "lucide-react";
 import { useNavigate } from "react-router";
 
 import { Button } from "@/components/button";
@@ -81,10 +81,6 @@ function MemberPage() {
 				onRowClick={(member) => navigate(`/members/${member.id}`)}
 				toolbarAction={(
 					<div className="flex flex-wrap items-center justify-end gap-2">
-						<Button variant="outline" className="!px-4 !py-2 text-sm">
-							<Download className="mr-2 size-4" aria-hidden="true" />
-							Export
-						</Button>
 						<Button className="!bg-green-600 !px-4 !py-2 text-sm text-white hover:!bg-green-700">
 							<Plus className="mr-2 size-4" aria-hidden="true" />
 							Add Member
