@@ -149,12 +149,14 @@ function DataTable<T>({
             </TableRow>
           ))}
           {table.getRowModel().rows.length === 0 && (
-            <TableRow className="hover:bg-transparent">
+            <TableRow className="h-64 hover:bg-transparent">
               <TableCell
                 colSpan={table.getVisibleLeafColumns().length}
-                className="py-12 text-center text-sm text-muted-foreground"
+                className="h-64 p-0 text-sm text-muted-foreground"
               >
-                {query ? `No results for “${query}”.` : emptyMessage}
+                <div className="grid h-64 w-full place-items-center px-5 text-center">
+                  {query ? `No results for “${query}”.` : emptyMessage}
+                </div>
               </TableCell>
             </TableRow>
           )}
