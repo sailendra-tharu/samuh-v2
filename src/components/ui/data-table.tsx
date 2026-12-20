@@ -38,6 +38,7 @@ type DataTableProps<T> = {
   tableClassName?: string;
   initialPageSize?: number;
   toolbarAction?: ReactNode;
+  onRowClick?: (row: T) => void;
 };
 
 function DataTable<T>({
@@ -50,6 +51,7 @@ function DataTable<T>({
   tableClassName,
   initialPageSize,
   toolbarAction,
+  onRowClick,
 }: DataTableProps<T>) {
   const [query, setQuery] = useState("");
   const [pagination, setPagination] = useState<PaginationState>({
@@ -120,7 +122,21 @@ function DataTable<T>({
         </TableHeader>
         <TableBody>
           {table.getRowModel().rows.map((row) => (
-            <TableRow key={row.id}>
+            <TableRow
+              key={row.id}
+              onClick={(event) => {
+                if (event.target instanceof Element && event.target.closest("button, a, input, select")) return;
+                onRowClick?.(row.original);
+              }}
+              onKeyDown={(event) => {
+                if (!onRowClick || (event.key !== "Enter" && event.key !== " ")) return;
+                event.preventDefault();
+                onRowClick(row.original);
+              }}
+              tabIndex={onRowClick ? 0 : undefined}
+              role={onRowClick ? "link" : undefined}
+              className={onRowClick ? "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500" : undefined}
+            >
               {row.getVisibleCells().map((cell) => {
                 const meta = cell.column.columnDef.meta as DataTableColumnMeta | undefined;
 

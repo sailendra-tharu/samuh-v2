@@ -30,6 +30,10 @@ const pageContent: Record<string, { title: string; subtitle: string }> = {
     title: "Profit & Loss",
     subtitle: "Review your group’s income, expenses, and financial results.",
   },
+  "/generate": {
+    title: "Generate",
+    subtitle: "Create reports and documents for your group.",
+  },
 };
 
 interface HeaderProps {
@@ -39,10 +43,16 @@ interface HeaderProps {
 function Header({ onOpenSidebar }: HeaderProps) {
   const location = useLocation();
   const { user } = useAuth();
-  const page = pageContent[location.pathname] ?? {
+  const page = pageContent[location.pathname] ?? (location.pathname.startsWith("/members/")
+    ? { title: "Member Details", subtitle: "View member profile and group information." }
+    : location.pathname.startsWith("/savings/")
+      ? { title: "Saving Details", subtitle: "View and manage this savings record." }
+      : location.pathname.startsWith("/loans/")
+        ? { title: "Loan Details", subtitle: "View member loans and repayment history." }
+        : {
     title: "Dashboard",
     subtitle: "Manage and monitor your group’s financial activity with ease.",
-  };
+    });
 
   const name = typeof user?.name === "string" ? user.name.trim() : "";
   const email = typeof user?.email === "string" ? user.email.trim() : "";

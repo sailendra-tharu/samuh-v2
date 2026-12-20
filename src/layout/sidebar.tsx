@@ -7,6 +7,8 @@ import {
   CreditCard,
   LayoutDashboard,
   LogOut,
+  RefreshCw,
+  Settings,
   TrendingUp,
   UsersRound,
   Wallet,
@@ -19,6 +21,15 @@ import { useAuth } from "@/provider/useAuth";
 import { Button } from "@/components/button";
 import Text from "@/components/text";
 
+function GenerateIcon({ size = 18, strokeWidth = 2.2 }: { size?: number; strokeWidth?: number }) {
+  return (
+    <span className="relative grid shrink-0 place-items-center" style={{ width: size, height: size }}>
+      <RefreshCw className="absolute inset-0 size-full" strokeWidth={strokeWidth} aria-hidden="true" />
+      <Settings className="relative size-[55%] fill-current" strokeWidth={strokeWidth} aria-hidden="true" />
+    </span>
+  );
+}
+
 const navigationItems = [
   { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard" },
   { label: "Members", icon: UsersRound, path: "/members" },
@@ -26,6 +37,7 @@ const navigationItems = [
   { label: "Loans", icon: CreditCard, path: "/loans" },
   { label: "Investment", icon: TrendingUp, path: "/investment" },
   { label: "Profit & Loss", icon: ChartNoAxesCombined, path: "/profit-loss" },
+  { label: "Generate", icon: GenerateIcon, path: "/generate" },
 ];
 
 interface SidebarProps {
@@ -130,7 +142,12 @@ function Sidebar({ isOpen, onOpenChange }: SidebarProps) {
           aria-label="Main navigation"
         >
           {navigationItems.map(({ label, icon: Icon, path }) => {
-            const isActive = path ? location.pathname === path : activeItem === label;
+            const isActive = path
+              ? location.pathname === path
+              || (path === "/members" && location.pathname.startsWith("/members/"))
+              || (path === "/savings" && location.pathname.startsWith("/savings/"))
+              || (path === "/loans" && location.pathname.startsWith("/loans/"))
+              : activeItem === label;
 
             return (
               <Button
