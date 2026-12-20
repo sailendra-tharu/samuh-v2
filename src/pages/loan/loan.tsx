@@ -1,14 +1,35 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { Banknote, HandCoins, Pencil, Plus, ReceiptText, Trash2, Wallet } from "lucide-react";
 import { useNavigate } from "react-router";
+import { useState } from "react";
 
 import { Button } from "@/components/button";
 import DashboardStatCard from "@/components/dashboardStatCard";
 import { DataTable } from "@/components/ui/data-table";
 import { loans } from "@/data/loans";
 import type { Loan } from "@/data/loans";
+import FormModal, { type FormField } from "@/components/form-modal";
+import DeleteConfirmModal from "@/components/delete-confirm-modal";
+import { useToast } from "@/components/use-toast";
 
-const columns: ColumnDef<Loan, unknown>[] = [
+const loanFields: FormField[] = [
+	{ name: "member", label: "Member", required: true },
+	{ name: "date", label: "Date", type: "date", required: true },
+	{ name: "term", label: "Term", required: true },
+	{ name: "status", label: "Status", type: "select", required: true, options: ["Active", "Paid", "Overdue"].map((value) => ({ label: value, value })) },
+	{ name: "description", label: "Description", type: "textarea", required: true },
+	{ name: "principal", label: "Principal amount", type: "number", required: true },
+	{ name: "renewal", label: "Renewal", type: "number", required: true },
+	{ name: "renewalPaid", label: "Renewal paid", type: "number", required: true },
+	{ name: "fine", label: "Fine", type: "number", required: true },
+	{ name: "finePaid", label: "Fine paid", type: "number", required: true },
+	{ name: "interest", label: "Interest", type: "number", required: true },
+	{ name: "emi", label: "EMI", type: "number", required: true },
+	{ name: "paidPrincipal", label: "Paid principal", type: "number", required: true },
+	{ name: "remainingPrincipal", label: "Remaining principal", type: "number", required: true },
+];
+
+const createColumns = (onEdit: (loan: Loan) => void, onDelete: (loan: Loan) => void): ColumnDef<Loan, unknown>[] => [
 	{
 		id: "serial",
 		header: "SN",
@@ -104,6 +125,7 @@ const columns: ColumnDef<Loan, unknown>[] = [
 					size="sm"
 					aria-label={`Edit loan ${row.original.id}`}
 					className="!size-10 p-0 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-900"
+					onClick={() => onEdit(row.original)}
 				>
 					<Pencil className="!size-5" strokeWidth={2.25} aria-hidden="true" />
 				</Button>
@@ -113,6 +135,7 @@ const columns: ColumnDef<Loan, unknown>[] = [
 					size="sm"
 					aria-label={`Delete loan ${row.original.id}`}
 					className="!size-10 p-0 text-red-600 hover:bg-red-50 hover:text-red-700"
+					onClick={(event) => { event.stopPropagation(); onDelete(row.original); }}
 				>
 					<Trash2 className="!size-5" strokeWidth={2.25} aria-hidden="true" />
 				</Button>
@@ -123,47 +146,62 @@ const columns: ColumnDef<Loan, unknown>[] = [
 
 function LoanPage() {
 	const navigate = useNavigate();
+	const { showToast } = useToast();
+	const [loanRows, setLoanRows] = useState(loans);
+	const [editingLoan, setEditingLoan] = useState<Loan | null>(null);
+	const [deletingLoan, setDeletingLoan] = useState<Loan | null>(null);
+	const [modalOpen, setModalOpen] = useState(false);
+
+	const saveLoan = (values: Record<string, string | number | boolean>) => {
+		if (editingLoan) {
+			setLoanRows((rows) => rows.map((loan) => loan.id === editingLoan.id ? { ...loan, ...values } as Loan : loan));
+			showToast("Loan updated successfully.");
+			return;
+		}
+		setLoanRows((rows) => [...rows, { ...values, id: `LN-${String(Date.now()).slice(-6)}` } as Loan]);
+		showToast("Loan added successfully.");
+	};
 
 	return (
 		<section className="space-y-6 text-left" aria-label="Loans">
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-				<DashboardStatCard icon={Banknote} value={loans.length} label="Total loans" />
+				<DashboardStatCard icon={Banknote} value={loanRows.length} label="Total loans" />
 				<DashboardStatCard
 					icon={HandCoins}
-					value={loans.filter((loan) => loan.status === "Active").length}
+					value={loanRows.filter((loan) => loan.status === "Active").length}
 					label="Active loans"
 				/>
 				<DashboardStatCard
 					icon={HandCoins}
-					value={loans.filter((loan) => loan.status === "Paid").length}
+					value={loanRows.filter((loan) => loan.status === "Paid").length}
 					label="Paid loans"
 					iconContainerClassName="bg-sky-100 text-sky-700"
 				/>
 				<DashboardStatCard
 					icon={Wallet}
-					value={loans.reduce((total, loan) => total + loan.remainingPrincipal, 0).toLocaleString()}
+					value={loanRows.reduce((total, loan) => total + loan.remainingPrincipal, 0).toLocaleString()}
 					label="Remaining principal"
 				/>
 				<DashboardStatCard
 					icon={ReceiptText}
-					value={loans.reduce((total, loan) => total + loan.renewalPaid, 0).toLocaleString()}
+					value={loanRows.reduce((total, loan) => total + loan.renewalPaid, 0).toLocaleString()}
 					label="Renewal Paid"
 				/>
 				<DashboardStatCard
 					icon={HandCoins}
-					value={loans.reduce((total, loan) => total + loan.finePaid, 0).toLocaleString()}
+					value={loanRows.reduce((total, loan) => total + loan.finePaid, 0).toLocaleString()}
 					label="Fine Paid"
 					iconContainerClassName="bg-amber-100 text-amber-700"
 				/>
 				<DashboardStatCard
 					icon={Banknote}
-					value={loans.reduce((total, loan) => total + loan.interest, 0).toLocaleString()}
+					value={loanRows.reduce((total, loan) => total + loan.interest, 0).toLocaleString()}
 					label="Interest"
 				/>
 			</div>
 			<DataTable
-				data={loans}
-				columns={columns}
+				data={loanRows}
+				columns={createColumns((loan) => { setEditingLoan(loan); setModalOpen(true); }, setDeletingLoan)}
 				getRowId={(loan) => loan.id}
 				searchKeys={["id", "member", "term", "status", "description"]}
 				searchPlaceholder="Search loans..."
@@ -171,13 +209,34 @@ function LoanPage() {
 				onRowClick={(loan) => navigate(`/loans/${loan.id}`)}
 				toolbarAction={
 					<div className="flex flex-wrap items-center justify-end gap-2">
-						<Button className="!bg-green-600 !px-4 !py-2 text-sm text-white hover:!bg-green-700">
+						<Button onClick={() => { setEditingLoan(null); setModalOpen(true); }} className="!bg-green-600 !px-4 !py-2 text-sm text-white hover:!bg-green-700">
 							<Plus className="mr-2 size-4" aria-hidden="true" />
 							Add Loan
 						</Button>
 					</div>
 				}
 				tableClassName="min-w-[1900px] table-fixed"
+			/>
+			<FormModal
+				open={modalOpen}
+				onOpenChange={setModalOpen}
+				title={editingLoan ? "Edit loan" : "Add loan"}
+				description="Enter the loan details below."
+				fields={loanFields}
+				initialValues={editingLoan ?? undefined}
+				submitLabel={editingLoan ? "Save changes" : "Add loan"}
+				onSubmit={saveLoan}
+			/>
+			<DeleteConfirmModal
+				open={deletingLoan !== null}
+				onOpenChange={(open) => { if (!open) setDeletingLoan(null); }}
+				itemName={deletingLoan?.id ?? "this loan"}
+				onConfirm={() => {
+					if (!deletingLoan) return;
+					setLoanRows((rows) => rows.filter((loan) => loan.id !== deletingLoan.id));
+					showToast("Loan deleted successfully.");
+					setDeletingLoan(null);
+				}}
 			/>
 		</section>
 	);

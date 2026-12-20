@@ -1,8 +1,12 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { Banknote, Pencil, Plus, Trash2, TrendingDown, TrendingUp } from "lucide-react";
+import { useState } from "react";
 
 import { Button } from "@/components/button";
 import DashboardStatCard from "@/components/dashboardStatCard";
+import FormModal, { type FormField } from "@/components/form-modal";
+import DeleteConfirmModal from "@/components/delete-confirm-modal";
+import { useToast } from "@/components/use-toast";
 import { DataTable } from "@/components/ui/data-table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -27,7 +31,14 @@ const losses: Entry[] = [
   { id: "L-003", date: "2025-11-22", category: "Maintenance", description: "Office equipment maintenance", amount: 1800 },
 ];
 
-const columns: ColumnDef<Entry, unknown>[] = [
+const entryFields: FormField[] = [
+  { name: "date", label: "Date", type: "date", required: true },
+  { name: "category", label: "Category", required: true },
+  { name: "description", label: "Description", type: "textarea", required: true },
+  { name: "amount", label: "Amount", type: "number", required: true },
+];
+
+const createColumns = (onEdit: (entry: Entry) => void, onDelete: (entry: Entry) => void): ColumnDef<Entry, unknown>[] => [
   { id: "serial", header: "SN", meta: { className: "w-[72px] whitespace-nowrap" }, cell: ({ row }) => row.index + 1 },
   {
     accessorKey: "date",
@@ -55,6 +66,7 @@ const columns: ColumnDef<Entry, unknown>[] = [
           size="sm"
           aria-label={`Edit ${row.original.id}`}
           className="!size-10 p-0 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-900"
+          onClick={() => onEdit(row.original)}
         >
           <Pencil className="!size-5" strokeWidth={2.25} aria-hidden="true" />
         </Button>
@@ -64,6 +76,7 @@ const columns: ColumnDef<Entry, unknown>[] = [
           size="sm"
           aria-label={`Delete ${row.original.id}`}
           className="!size-10 p-0 text-red-600 hover:bg-red-50 hover:text-red-700"
+          onClick={() => onDelete(row.original)}
         >
           <Trash2 className="!size-5" strokeWidth={2.25} aria-hidden="true" />
         </Button>
@@ -73,6 +86,25 @@ const columns: ColumnDef<Entry, unknown>[] = [
 ];
 
 function ProfitLossPage() {
+  const { showToast } = useToast();
+  const [profitRows, setProfitRows] = useState(profits);
+  const [lossRows, setLossRows] = useState(losses);
+  const [activeTab, setActiveTab] = useState<"profit" | "loss">("profit");
+  const [editingEntry, setEditingEntry] = useState<Entry | null>(null);
+  const [deletingEntry, setDeletingEntry] = useState<Entry | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
+  const saveEntry = (values: Record<string, string | number | boolean>) => {
+    const updateRows = activeTab === "profit" ? setProfitRows : setLossRows;
+    if (editingEntry) {
+      updateRows((rows) => rows.map((entry) => entry.id === editingEntry.id ? { ...entry, ...values } as Entry : entry));
+      showToast(`${activeTab === "profit" ? "Profit" : "Loss"} entry updated successfully.`);
+      return;
+    }
+    const id = `${activeTab === "profit" ? "P" : "L"}-${String(Date.now()).slice(-6)}`;
+    updateRows((rows) => [...rows, { ...values, id } as Entry]);
+    showToast(`${activeTab === "profit" ? "Profit" : "Loss"} entry added successfully.`);
+  };
+
   return (
     <section className="space-y-6 text-left" aria-label="Profit and Loss">
       <Tabs defaultValue="profit">
@@ -82,7 +114,7 @@ function ProfitLossPage() {
         </TabsList>
 
         {(["profit", "loss"] as const).map((tab) => {
-          const entries = tab === "profit" ? profits : losses;
+          const entries = tab === "profit" ? profitRows : lossRows;
           const total = entries.reduce((sum, entry) => sum + entry.amount, 0);
           const title = tab === "profit" ? "Profit" : "Loss";
 
@@ -99,13 +131,13 @@ function ProfitLossPage() {
               </div>
               <DataTable
                 data={entries}
-                columns={columns}
+                columns={createColumns((entry) => { setActiveTab(tab); setEditingEntry(entry); setModalOpen(true); }, (entry) => { setActiveTab(tab); setDeletingEntry(entry); })}
                 getRowId={(entry) => entry.id}
                 searchKeys={["id", "category", "description"]}
                 searchPlaceholder={`Search ${title.toLowerCase()}...`}
                 emptyMessage={`No ${title.toLowerCase()} entries found.`}
                 toolbarAction={(
-                  <Button className="!bg-green-600 !px-4 !py-2 text-sm text-white hover:!bg-green-700">
+                  <Button onClick={() => { setActiveTab(tab); setEditingEntry(null); setModalOpen(true); }} className="!bg-green-600 !px-4 !py-2 text-sm text-white hover:!bg-green-700">
                     <Plus className="mr-2 size-4" aria-hidden="true" />
                     Add {title}
                   </Button>
@@ -116,6 +148,28 @@ function ProfitLossPage() {
           );
         })}
       </Tabs>
+      <FormModal
+        open={modalOpen}
+        onOpenChange={setModalOpen}
+        title={`${editingEntry ? "Edit" : "Add"} ${activeTab}`}
+        description={`Enter the ${activeTab} entry details below.`}
+        fields={entryFields}
+        initialValues={editingEntry ?? undefined}
+        submitLabel={editingEntry ? "Save changes" : `Add ${activeTab}`}
+        onSubmit={saveEntry}
+      />
+      <DeleteConfirmModal
+        open={deletingEntry !== null}
+        onOpenChange={(open) => { if (!open) setDeletingEntry(null); }}
+        itemName={deletingEntry?.id ?? `this ${activeTab} entry`}
+        onConfirm={() => {
+          if (!deletingEntry) return;
+          const updateRows = activeTab === "profit" ? setProfitRows : setLossRows;
+          updateRows((rows) => rows.filter((entry) => entry.id !== deletingEntry.id));
+          showToast(`${activeTab === "profit" ? "Profit" : "Loss"} entry deleted successfully.`);
+          setDeletingEntry(null);
+        }}
+      />
     </section>
   );
 }

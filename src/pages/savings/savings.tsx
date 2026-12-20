@@ -1,14 +1,30 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { HandCoins, Pencil, Plus, Trash2, UsersRound, WalletCards } from "lucide-react";
+import { useState } from "react";
 import { useNavigate } from "react-router";
 
 import { Button } from "@/components/button";
 import DashboardStatCard from "@/components/dashboardStatCard";
+import FormModal, { type FormField } from "@/components/form-modal";
+import DeleteConfirmModal from "@/components/delete-confirm-modal";
+import { useToast } from "@/components/use-toast";
 import { DataTable } from "@/components/ui/data-table";
 import { savings } from "@/data/savings";
 import type { Saving } from "@/data/savings";
 
-const columns: ColumnDef<Saving, unknown>[] = [
+const savingFields: FormField[] = [
+	{ name: "member", label: "Member", required: true },
+	{ name: "group", label: "Group", required: true },
+	{ name: "date", label: "Date", type: "date", required: true },
+	{ name: "newMember", label: "New member", type: "select", required: true, options: [{ label: "Yes", value: "true" }, { label: "No", value: "false" }] },
+	{ name: "description", label: "Description", type: "textarea", required: true },
+	{ name: "fine", label: "Fine", type: "number", required: true },
+	{ name: "finePaid", label: "Fine paid", type: "number", required: true },
+	{ name: "payment", label: "Payment", type: "number", required: true },
+	{ name: "interest", label: "Interest", type: "number", required: true },
+];
+
+const createColumns = (onEdit: (saving: Saving) => void, onDelete: (saving: Saving) => void): ColumnDef<Saving, unknown>[] => [
 	{
 		id: "serial",
 		header: "SN",
@@ -48,10 +64,16 @@ const columns: ColumnDef<Saving, unknown>[] = [
 		cell: ({ row }) => row.original.finePaid.toLocaleString(),
 	},
 	{
-		accessorKey: "paymentInterest",
-		header: "Payment Interest",
+		accessorKey: "payment",
+		header: "Payment",
 		meta: { className: "w-[150px] whitespace-nowrap text-right tabular-nums text-gray-700" },
-		cell: ({ row }) => row.original.paymentInterest.toLocaleString(),
+		cell: ({ row }) => row.original.payment.toLocaleString(),
+	},
+	{
+		accessorKey: "interest",
+		header: "Interest",
+		meta: { className: "w-[150px] whitespace-nowrap text-right tabular-nums text-gray-700" },
+		cell: ({ row }) => row.original.interest.toLocaleString(),
 	},
 	{
 		id: "actions",
@@ -65,6 +87,10 @@ const columns: ColumnDef<Saving, unknown>[] = [
 					size="sm"
 					aria-label={`Edit savings for ${row.original.member}`}
 					className="!size-10 p-0 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-900"
+					onClick={(event) => {
+						event.stopPropagation();
+						onEdit(row.original);
+					}}
 				>
 					<Pencil className="!size-5" strokeWidth={2.25} aria-hidden="true" />
 				</Button>
@@ -74,6 +100,7 @@ const columns: ColumnDef<Saving, unknown>[] = [
 					size="sm"
 					aria-label={`Delete savings for ${row.original.member}`}
 					className="!size-10 p-0 text-red-600 hover:bg-red-50 hover:text-red-700"
+					onClick={(event) => { event.stopPropagation(); onDelete(row.original); }}
 				>
 					<Trash2 className="!size-5" strokeWidth={2.25} aria-hidden="true" />
 				</Button>
@@ -84,32 +111,47 @@ const columns: ColumnDef<Saving, unknown>[] = [
 
 function SavingsPage() {
 	const navigate = useNavigate();
+	const { showToast } = useToast();
+	const [savingRows, setSavingRows] = useState(savings);
+	const [editingSaving, setEditingSaving] = useState<Saving | null>(null);
+	const [deletingSaving, setDeletingSaving] = useState<Saving | null>(null);
+	const [modalOpen, setModalOpen] = useState(false);
+	const saveSaving = (values: Record<string, string | number | boolean>) => {
+		const savingValues = { ...values, newMember: values.newMember === "true" };
+		if (editingSaving) {
+			setSavingRows((rows) => rows.map((saving) => saving.id === editingSaving.id ? { ...saving, ...savingValues } as Saving : saving));
+			showToast("Saving record updated successfully.");
+			return;
+		}
+		setSavingRows((rows) => [...rows, { ...savingValues, id: `SAV-${String(Date.now()).slice(-6)}` } as Saving]);
+		showToast("Saving record added successfully.");
+	};
 
 	return (
 		<section className="space-y-6 text-left" aria-label="Savings">
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-				<DashboardStatCard icon={WalletCards} value={savings.length} label="Total Savings" />
+				<DashboardStatCard icon={WalletCards} value={savingRows.length} label="Total Savings" />
 				<DashboardStatCard
 					icon={HandCoins}
-					value={savings.reduce((total, saving) => total + saving.fine, 0).toLocaleString()}
+					value={savingRows.reduce((total, saving) => total + saving.fine, 0).toLocaleString()}
 					label="Total fines"
 					iconContainerClassName="bg-amber-100 text-amber-700"
 				/>
 				<DashboardStatCard
 					icon={HandCoins}
-					value={savings.reduce((total, saving) => total + saving.finePaid, 0).toLocaleString()}
+					value={savingRows.reduce((total, saving) => total + saving.finePaid, 0).toLocaleString()}
 					label="Fines paid"
 				/>
 				<DashboardStatCard
 					icon={UsersRound}
-					value={savings.filter((saving) => saving.newMember).length}
+					value={savingRows.filter((saving) => saving.newMember).length}
 					label="New Member"
 					iconContainerClassName="bg-sky-100 text-sky-700"
 				/>
 			</div>
 			<DataTable
-				data={savings}
-				columns={columns}
+				data={savingRows}
+				columns={createColumns((saving) => { setEditingSaving(saving); setModalOpen(true); }, setDeletingSaving)}
 				getRowId={(saving) => saving.id}
 				searchKeys={["member", "group", "description"]}
 				searchPlaceholder="Search savings..."
@@ -117,13 +159,34 @@ function SavingsPage() {
 				onRowClick={(saving) => navigate(`/savings/${saving.id}`)}
 				toolbarAction={
 					<div className="flex flex-wrap items-center justify-end gap-2">
-						<Button className="!bg-green-600 !px-4 !py-2 text-sm text-white hover:!bg-green-700">
+						<Button type="button" onClick={() => { setEditingSaving(null); setModalOpen(true); }} className="!bg-green-600 !px-4 !py-2 text-sm text-white hover:!bg-green-700">
 							<Plus className="mr-2 size-4" aria-hidden="true" />
 							Add Saving
 						</Button>
 					</div>
 				}
 				tableClassName="min-w-[1490px] table-fixed"
+			/>
+			<FormModal
+				open={modalOpen}
+				onOpenChange={setModalOpen}
+				title={editingSaving ? "Edit saving" : "Add saving"}
+				description="Enter the savings record details below."
+				fields={savingFields}
+				initialValues={editingSaving ? { ...editingSaving, newMember: String(editingSaving.newMember) } : undefined}
+				submitLabel={editingSaving ? "Save changes" : "Add saving"}
+				onSubmit={saveSaving}
+			/>
+			<DeleteConfirmModal
+				open={deletingSaving !== null}
+				onOpenChange={(open) => { if (!open) setDeletingSaving(null); }}
+				itemName={deletingSaving?.member ?? "this saving record"}
+				onConfirm={() => {
+					if (!deletingSaving) return;
+					setSavingRows((rows) => rows.filter((saving) => saving.id !== deletingSaving.id));
+					showToast("Saving record deleted successfully.");
+					setDeletingSaving(null);
+				}}
 			/>
 		</section>
 	);

@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Search, Download, Upload } from "lucide-react";
 import autoTable from "jspdf-autotable";
 import { jsPDF } from "jspdf";
@@ -66,6 +66,9 @@ function DataTable<T>({
     pageIndex: 0,
     pageSize: initialPageSize ?? 10,
   });
+  useEffect(() => {
+    setTableData(data);
+  }, [data]);
   // TanStack Table's instance methods are intentionally consumed directly by this component.
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({

@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { DateInput } from "@/components/ui/date-input";
 import { members, type Member } from "@/data/members";
+import { useToast } from "@/components/use-toast";
 
 type DocumentKey = "citizenshipFront" | "citizenshipBack" | "birthCertificate";
 type MemberDocument = { title: string; optional?: boolean; url: string | null; isPdf: boolean };
@@ -26,6 +27,7 @@ function formatDate(value: string) {
 function MemberDetailPage() {
   const { memberId } = useParams();
   const navigate = useNavigate();
+  const { showToast } = useToast();
   const member = members.find((item) => item.id === memberId);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [documents, setDocuments] = useState<Record<DocumentKey, MemberDocument>>({
@@ -99,6 +101,7 @@ function MemberDetailPage() {
     if (draftMember) Object.assign(member, draftMember);
     setIsEditing(false);
     setDraftMember(null);
+    showToast("Member updated successfully.");
   };
 
   const updateMemberField = (field: keyof Member, value: string) => {

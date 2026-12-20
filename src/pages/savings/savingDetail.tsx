@@ -1,11 +1,15 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
+import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 
 import { Button } from "@/components/button";
 import Text from "@/components/text";
 import { Card } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
+import FormModal, { type FormField } from "@/components/form-modal";
+import DeleteConfirmModal from "@/components/delete-confirm-modal";
+import { useToast } from "@/components/use-toast";
 import { savings, type Saving } from "@/data/savings";
 
 function formatDate(value: string) {
@@ -15,7 +19,19 @@ function formatDate(value: string) {
     : date.toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" });
 }
 
-const previousSavingColumns: ColumnDef<Saving, unknown>[] = [
+const historyFields: FormField[] = [
+  { name: "member", label: "Member", required: true },
+  { name: "group", label: "Group", required: true },
+  { name: "date", label: "Date", type: "date", required: true },
+  { name: "newMember", label: "New member", type: "select", required: true, options: [{ label: "Yes", value: "true" }, { label: "No", value: "false" }] },
+  { name: "description", label: "Description", type: "textarea", required: true },
+  { name: "fine", label: "Fine", type: "number", required: true },
+  { name: "finePaid", label: "Fine paid", type: "number", required: true },
+  { name: "payment", label: "Payment", type: "number", required: true },
+  { name: "interest", label: "Interest", type: "number", required: true },
+];
+
+const createPreviousSavingColumns = (onEdit: (saving: Saving) => void, onDelete: (saving: Saving) => void): ColumnDef<Saving, unknown>[] => [
   { id: "serial", header: "SN", meta: { className: "w-[72px] whitespace-nowrap" }, cell: ({ row }) => row.index + 1 },
   { accessorKey: "date", header: "Date", meta: { className: "w-[140px] whitespace-nowrap text-gray-700" }, cell: ({ row }) => formatDate(row.original.date) },
   { accessorKey: "member", header: "Member", meta: { className: "w-[170px] whitespace-nowrap" } },
@@ -24,17 +40,18 @@ const previousSavingColumns: ColumnDef<Saving, unknown>[] = [
   { accessorKey: "description", header: "Description", meta: { className: "w-[260px] whitespace-nowrap text-gray-700" } },
   { accessorKey: "fine", header: "Fine", meta: { className: "w-[140px] whitespace-nowrap text-right tabular-nums text-gray-700" }, cell: ({ row }) => row.original.fine.toLocaleString() },
   { accessorKey: "finePaid", header: "Fine paid", meta: { className: "w-[140px] whitespace-nowrap text-right tabular-nums text-gray-700" }, cell: ({ row }) => row.original.finePaid.toLocaleString() },
-  { accessorKey: "paymentInterest", header: "Payment Interest", meta: { className: "w-[150px] whitespace-nowrap text-right tabular-nums text-gray-700" }, cell: ({ row }) => row.original.paymentInterest.toLocaleString() },
+  { accessorKey: "payment", header: "Payment", meta: { className: "w-[150px] whitespace-nowrap text-right tabular-nums text-gray-700" }, cell: ({ row }) => row.original.payment.toLocaleString() },
+  { accessorKey: "interest", header: "Interest", meta: { className: "w-[150px] whitespace-nowrap text-right tabular-nums text-gray-700" }, cell: ({ row }) => row.original.interest.toLocaleString() },
   {
     id: "actions",
     header: () => <div className="text-center">Action</div>,
     meta: { className: "w-[120px] whitespace-nowrap !px-0" },
     cell: ({ row }) => (
       <div className="flex items-center justify-center -space-x-2">
-        <Button type="button" variant="ghost" size="sm" aria-label={`Edit savings for ${row.original.member}`} className="!size-10 p-0 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-900">
+        <Button type="button" variant="ghost" size="sm" aria-label={`Edit savings for ${row.original.member}`} onClick={() => onEdit(row.original)} className="!size-10 p-0 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-900">
           <Pencil className="!size-5" strokeWidth={2.25} aria-hidden="true" />
         </Button>
-        <Button type="button" variant="ghost" size="sm" aria-label={`Delete savings for ${row.original.member}`} className="!size-10 p-0 text-red-600 hover:bg-red-50 hover:text-red-700">
+        <Button type="button" variant="ghost" size="sm" aria-label={`Delete savings for ${row.original.member}`} onClick={() => onDelete(row.original)} className="!size-10 p-0 text-red-600 hover:bg-red-50 hover:text-red-700">
           <Trash2 className="!size-5" strokeWidth={2.25} aria-hidden="true" />
         </Button>
       </div>
@@ -45,6 +62,11 @@ const previousSavingColumns: ColumnDef<Saving, unknown>[] = [
 function SavingDetailPage() {
   const { savingId } = useParams();
   const navigate = useNavigate();
+  const { showToast } = useToast();
+  const [historyRows, setHistoryRows] = useState(savings);
+  const [editingSaving, setEditingSaving] = useState<Saving | null>(null);
+  const [deletingSaving, setDeletingSaving] = useState<Saving | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
   const saving = savings.find((item) => item.id === savingId);
 
   if (!saving) {
@@ -63,7 +85,7 @@ function SavingDetailPage() {
   }
 
   const initials = saving.member.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase();
-  const previousSavings = savings
+  const previousSavings = historyRows
     .filter((item) => item.member === saving.member && item.id !== saving.id && item.date < saving.date)
     .sort((a, b) => b.date.localeCompare(a.date));
 
@@ -86,12 +108,37 @@ function SavingDetailPage() {
       <div className="space-y-3">
         <DataTable
           data={previousSavings}
-          columns={previousSavingColumns}
+          columns={createPreviousSavingColumns((record) => { setEditingSaving(record); setModalOpen(true); }, setDeletingSaving)}
           getRowId={(record) => record.id}
           emptyMessage="No previous savings records found for this member."
           tableClassName="min-w-[1490px] table-fixed"
         />
       </div>
+      <FormModal
+        open={modalOpen}
+        onOpenChange={setModalOpen}
+        title="Edit saving"
+        description="Update the savings record details below."
+        fields={historyFields}
+        initialValues={editingSaving ? { ...editingSaving, newMember: String(editingSaving.newMember) } : undefined}
+        submitLabel="Save changes"
+        onSubmit={(values) => {
+          if (!editingSaving) return;
+          setHistoryRows((rows) => rows.map((row) => row.id === editingSaving.id ? { ...row, ...values, newMember: values.newMember === "true" } as Saving : row));
+          showToast("Saving record updated successfully.");
+        }}
+      />
+      <DeleteConfirmModal
+        open={deletingSaving !== null}
+        onOpenChange={(open) => { if (!open) setDeletingSaving(null); }}
+        itemName={deletingSaving?.member ?? "this saving record"}
+        onConfirm={() => {
+          if (!deletingSaving) return;
+          setHistoryRows((rows) => rows.filter((row) => row.id !== deletingSaving.id));
+          showToast("Saving record deleted successfully.");
+          setDeletingSaving(null);
+        }}
+      />
     </section>
   );
 }

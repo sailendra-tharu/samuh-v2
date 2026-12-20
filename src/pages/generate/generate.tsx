@@ -29,7 +29,7 @@ function generateSavingsPdf(records: Saving[]): Blob {
 
   autoTable(document, {
     startY: 32,
-    head: [["ID", "Date", "Member", "Group", "New member", "Description", "Fine", "Fine paid", "Payment interest"]],
+    head: [["ID", "Date", "Member", "Group", "New member", "Description", "Fine", "Fine paid", "Payment", "Interest"]],
     body: records.map((saving) => [
       saving.id,
       saving.date,
@@ -39,7 +39,8 @@ function generateSavingsPdf(records: Saving[]): Blob {
       saving.description,
       formatAmount(saving.fine),
       formatAmount(saving.finePaid),
-      formatAmount(saving.paymentInterest),
+      formatAmount(saving.payment),
+      formatAmount(saving.interest),
     ]),
     theme: "grid",
     styles: { fontSize: 11, cellPadding: 4 },
@@ -103,7 +104,8 @@ function SavingEditor({ records, onChange }: { records: Saving[]; onChange: (ind
     { key: "description", label: "Description" },
     { key: "fine", label: "Fine" },
     { key: "finePaid", label: "Fine paid" },
-    { key: "paymentInterest", label: "Payment interest" },
+    { key: "payment", label: "Payment" },
+    { key: "interest", label: "Interest" },
   ];
 
   return (

@@ -1,11 +1,15 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
+import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 
 import { Button } from "@/components/button";
 import Text from "@/components/text";
 import { Card } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
+import FormModal, { type FormField } from "@/components/form-modal";
+import DeleteConfirmModal from "@/components/delete-confirm-modal";
+import { useToast } from "@/components/use-toast";
 import { loans, type Loan } from "@/data/loans";
 
 function formatDate(value: string) {
@@ -15,7 +19,16 @@ function formatDate(value: string) {
     : date.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 }
 
-const previousLoanColumns: ColumnDef<Loan, unknown>[] = [
+const historyFields: FormField[] = [
+  { name: "member", label: "Member", required: true },
+  { name: "date", label: "Date", type: "date", required: true },
+  { name: "term", label: "Term", required: true },
+  { name: "status", label: "Status", type: "select", required: true, options: ["Active", "Paid", "Overdue"].map((value) => ({ label: value, value })) },
+  { name: "description", label: "Description", type: "textarea", required: true },
+  ...["renewal", "renewalPaid", "principal", "fine", "finePaid", "interest", "emi", "paidPrincipal", "remainingPrincipal"].map((name) => ({ name, label: name.replace(/([A-Z])/g, " $1"), type: "number" as const, required: true })),
+];
+
+const createPreviousLoanColumns = (onEdit: (loan: Loan) => void, onDelete: (loan: Loan) => void): ColumnDef<Loan, unknown>[] => [
   { id: "serial", header: "SN", meta: { className: "w-[72px] whitespace-nowrap" }, cell: ({ row }) => row.index + 1 },
   { accessorKey: "date", header: "Date", meta: { className: "w-[140px] whitespace-nowrap text-gray-700" }, cell: ({ row }) => formatDate(row.original.date) },
   { accessorKey: "member", header: "Name", meta: { className: "w-[170px] whitespace-nowrap" } },
@@ -49,10 +62,10 @@ const previousLoanColumns: ColumnDef<Loan, unknown>[] = [
     meta: { className: "w-[120px] whitespace-nowrap !px-0" },
     cell: ({ row }) => (
       <div className="flex items-center justify-center -space-x-2">
-        <Button type="button" variant="ghost" size="sm" aria-label={`Edit loan ${row.original.id}`} className="!size-10 p-0 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-900">
+        <Button type="button" variant="ghost" size="sm" aria-label={`Edit loan ${row.original.id}`} onClick={() => onEdit(row.original)} className="!size-10 p-0 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-900">
           <Pencil className="!size-5" strokeWidth={2.25} aria-hidden="true" />
         </Button>
-        <Button type="button" variant="ghost" size="sm" aria-label={`Delete loan ${row.original.id}`} className="!size-10 p-0 text-red-600 hover:bg-red-50 hover:text-red-700">
+        <Button type="button" variant="ghost" size="sm" aria-label={`Delete loan ${row.original.id}`} onClick={() => onDelete(row.original)} className="!size-10 p-0 text-red-600 hover:bg-red-50 hover:text-red-700">
           <Trash2 className="!size-5" strokeWidth={2.25} aria-hidden="true" />
         </Button>
       </div>
@@ -63,6 +76,11 @@ const previousLoanColumns: ColumnDef<Loan, unknown>[] = [
 function LoanDetailPage() {
   const { loanId } = useParams();
   const navigate = useNavigate();
+  const { showToast } = useToast();
+  const [historyRows, setHistoryRows] = useState(loans);
+  const [editingLoan, setEditingLoan] = useState<Loan | null>(null);
+  const [deletingLoan, setDeletingLoan] = useState<Loan | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
   const loan = loans.find((item) => item.id === loanId);
 
   if (!loan) {
@@ -81,7 +99,7 @@ function LoanDetailPage() {
   }
 
   const initials = loan.member.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase();
-  const previousLoans = loans
+  const previousLoans = historyRows
     .filter((item) => item.member === loan.member && item.id !== loan.id && item.date < loan.date)
     .sort((a, b) => b.date.localeCompare(a.date));
 
@@ -103,10 +121,35 @@ function LoanDetailPage() {
 
       <DataTable
         data={previousLoans}
-        columns={previousLoanColumns}
+        columns={createPreviousLoanColumns((record) => { setEditingLoan(record); setModalOpen(true); }, setDeletingLoan)}
         getRowId={(record) => record.id}
         emptyMessage="No previous loans found for this member."
         tableClassName="min-w-[1900px] table-fixed"
+      />
+      <FormModal
+        open={modalOpen}
+        onOpenChange={setModalOpen}
+        title="Edit loan"
+        description="Update the loan details below."
+        fields={historyFields}
+        initialValues={editingLoan ?? undefined}
+        submitLabel="Save changes"
+        onSubmit={(values) => {
+          if (!editingLoan) return;
+          setHistoryRows((rows) => rows.map((row) => row.id === editingLoan.id ? { ...row, ...values } as Loan : row));
+          showToast("Loan updated successfully.");
+        }}
+      />
+      <DeleteConfirmModal
+        open={deletingLoan !== null}
+        onOpenChange={(open) => { if (!open) setDeletingLoan(null); }}
+        itemName={deletingLoan?.id ?? "this loan"}
+        onConfirm={() => {
+          if (!deletingLoan) return;
+          setHistoryRows((rows) => rows.filter((row) => row.id !== deletingLoan.id));
+          showToast("Loan deleted successfully.");
+          setDeletingLoan(null);
+        }}
       />
     </section>
   );

@@ -1,8 +1,12 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { Banknote, Pencil, Plus, TrendingUp, Trash2, UsersRound } from "lucide-react";
+import { useState } from "react";
 
 import { Button } from "@/components/button";
 import DashboardStatCard from "@/components/dashboardStatCard";
+import FormModal, { type FormField } from "@/components/form-modal";
+import DeleteConfirmModal from "@/components/delete-confirm-modal";
+import { useToast } from "@/components/use-toast";
 import { DataTable } from "@/components/ui/data-table";
 
 type Investment = {
@@ -28,7 +32,16 @@ const investments: Investment[] = [
   { id: "INV-010", date: "2025-10-05", investor: "Rita KC", group: "Annapurna Group", amount: 20000, returnAmount: 2000, description: "Small business investment" },
 ];
 
-const columns: ColumnDef<Investment, unknown>[] = [
+const investmentFields: FormField[] = [
+  { name: "date", label: "Date", type: "date", required: true },
+  { name: "investor", label: "Investor", required: true },
+  { name: "group", label: "Group", required: true },
+  { name: "amount", label: "Investment amount", type: "number", required: true },
+  { name: "returnAmount", label: "Return amount", type: "number", required: true },
+  { name: "description", label: "Description", type: "textarea", required: true },
+];
+
+const createColumns = (onEdit: (investment: Investment) => void, onDelete: (investment: Investment) => void): ColumnDef<Investment, unknown>[] => [
   { id: "serial", header: "SN", meta: { className: "w-[72px] whitespace-nowrap" }, cell: ({ row }) => row.index + 1 },
   {
     accessorKey: "date",
@@ -57,10 +70,10 @@ const columns: ColumnDef<Investment, unknown>[] = [
     meta: { className: "w-[120px] whitespace-nowrap !px-0" },
     cell: ({ row }) => (
       <div className="flex items-center justify-center -space-x-2">
-        <Button type="button" variant="ghost" size="sm" aria-label={`Edit investment ${row.original.id}`} className="!size-10 p-0 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-900">
+        <Button type="button" variant="ghost" size="sm" aria-label={`Edit investment ${row.original.id}`} onClick={() => onEdit(row.original)} className="!size-10 p-0 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-900">
           <Pencil className="!size-5" strokeWidth={2.25} aria-hidden="true" />
         </Button>
-        <Button type="button" variant="ghost" size="sm" aria-label={`Delete investment ${row.original.id}`} className="!size-10 p-0 text-red-600 hover:bg-red-50 hover:text-red-700">
+        <Button type="button" variant="ghost" size="sm" aria-label={`Delete investment ${row.original.id}`} onClick={() => onDelete(row.original)} className="!size-10 p-0 text-red-600 hover:bg-red-50 hover:text-red-700">
           <Trash2 className="!size-5" strokeWidth={2.25} aria-hidden="true" />
         </Button>
       </div>
@@ -69,9 +82,23 @@ const columns: ColumnDef<Investment, unknown>[] = [
 ];
 
 function InvestmentPage() {
-  const totalInvested = investments.reduce((total, investment) => total + investment.amount, 0);
-  const totalReturn = investments.reduce((total, investment) => total + investment.returnAmount, 0);
-  const investorCount = new Set(investments.map((investment) => investment.investor)).size;
+  const { showToast } = useToast();
+  const [investmentRows, setInvestmentRows] = useState(investments);
+  const [editingInvestment, setEditingInvestment] = useState<Investment | null>(null);
+  const [deletingInvestment, setDeletingInvestment] = useState<Investment | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
+  const totalInvested = investmentRows.reduce((total, investment) => total + investment.amount, 0);
+  const totalReturn = investmentRows.reduce((total, investment) => total + investment.returnAmount, 0);
+  const investorCount = new Set(investmentRows.map((investment) => investment.investor)).size;
+  const saveInvestment = (values: Record<string, string | number | boolean>) => {
+    if (editingInvestment) {
+      setInvestmentRows((rows) => rows.map((investment) => investment.id === editingInvestment.id ? { ...investment, ...values } as Investment : investment));
+      showToast("Investment updated successfully.");
+      return;
+    }
+    setInvestmentRows((rows) => [...rows, { ...values, id: `INV-${String(Date.now()).slice(-6)}` } as Investment]);
+    showToast("Investment added successfully.");
+  };
 
   return (
     <section className="space-y-6 text-left" aria-label="Investments">
@@ -81,21 +108,42 @@ function InvestmentPage() {
         <DashboardStatCard icon={UsersRound} value={investorCount} label="Investors" />
       </div>
       <DataTable
-        data={investments}
-        columns={columns}
+        data={investmentRows}
+        columns={createColumns((investment) => { setEditingInvestment(investment); setModalOpen(true); }, setDeletingInvestment)}
         getRowId={(investment) => investment.id}
         searchKeys={["id", "investor", "group", "description"]}
         searchPlaceholder="Search investments..."
         emptyMessage="No investment records found."
         toolbarAction={(
           <div className="flex flex-wrap items-center justify-end gap-2">
-            <Button className="!bg-green-600 !px-4 !py-2 text-sm text-white hover:!bg-green-700">
+            <Button onClick={() => { setEditingInvestment(null); setModalOpen(true); }} className="!bg-green-600 !px-4 !py-2 text-sm text-white hover:!bg-green-700">
               <Plus className="mr-2 size-4" aria-hidden="true" />
               Add Investment
             </Button>
           </div>
         )}
         tableClassName="min-w-[1250px] table-fixed"
+      />
+      <FormModal
+        open={modalOpen}
+        onOpenChange={setModalOpen}
+        title={editingInvestment ? "Edit investment" : "Add investment"}
+        description="Enter the investment details below."
+        fields={investmentFields}
+        initialValues={editingInvestment ?? undefined}
+        submitLabel={editingInvestment ? "Save changes" : "Add investment"}
+        onSubmit={saveInvestment}
+      />
+      <DeleteConfirmModal
+        open={deletingInvestment !== null}
+        onOpenChange={(open) => { if (!open) setDeletingInvestment(null); }}
+        itemName={deletingInvestment?.id ?? "this investment"}
+        onConfirm={() => {
+          if (!deletingInvestment) return;
+          setInvestmentRows((rows) => rows.filter((investment) => investment.id !== deletingInvestment.id));
+          showToast("Investment deleted successfully.");
+          setDeletingInvestment(null);
+        }}
       />
     </section>
   );

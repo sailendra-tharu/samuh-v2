@@ -1,13 +1,27 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { Pencil, Plus, Trash2, UsersRound } from "lucide-react";
+import { useState } from "react";
 import { useNavigate } from "react-router";
 
 import { Button } from "@/components/button";
 import DashboardStatCard from "@/components/dashboardStatCard";
+import FormModal, { type FormField } from "@/components/form-modal";
+import DeleteConfirmModal from "@/components/delete-confirm-modal";
+import { useToast } from "@/components/use-toast";
 import { DataTable } from "@/components/ui/data-table";
 import { members, type Member } from "@/data/members";
 
-const memberColumns: ColumnDef<Member, unknown>[] = [
+const memberFields: FormField[] = [
+	{ name: "name", label: "Full name", required: true },
+	{ name: "email", label: "Email", type: "email", required: true },
+	{ name: "phone", label: "Phone", type: "tel", required: true },
+	{ name: "dob", label: "Date of birth", type: "date", required: true },
+	{ name: "group", label: "Group", required: true },
+	{ name: "citizenshipNumber", label: "Citizenship number" },
+	{ name: "status", label: "Status", type: "select", required: true, options: [{ label: "Active", value: "Active" }, { label: "Pending", value: "Pending" }] },
+];
+
+const createMemberColumns = (onEdit: (member: Member) => void, onDelete: (member: Member) => void): ColumnDef<Member, unknown>[] => [
 	{
 		id: "serialNumber",
 		header: "SN",
@@ -44,6 +58,7 @@ const memberColumns: ColumnDef<Member, unknown>[] = [
 					size="sm"
 					aria-label={`Edit ${row.original.name}`}
 					className="!size-10 p-0 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-900"
+					onClick={() => onEdit(row.original)}
 				>
 					<Pencil className="!size-5" strokeWidth={2.25} aria-hidden="true" />
 				</Button>
@@ -53,6 +68,7 @@ const memberColumns: ColumnDef<Member, unknown>[] = [
 					size="sm"
 					aria-label={`Delete ${row.original.name}`}
 					className="!size-10 p-0 text-red-600 hover:bg-red-50 hover:text-red-700"
+					onClick={() => onDelete(row.original)}
 				>
 					<Trash2 className="!size-5" strokeWidth={2.25} aria-hidden="true" />
 				</Button>
@@ -63,17 +79,36 @@ const memberColumns: ColumnDef<Member, unknown>[] = [
 
 function MemberPage() {
 	const navigate = useNavigate();
+	const { showToast } = useToast();
+	const [memberRows, setMemberRows] = useState(members);
+	const [editingMember, setEditingMember] = useState<Member | null>(null);
+	const [deletingMember, setDeletingMember] = useState<Member | null>(null);
+	const [modalOpen, setModalOpen] = useState(false);
+	const openAddModal = () => {
+		setEditingMember(null);
+		setModalOpen(true);
+	};
+	const saveMember = (values: Record<string, string | number | boolean>) => {
+		if (editingMember) {
+			setMemberRows((rows) => rows.map((member) => member.id === editingMember.id ? { ...member, ...values } as Member : member));
+			showToast("Member updated successfully.");
+			return;
+		}
+		const nextId = `M-${String(Date.now()).slice(-6)}`;
+		setMemberRows((rows) => [...rows, { ...values, id: nextId, joined: new Date().toISOString().slice(0, 10) } as Member]);
+		showToast("Member added successfully.");
+	};
 
 	return (
 		<section className="space-y-6 text-left" aria-label="Members">
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-				<DashboardStatCard icon={UsersRound} value={members.length} label="Total members" />
-				<DashboardStatCard icon={UsersRound} value={members.filter((member) => new Date(member.joined).getMonth() === new Date().getMonth()).length} label="Incoming members" />
-				<DashboardStatCard icon={UsersRound} value={members.filter((member) => member.status === "Pending").length} label="Outgoing members" iconContainerClassName="bg-amber-100 text-amber-700" />
+				<DashboardStatCard icon={UsersRound} value={memberRows.length} label="Total members" />
+				<DashboardStatCard icon={UsersRound} value={memberRows.filter((member) => new Date(member.joined).getMonth() === new Date().getMonth()).length} label="Incoming members" />
+				<DashboardStatCard icon={UsersRound} value={memberRows.filter((member) => member.status === "Pending").length} label="Outgoing members" iconContainerClassName="bg-amber-100 text-amber-700" />
 			</div>
 			<DataTable
-				data={members}
-				columns={memberColumns}
+				data={memberRows}
+				columns={createMemberColumns((member) => { setEditingMember(member); setModalOpen(true); }, setDeletingMember)}
 				getRowId={(member) => member.id}
 				searchKeys={["id", "name", "email", "phone", "group"]}
 				searchPlaceholder="Search members..."
@@ -81,13 +116,34 @@ function MemberPage() {
 				onRowClick={(member) => navigate(`/members/${member.id}`)}
 				toolbarAction={(
 					<div className="flex flex-wrap items-center justify-end gap-2">
-						<Button className="!bg-green-600 !px-4 !py-2 text-sm text-white hover:!bg-green-700">
+						<Button onClick={openAddModal} className="!bg-green-600 !px-4 !py-2 text-sm text-white hover:!bg-green-700">
 							<Plus className="mr-2 size-4" aria-hidden="true" />
 							Add Member
 						</Button>
 					</div>
 				)}
 				tableClassName="min-w-[1050px]"
+			/>
+			<FormModal
+				open={modalOpen}
+				onOpenChange={setModalOpen}
+				title={editingMember ? "Edit member" : "Add member"}
+				description="Enter the member details below."
+				fields={memberFields}
+				initialValues={editingMember ?? undefined}
+				submitLabel={editingMember ? "Save changes" : "Add member"}
+				onSubmit={saveMember}
+			/>
+			<DeleteConfirmModal
+				open={deletingMember !== null}
+				onOpenChange={(open) => { if (!open) setDeletingMember(null); }}
+				itemName={deletingMember?.name ?? "this member"}
+				onConfirm={() => {
+					if (!deletingMember) return;
+					setMemberRows((rows) => rows.filter((member) => member.id !== deletingMember.id));
+					showToast("Member deleted successfully.");
+					setDeletingMember(null);
+				}}
 			/>
 		</section>
 	);
