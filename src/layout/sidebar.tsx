@@ -16,7 +16,7 @@ import {
   X,
 } from "lucide-react";
 
-import logo from "@/assets/logo.png";
+import logo from "@/assets/logo.webp";
 import sidebarBackground from "@/assets/sidebar.webp";
 import { useAuth } from "@/provider/useAuth";
 import { Button } from "@/components/button";
