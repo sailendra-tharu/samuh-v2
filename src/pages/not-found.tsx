@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { ChevronRight, House } from "lucide-react";
-import notFoundBackground from "@/assets/notfound.png";
+import notFoundBackground from "@/assets/notfound.webp";
 import Text from "@/components/text";
 
 function NotFound() {

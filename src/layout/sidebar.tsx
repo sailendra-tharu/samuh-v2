@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import {
@@ -16,16 +17,33 @@ import {
 } from "lucide-react";
 
 import logo from "@/assets/logo.png";
-import sidebarBackground from "@/assets/sidebar.png";
+import sidebarBackground from "@/assets/sidebar.webp";
 import { useAuth } from "@/provider/useAuth";
 import { Button } from "@/components/button";
 import Text from "@/components/text";
 
-function GenerateIcon({ size = 18, strokeWidth = 2.2 }: { size?: number; strokeWidth?: number }) {
+function GenerateIcon({
+  size = 18,
+  strokeWidth = 2.2,
+}: {
+  size?: number;
+  strokeWidth?: number;
+}) {
   return (
-    <span className="relative grid shrink-0 place-items-center" style={{ width: size, height: size }}>
-      <RefreshCw className="absolute inset-0 size-full" strokeWidth={strokeWidth} aria-hidden="true" />
-      <Settings className="relative size-[55%] fill-current" strokeWidth={strokeWidth} aria-hidden="true" />
+    <span
+      className="relative grid shrink-0 place-items-center"
+      style={{ width: size, height: size }}
+    >
+      <RefreshCw
+        className="absolute inset-0 size-full"
+        strokeWidth={strokeWidth}
+        aria-hidden="true"
+      />
+      <Settings
+        className="relative size-[55%] fill-current"
+        strokeWidth={strokeWidth}
+        aria-hidden="true"
+      />
     </span>
   );
 }
@@ -53,10 +71,13 @@ function Sidebar({ isOpen, onOpenChange }: SidebarProps) {
 
   const navigate = useNavigate();
   const location = useLocation();
+
   const name = typeof user?.name === "string" ? user.name.trim() : "";
   const email = typeof user?.email === "string" ? user.email.trim() : "";
   const profileName = name || email.split("@")[0] || "Admin";
   const adminName = profileName.charAt(0).toUpperCase() + profileName.slice(1);
+
+  const isDashboard = location.pathname === "/dashboard";
 
   return (
     <>
@@ -67,15 +88,24 @@ function Sidebar({ isOpen, onOpenChange }: SidebarProps) {
           variant="ghost"
           aria-label="Close navigation menu"
           onClick={() => onOpenChange(false)}
-          className="fixed inset-0 z-30 h-full w-full rounded-none  p-0 text-transparent  md:hidden"
+          className="fixed inset-0 z-30 h-full w-full rounded-none p-0 text-transparent md:hidden"
         />
       )}
 
       {/* Sidebar */}
       <aside
-        style={{ backgroundImage: `url(${sidebarBackground})` }}
-        className={`fixed inset-y-0 left-0 z-40 flex h-svh w-[248px] max-w-[calc(100vw-48px)] flex-col overflow-hidden rounded-none bg-cover bg-center px-3 py-4 text-white duration-300 md:sticky md:top-0 md:z-40 md:max-w-none md:shrink-0 md:translate-x-0 md:overflow-visible md:shadow-none ${isCollapsed ? "md:w-[76px]" : "md:w-[248px]"
-          } ${isOpen ? "visible translate-x-0" : "invisible -translate-x-full pointer-events-none"} md:pointer-events-auto md:visible md:translate-x-0`}
+        style={{
+          backgroundImage: `url(${sidebarBackground})`,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+        }}
+        className={`fixed inset-y-0 left-0 z-40 flex h-svh w-[248px] max-w-[calc(100vw-48px)] flex-col overflow-hidden rounded-none px-3 py-4 text-white duration-300 md:sticky md:top-0 md:z-40 md:max-w-none md:shrink-0 md:translate-x-0 md:overflow-visible md:shadow-none ${
+          isCollapsed ? "md:w-[76px]" : "md:w-[248px]"
+        } ${
+          isOpen
+            ? "visible translate-x-0"
+            : "invisible -translate-x-full pointer-events-none"
+        } md:pointer-events-auto md:visible md:translate-x-0`}
       >
         {/* Collapse / Expand Button */}
         <Button
@@ -84,7 +114,9 @@ function Sidebar({ isOpen, onOpenChange }: SidebarProps) {
           onClick={() => setIsCollapsed((collapsed) => !collapsed)}
           aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
           aria-expanded={!isCollapsed}
-          className={`absolute -right-4 top-5 z-[60] hidden h-8 w-8 items-center justify-center rounded-full bg-white p-0 leading-none text-emerald-800 shadow-lg hover:bg-emerald-50 xl:flex ${isOpen ? "!hidden" : ""}`}
+          className={`absolute -right-4 top-5 z-[60] hidden h-8 w-8 items-center justify-center rounded-full bg-white p-0 leading-none text-emerald-800 shadow-lg hover:bg-emerald-50 xl:flex ${
+            isOpen ? "!hidden" : ""
+          }`}
           style={{ borderRadius: "9999px" }}
         >
           {isCollapsed ? (
@@ -104,14 +136,20 @@ function Sidebar({ isOpen, onOpenChange }: SidebarProps) {
 
         {/* Logo and Brand */}
         <div
-          className={`flex items-center gap-3 px-2 pb-8 pt-1 ${isCollapsed ? "md:justify-center md:px-0" : ""
-            }`}
+          className={`flex items-center gap-3 px-2 pb-8 pt-1 ${
+            isCollapsed ? "md:justify-center md:px-0" : ""
+          }`}
         >
           <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-white shadow-sm">
             <img
               className="size-9 object-contain"
               src={logo}
-              alt=""
+              alt="Hamro Samuh logo"
+              width={36}
+              height={36}
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
             />
           </div>
 
@@ -143,10 +181,13 @@ function Sidebar({ isOpen, onOpenChange }: SidebarProps) {
         >
           {navigationItems.map(({ label, icon: Icon, path }) => {
             const isActive = path
-              ? location.pathname === path
-              || (path === "/members" && location.pathname.startsWith("/members/"))
-              || (path === "/savings" && location.pathname.startsWith("/savings/"))
-              || (path === "/loans" && location.pathname.startsWith("/loans/"))
+              ? location.pathname === path ||
+                (path === "/members" &&
+                  location.pathname.startsWith("/members/")) ||
+                (path === "/savings" &&
+                  location.pathname.startsWith("/savings/")) ||
+                (path === "/loans" &&
+                  location.pathname.startsWith("/loans/"))
               : activeItem === label;
 
             return (
@@ -161,11 +202,13 @@ function Sidebar({ isOpen, onOpenChange }: SidebarProps) {
                   onOpenChange(false);
                 }}
                 aria-current={isActive ? "page" : undefined}
-                className={`min-h-11 justify-start gap-3 rounded-xl px-3 text-sm font-medium transition ${isCollapsed ? "md:justify-center md:px-0" : ""
-                  } ${isActive
+                className={`min-h-11 justify-start gap-3 rounded-xl px-3 text-sm font-medium transition ${
+                  isCollapsed ? "md:justify-center md:px-0" : ""
+                } ${
+                  isActive
                     ? "!bg-emerald-500 !text-white shadow-md"
                     : "text-emerald-50/85 hover:!bg-white/10"
-                  }`}
+                }`}
               >
                 <Icon size={18} strokeWidth={2.2} />
 
@@ -184,8 +227,9 @@ function Sidebar({ isOpen, onOpenChange }: SidebarProps) {
         {/* User Profile and Logout */}
         <div className="mt-auto border-t border-white/15 pt-4">
           <div
-            className={`flex items-center gap-2 rounded-xl bg-emerald-600 px-3 py-2.5 ${isCollapsed ? "md:justify-center md:px-0" : ""
-              }`}
+            className={`flex items-center gap-2 rounded-xl bg-emerald-600 px-3 py-2.5 ${
+              isCollapsed ? "md:justify-center md:px-0" : ""
+            }`}
           >
             <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white text-emerald-700">
               <Text size="sm" weight="bold">
@@ -194,8 +238,9 @@ function Sidebar({ isOpen, onOpenChange }: SidebarProps) {
             </span>
 
             <span
-              className={`min-w-0 flex-1 text-left ${isCollapsed ? "md:hidden" : ""
-                }`}
+              className={`min-w-0 flex-1 text-left ${
+                isCollapsed ? "md:hidden" : ""
+              }`}
             >
               <Text size="sm" weight="semibold" className="truncate">
                 {adminName}
@@ -209,15 +254,13 @@ function Sidebar({ isOpen, onOpenChange }: SidebarProps) {
             variant="ghost"
             onClick={logout}
             title={isCollapsed ? "Log out" : undefined}
-            className={`mt-2 min-h-10 w-full justify-start gap-3 rounded-lg px-3 text-sm !bg-red-600 text-white hover:!bg-red-700 ${isCollapsed ? "md:justify-center md:px-0" : ""
-              }`}
+            className={`mt-2 min-h-10 w-full justify-start gap-3 rounded-lg px-3 text-sm !bg-red-600 text-white hover:!bg-red-700 ${
+              isCollapsed ? "md:justify-center md:px-0" : ""
+            }`}
           >
             <LogOut size={17} />
 
-            <Text
-              size="sm"
-              className={isCollapsed ? "md:hidden" : ""}
-            >
+            <Text size="sm" className={isCollapsed ? "md:hidden" : ""}>
               Log out
             </Text>
           </Button>

@@ -1,14 +1,14 @@
+
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Mail, Lock, Eye, EyeOff } from "lucide-react";
 import { useNavigate } from "react-router";
 
-import logo from "@/assets/logo.png";
+import logo from "@/assets/logo.webp";
 import Text from "@/components/text";
 import { Button } from "@/components/button";
 import { loginCards } from "@/data/logincard";
 import LoginCard from "@/components/logincard";
-import loginBackground from "@/assets/login.png";
 import { userSchema, type User } from "@/schema/auth";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ControllerField } from "@/components/controller";
@@ -40,7 +40,9 @@ function Login() {
   return (
     <main
       className="relative isolate flex h-svh min-h-0 w-full items-center justify-between overflow-hidden bg-cover bg-center px-[9.2vw] py-12 text-left text-primary max-[1050px]:px-[4vw] max-[1050px]:py-8 max-[900px]:h-auto max-[900px]:min-h-svh max-[900px]:justify-center max-[900px]:overflow-y-auto max-[900px]:px-6 max-[900px]:py-8 max-[760px]:bg-[position:43%_center] max-[760px]:px-4 max-[760px]:py-6"
-      style={{ backgroundImage: `url(${loginBackground})` }}
+      style={{
+        backgroundImage: "url('/images/login.webp')",
+      }}
     >
       <section
         className="relative z-[1] flex min-w-0 flex-1 translate-x-3 -translate-y-8 flex-col max-[1050px]:translate-x-1 max-[1050px]:-translate-y-4 max-[900px]:hidden"
@@ -52,9 +54,19 @@ function Login() {
               className="size-[76px] shrink-0 -translate-x-3 object-contain"
               src={logo}
               alt="Hamro Samuh logo"
+              width={76}
+              height={76}
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
             />
+
             <div className="flex -translate-y-1 flex-col">
-              <Text size="lg" weight="bold" className="tracking-[0.1px] text-brand">
+              <Text
+                size="lg"
+                weight="bold"
+                className="tracking-[0.1px] text-brand"
+              >
                 HAMRO SAMUH
               </Text>
               <Text size="sm" className="text-brand">
@@ -62,6 +74,7 @@ function Login() {
               </Text>
             </div>
           </div>
+
           <Text
             size="3xl"
             weight="bold"
@@ -69,10 +82,13 @@ function Login() {
           >
             Hamro Samuh
           </Text>
+
           <Text className="text-[clamp(25px,2.8vw,37px)] leading-[1.15] font-semibold text-brand">
             Together We Grow
           </Text>
+
           <span className="mt-2 mb-2 block h-0.5 w-[min(340px,85%)]" />
+
           <Text className="text-[20px] leading-[1.25] font-medium text-brand">
             Join your community, manage savings,
             <br />
@@ -81,7 +97,11 @@ function Login() {
 
           <div className="mt-5 flex gap-7">
             {loginCards.map((item, index) => (
-              <LoginCard key={index} icon={item.icon} title={item.title} />
+              <LoginCard
+                key={index}
+                icon={item.icon}
+                title={item.title}
+              />
             ))}
           </div>
         </div>
@@ -99,12 +119,16 @@ function Login() {
           >
             Welcome Back!
           </Text>
+
           <Text size="sm" weight="normal" className="text-primary">
             Sign in to your account to continue
           </Text>
         </header>
 
-        <form className="flex flex-col" onSubmit={handleSubmit(onSubmit)}>
+        <form
+          className="flex flex-col"
+          onSubmit={handleSubmit(onSubmit)}
+        >
           <ControllerField
             name="email"
             control={control}
@@ -124,17 +148,25 @@ function Login() {
             placeholder="Enter your password"
             autoComplete="current-password"
             rightIcon={showPassword ? EyeOff : Eye}
-            onRightIconClick={() => setShowPassword((previous) => !previous)}
+            onRightIconClick={() =>
+              setShowPassword((previous) => !previous)
+            }
           />
 
           <a
             className="mt-[-10px] mb-3 self-end text-xs font-semibold text-brand-accent no-underline hover:underline"
             href="#forgot-password"
           >
-            <Text as="span" size="xs" weight="semibold" className="text-brand-accent">
+            <Text
+              as="span"
+              size="xs"
+              weight="semibold"
+              className="text-brand-accent"
+            >
               Forgot Password?
             </Text>
           </a>
+
           <Button
             className="flex min-h-[52px] items-center justify-center gap-[11px] rounded-[14px] border-0 bg-gradient-to-r from-brand-accent to-brand text-base font-bold text-white transition active:translate-y-px hover:brightness-[0.97] disabled:cursor-not-allowed disabled:opacity-60"
             type="submit"
