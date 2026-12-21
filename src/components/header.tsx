@@ -61,14 +61,14 @@ function Header({ onOpenSidebar }: HeaderProps) {
     profileName.charAt(0).toUpperCase() + profileName.slice(1);
 
   return (
-    <header className="app-header sticky top-0 z-10 flex h-20 shrink-0 items-center justify-between border-b border-slate-200/80 bg-white px-4 shadow-[0_1px_0_rgba(15,23,42,0.04)] sm:px-6">
+    <header className="sticky top-0 z-10 flex h-20 shrink-0 items-center justify-between border-b border-slate-200/80 bg-white px-4 shadow-[0_1px_0_rgba(15,23,42,0.04)] sm:px-6">
       <Button
         type="button"
         variant="primary"
         size="sm"
         onClick={onOpenSidebar}
         aria-label="Open navigation menu"
-        className="mobile-nav-trigger mr-3 size-10 shrink-0 rounded-full bg-brand-accent p-0 text-white shadow-sm hover:bg-brand-accent md:hidden"
+        className="mr-3 size-10 shrink-0 rounded-full bg-brand-accent p-0 text-white shadow-sm hover:bg-brand-accent md:hidden"
       >
         <Menu size={20} />
       </Button>

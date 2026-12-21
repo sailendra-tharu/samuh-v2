@@ -191,9 +191,9 @@ function DataTable<T>({
   );
 
   return (
-    <Card className="data-table-card overflow-hidden rounded-2xl border border-gray-200 bg-white !p-0 !gap-0 shadow-sm !ring-0">
+    <Card className="overflow-hidden rounded-2xl border border-gray-200 bg-white !p-0 !gap-0 shadow-sm !ring-0">
       {/* Toolbar */}
-      <div className="data-table-toolbar flex flex-col gap-3 border-b border-gray-100 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+      <div className="flex flex-col gap-3 border-b border-gray-100 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
         {searchKeys.length > 0 && (
           <label className="relative block w-full max-w-sm sm:w-64">
             <Search
@@ -218,7 +218,7 @@ function DataTable<T>({
           </label>
         )}
 
-        <div className="data-table-actions flex w-full flex-wrap items-center justify-start gap-2 sm:ml-auto sm:w-auto sm:justify-end">
+        <div className="flex w-full flex-wrap items-center justify-start gap-2 sm:ml-auto sm:w-auto sm:justify-end">
           <div className="flex shrink-0 items-center gap-2">
             {showImport && (
               <ImportFile

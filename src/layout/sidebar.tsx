@@ -67,15 +67,14 @@ function Sidebar({ isOpen, onOpenChange }: SidebarProps) {
           variant="ghost"
           aria-label="Close navigation menu"
           onClick={() => onOpenChange(false)}
-          className="mobile-sidebar-overlay fixed inset-0 z-30 h-full w-full rounded-none p-0 text-transparent md:hidden"
+          className="fixed inset-0 z-30 h-full w-full rounded-none  p-0 text-transparent  md:hidden"
         />
       )}
 
       {/* Sidebar */}
       <aside
         style={{ backgroundImage: `url(${sidebarBackground})` }}
-        data-open={isOpen}
-        className={`app-sidebar fixed inset-y-0 left-0 z-40 flex h-dvh w-[248px] max-w-[calc(100vw-48px)] flex-col overflow-hidden rounded-none bg-cover bg-center px-3 py-4 text-white duration-300 md:sticky md:top-0 md:z-40 md:max-w-none md:shrink-0 md:translate-x-0 md:overflow-visible md:shadow-none ${isCollapsed ? "md:w-[76px]" : "md:w-[248px]"
+        className={`fixed inset-y-0 left-0 z-40 flex h-svh w-[248px] max-w-[calc(100vw-48px)] flex-col overflow-hidden rounded-none bg-cover bg-center px-3 py-4 text-white duration-300 md:sticky md:top-0 md:z-40 md:max-w-none md:shrink-0 md:translate-x-0 md:overflow-visible md:shadow-none ${isCollapsed ? "md:w-[76px]" : "md:w-[248px]"
           } ${isOpen ? "visible translate-x-0" : "invisible -translate-x-full pointer-events-none"} md:pointer-events-auto md:visible md:translate-x-0`}
       >
         {/* Collapse / Expand Button */}
