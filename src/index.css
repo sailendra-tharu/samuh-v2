@@ -336,3 +336,141 @@ code {
     display: inline-flex !important;
   }
 }
+
+/*
+ * A phone in Desktop Site mode can report a ~980px viewport. Detect touch
+ * capability as well as coarse pointers so the mobile layout stays active.
+ */
+@media (pointer: coarse), (hover: none) {
+  html,
+  body,
+  #root {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  .mobile-nav-trigger { display: flex !important; }
+  .mobile-sidebar-overlay { display: block !important; }
+
+  .app-sidebar {
+    position: fixed !important;
+    inset-block: 0;
+    left: 0;
+    z-index: 40;
+    width: 248px !important;
+    max-width: calc(100vw - 48px) !important;
+    visibility: hidden !important;
+    transform: translateX(-100%) !important;
+    pointer-events: none !important;
+  }
+
+  .app-sidebar[data-open="true"] {
+    visibility: visible !important;
+    transform: translateX(0) !important;
+    pointer-events: auto !important;
+  }
+
+  .app-sidebar [aria-label="Collapse sidebar"],
+  .app-sidebar [aria-label="Expand sidebar"] { display: none !important; }
+
+  .app-sidebar [aria-label="Close navigation menu"] { display: inline-flex !important; }
+  .app-header { height: 64px !important; padding-inline: 12px !important; }
+
+  .app-header [aria-label="Open profile menu"] {
+    min-width: 40px !important;
+    padding-left: 8px !important;
+  }
+
+  .app-header [aria-label="Open profile menu"] > div,
+  .app-header [aria-label="Open profile menu"] > svg { display: none !important; }
+
+  .app-header [aria-label="Notifications"] { margin-right: 4px !important; }
+  .app-main { padding: 12px !important; }
+
+  .data-table-toolbar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+
+  .data-table-toolbar > label {
+    width: 100% !important;
+    max-width: none !important;
+  }
+
+  .data-table-actions {
+    width: 100% !important;
+    justify-content: flex-start !important;
+  }
+
+  section[aria-label="Members"] > div:first-child {
+    grid-template-columns: 1fr !important;
+  }
+
+  .data-table-card { width: 100%; }
+}
+
+html.touch-device,
+html.touch-device body,
+html.touch-device #root {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+html.touch-device .mobile-nav-trigger { display: flex !important; }
+html.touch-device .mobile-sidebar-overlay { display: block !important; }
+
+html.touch-device .app-sidebar {
+  position: fixed !important;
+  inset-block: 0;
+  left: 0;
+  z-index: 40;
+  width: 248px !important;
+  max-width: calc(100vw - 48px) !important;
+  visibility: hidden !important;
+  transform: translateX(-100%) !important;
+  pointer-events: none !important;
+}
+
+html.touch-device .app-sidebar[data-open="true"] {
+  visibility: visible !important;
+  transform: translateX(0) !important;
+  pointer-events: auto !important;
+}
+
+html.touch-device .app-sidebar [aria-label="Collapse sidebar"],
+html.touch-device .app-sidebar [aria-label="Expand sidebar"] { display: none !important; }
+
+html.touch-device .app-sidebar [aria-label="Close navigation menu"] { display: inline-flex !important; }
+html.touch-device .app-header { height: 64px !important; padding-inline: 12px !important; }
+
+html.touch-device .app-header [aria-label="Open profile menu"] {
+  min-width: 40px !important;
+  padding-left: 8px !important;
+}
+
+html.touch-device .app-header [aria-label="Open profile menu"] > div,
+html.touch-device .app-header [aria-label="Open profile menu"] > svg { display: none !important; }
+
+html.touch-device .app-header [aria-label="Notifications"] { margin-right: 4px !important; }
+html.touch-device .app-main { padding: 12px !important; }
+
+html.touch-device .data-table-toolbar {
+  flex-direction: column !important;
+  align-items: stretch !important;
+}
+
+html.touch-device .data-table-toolbar > label {
+  width: 100% !important;
+  max-width: none !important;
+}
+
+html.touch-device .data-table-actions {
+  width: 100% !important;
+  justify-content: flex-start !important;
+}
+
+html.touch-device section[aria-label="Members"] > div:first-child {
+  grid-template-columns: 1fr !important;
+}
+
+html.touch-device .data-table-card { width: 100%; }
