@@ -4,6 +4,7 @@ import { Mail, Lock, Eye, EyeOff } from "lucide-react";
 import { useNavigate } from "react-router";
 
 import logo from "@/assets/logo.webp";
+import loginBackground from "@/assets/login.webp";
 import Text from "@/components/text";
 import { Button } from "@/components/button";
 import { loginCards } from "@/data/logincard";
@@ -40,7 +41,7 @@ function Login() {
     <main
       className="relative isolate flex h-svh min-h-0 w-full items-center justify-between overflow-hidden bg-cover bg-center px-[9.2vw] py-12 text-left text-primary max-[1050px]:px-[4vw] max-[1050px]:py-8 max-[900px]:h-auto max-[900px]:min-h-svh max-[900px]:justify-center max-[900px]:overflow-y-auto max-[900px]:px-6 max-[900px]:py-8 max-[760px]:bg-[position:43%_center] max-[760px]:px-4 max-[760px]:py-6"
       style={{
-        backgroundImage: "url('/images/login.webp')",
+        backgroundImage: `url(${loginBackground})`,
       }}
     >
       <section
