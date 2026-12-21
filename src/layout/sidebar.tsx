@@ -77,7 +77,6 @@ function Sidebar({ isOpen, onOpenChange }: SidebarProps) {
   const profileName = name || email.split("@")[0] || "Admin";
   const adminName = profileName.charAt(0).toUpperCase() + profileName.slice(1);
 
-  const isDashboard = location.pathname === "/dashboard";
 
   return (
     <>
