@@ -68,7 +68,7 @@ function Header({ onOpenSidebar }: HeaderProps) {
         size="sm"
         onClick={onOpenSidebar}
         aria-label="Open navigation menu"
-        className="mr-3 size-10 shrink-0 rounded-full bg-brand-accent p-0 text-white shadow-sm hover:bg-brand-accent md:hidden"
+        className="mobile-nav-trigger mr-3 size-10 shrink-0 rounded-full bg-brand-accent p-0 text-white shadow-sm hover:bg-brand-accent md:hidden"
       >
         <Menu size={20} />
       </Button>

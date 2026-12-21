@@ -294,3 +294,45 @@ code {
     @apply font-sans;
   }
 }
+
+/*
+ * Desktop-site mode on a phone can report a 980px CSS viewport, which makes
+ * Tailwind's md:/sm: breakpoints activate even though the device is touch-only.
+ * Keep the mobile navigation behavior whenever the pointer is coarse.
+ */
+@media (pointer: coarse) {
+  .mobile-nav-trigger {
+    display: flex !important;
+  }
+
+  .mobile-sidebar-overlay {
+    display: block !important;
+  }
+
+  .app-sidebar {
+    position: fixed !important;
+    inset-block: 0;
+    left: 0;
+    z-index: 40;
+    width: 248px !important;
+    max-width: calc(100vw - 48px) !important;
+    visibility: hidden !important;
+    transform: translateX(-100%) !important;
+    pointer-events: none !important;
+  }
+
+  .app-sidebar[data-open="true"] {
+    visibility: visible !important;
+    transform: translateX(0) !important;
+    pointer-events: auto !important;
+  }
+
+  .app-sidebar [aria-label="Collapse sidebar"],
+  .app-sidebar [aria-label="Expand sidebar"] {
+    display: none !important;
+  }
+
+  .app-sidebar [aria-label="Close navigation menu"] {
+    display: inline-flex !important;
+  }
+}
