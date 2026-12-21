@@ -1,12 +1,5 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import {
-  HandCoins,
-  Pencil,
-  Plus,
-  Trash2,
-  UsersRound,
-  WalletCards,
-} from "lucide-react";
+import { HandCoins, Pencil, Plus, Trash2, UsersRound, WalletCards } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 
@@ -48,7 +41,7 @@ const savingFields: FormField[] = [
 
 const createColumns = (
   onEdit: (saving: Saving) => void,
-  onDelete: (saving: Saving) => void
+  onDelete: (saving: Saving) => void,
 ): ColumnDef<Saving, unknown>[] => [
   {
     id: "serial",
@@ -87,8 +80,7 @@ const createColumns = (
     accessorKey: "fine",
     header: "Fine",
     meta: {
-      className:
-        "w-[140px] whitespace-nowrap text-right tabular-nums text-gray-700",
+      className: "w-[140px] whitespace-nowrap text-right tabular-nums text-gray-700",
     },
     cell: ({ row }) => row.original.fine.toLocaleString(),
   },
@@ -96,8 +88,7 @@ const createColumns = (
     accessorKey: "finePaid",
     header: "Fine paid",
     meta: {
-      className:
-        "w-[140px] whitespace-nowrap text-right tabular-nums text-gray-700",
+      className: "w-[140px] whitespace-nowrap text-right tabular-nums text-gray-700",
     },
     cell: ({ row }) => row.original.finePaid.toLocaleString(),
   },
@@ -105,8 +96,7 @@ const createColumns = (
     accessorKey: "payment",
     header: "Payment",
     meta: {
-      className:
-        "w-[150px] whitespace-nowrap text-right tabular-nums text-gray-700",
+      className: "w-[150px] whitespace-nowrap text-right tabular-nums text-gray-700",
     },
     cell: ({ row }) => row.original.payment.toLocaleString(),
   },
@@ -114,8 +104,7 @@ const createColumns = (
     accessorKey: "interest",
     header: "Interest",
     meta: {
-      className:
-        "w-[150px] whitespace-nowrap text-right tabular-nums text-gray-700",
+      className: "w-[150px] whitespace-nowrap text-right tabular-nums text-gray-700",
     },
     cell: ({ row }) => row.original.interest.toLocaleString(),
   },
@@ -161,11 +150,7 @@ function SavingsPage() {
   const navigate = useNavigate();
   const { showToast } = useToast();
 
-  const {
-    savingRows,
-    setSavingRows,
-    setPreviousSavingRows,
-  } = useSavings();
+  const { savingRows, setSavingRows, setPreviousSavingRows } = useSavings();
 
   const [editingSaving, setEditingSaving] = useState<Saving | null>(null);
   const [deletingSaving, setDeletingSaving] = useState<Saving | null>(null);
@@ -178,7 +163,7 @@ function SavingsPage() {
 
     const batchId = `sav-import-${Date.now()}`;
     const archivedRows = previousCurrentRows.map((record) =>
-      record._historyBatch ? record : { ...record, _historyBatch: batchId }
+      record._historyBatch ? record : { ...record, _historyBatch: batchId },
     );
 
     setPreviousSavingRows((previous) => {
@@ -190,8 +175,8 @@ function SavingsPage() {
               ? `${record._historyBatch}|${record.id}|${record.member}|${record.date}|${record.description}`
               : `${record.id}|${record.member}|${record.date}|${record.description}`,
             record,
-          ])
-        ).values()
+          ]),
+        ).values(),
       );
     });
 
@@ -207,10 +192,8 @@ function SavingsPage() {
     if (editingSaving) {
       setSavingRows((rows) =>
         rows.map((saving) =>
-          saving.id === editingSaving.id
-            ? { ...saving, ...savingValues } as Saving
-            : saving
-        )
+          saving.id === editingSaving.id ? ({ ...saving, ...savingValues } as Saving) : saving,
+        ),
       );
 
       showToast("Saving record updated successfully.");
@@ -231,26 +214,18 @@ function SavingsPage() {
   return (
     <section className="space-y-6 text-left" aria-label="Savings">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <DashboardStatCard
-          icon={WalletCards}
-          value={savingRows.length}
-          label="Total Savings"
-        />
+        <DashboardStatCard icon={WalletCards} value={savingRows.length} label="Total Savings" />
 
         <DashboardStatCard
           icon={HandCoins}
-          value={savingRows
-            .reduce((total, saving) => total + saving.fine, 0)
-            .toLocaleString()}
+          value={savingRows.reduce((total, saving) => total + saving.fine, 0).toLocaleString()}
           label="Total fines"
           iconContainerClassName="bg-amber-100 text-amber-700"
         />
 
         <DashboardStatCard
           icon={HandCoins}
-          value={savingRows
-            .reduce((total, saving) => total + saving.finePaid, 0)
-            .toLocaleString()}
+          value={savingRows.reduce((total, saving) => total + saving.finePaid, 0).toLocaleString()}
           label="Fines paid"
         />
 
@@ -266,13 +241,10 @@ function SavingsPage() {
         data={savingRows}
         onDataChange={setSavingRows}
         onImport={handleSavingsImport}
-        columns={createColumns(
-          (saving) => {
-            setEditingSaving(saving);
-            setModalOpen(true);
-          },
-          setDeletingSaving
-        )}
+        columns={createColumns((saving) => {
+          setEditingSaving(saving);
+          setModalOpen(true);
+        }, setDeletingSaving)}
         getRowId={(saving) => saving.id}
         searchKeys={["member", "group", "description"]}
         searchPlaceholder="Search savings..."
@@ -323,9 +295,7 @@ function SavingsPage() {
         onConfirm={() => {
           if (!deletingSaving) return;
 
-          setSavingRows((rows) =>
-            rows.filter((saving) => saving.id !== deletingSaving.id)
-          );
+          setSavingRows((rows) => rows.filter((saving) => saving.id !== deletingSaving.id));
 
           showToast("Saving record deleted successfully.");
           setDeletingSaving(null);

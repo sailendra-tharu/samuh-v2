@@ -18,11 +18,7 @@ function DebouncedInput({ value, onChange, debounce = 300, ...props }: Debounced
   }, [inputValue, value, debounce, onChange]);
 
   return (
-    <Input
-      {...props}
-      value={inputValue}
-      onChange={(event) => setInputValue(event.target.value)}
-    />
+    <Input {...props} value={inputValue} onChange={(event) => setInputValue(event.target.value)} />
   );
 }
 

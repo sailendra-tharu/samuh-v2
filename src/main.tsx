@@ -16,7 +16,13 @@ createRoot(document.getElementById("root")!).render(
       <ToastProvider>
         <QueryClientProvider client={queryClient}>
           <AuthProvider>
-            <Suspense fallback={<div className="grid min-h-svh place-items-center"><Text>Loading...</Text></div>}>
+            <Suspense
+              fallback={
+                <div className="grid min-h-svh place-items-center">
+                  <Text>Loading...</Text>
+                </div>
+              }
+            >
               <App />
             </Suspense>
           </AuthProvider>

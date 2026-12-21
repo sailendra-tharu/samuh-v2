@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import {
@@ -22,13 +21,7 @@ import { useAuth } from "@/provider/useAuth";
 import { Button } from "@/components/button";
 import Text from "@/components/text";
 
-function GenerateIcon({
-  size = 18,
-  strokeWidth = 2.2,
-}: {
-  size?: number;
-  strokeWidth?: number;
-}) {
+function GenerateIcon({ size = 18, strokeWidth = 2.2 }: { size?: number; strokeWidth?: number }) {
   return (
     <span
       className="relative grid shrink-0 place-items-center"
@@ -77,7 +70,6 @@ function Sidebar({ isOpen, onOpenChange }: SidebarProps) {
   const profileName = name || email.split("@")[0] || "Admin";
   const adminName = profileName.charAt(0).toUpperCase() + profileName.slice(1);
 
-
   return (
     <>
       {/* Mobile Overlay */}
@@ -101,9 +93,7 @@ function Sidebar({ isOpen, onOpenChange }: SidebarProps) {
         className={`fixed inset-y-0 left-0 z-40 flex h-svh w-[248px] max-w-[calc(100vw-48px)] flex-col overflow-hidden rounded-none px-3 py-4 text-white duration-300 md:sticky md:top-0 md:z-40 md:max-w-none md:shrink-0 md:translate-x-0 md:overflow-visible md:shadow-none ${
           isCollapsed ? "md:w-[76px]" : "md:w-[248px]"
         } ${
-          isOpen
-            ? "visible translate-x-0"
-            : "invisible -translate-x-full pointer-events-none"
+          isOpen ? "visible translate-x-0" : "invisible -translate-x-full pointer-events-none"
         } md:pointer-events-auto md:visible md:translate-x-0`}
       >
         {/* Collapse / Expand Button */}
@@ -119,17 +109,9 @@ function Sidebar({ isOpen, onOpenChange }: SidebarProps) {
           style={{ borderRadius: "9999px" }}
         >
           {isCollapsed ? (
-            <ChevronRight
-              aria-hidden="true"
-              className="h-4 w-4 shrink-0"
-              strokeWidth={2.5}
-            />
+            <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={2.5} />
           ) : (
-            <ChevronLeft
-              aria-hidden="true"
-              className="h-4 w-4 shrink-0"
-              strokeWidth={2.5}
-            />
+            <ChevronLeft aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={2.5} />
           )}
         </Button>
 
@@ -174,19 +156,13 @@ function Sidebar({ isOpen, onOpenChange }: SidebarProps) {
         </div>
 
         {/* Navigation */}
-        <nav
-          className="flex flex-1 flex-col gap-1"
-          aria-label="Main navigation"
-        >
+        <nav className="flex flex-1 flex-col gap-1" aria-label="Main navigation">
           {navigationItems.map(({ label, icon: Icon, path }) => {
             const isActive = path
               ? location.pathname === path ||
-                (path === "/members" &&
-                  location.pathname.startsWith("/members/")) ||
-                (path === "/savings" &&
-                  location.pathname.startsWith("/savings/")) ||
-                (path === "/loans" &&
-                  location.pathname.startsWith("/loans/"))
+                (path === "/members" && location.pathname.startsWith("/members/")) ||
+                (path === "/savings" && location.pathname.startsWith("/savings/")) ||
+                (path === "/loans" && location.pathname.startsWith("/loans/"))
               : activeItem === label;
 
             return (
@@ -211,11 +187,7 @@ function Sidebar({ isOpen, onOpenChange }: SidebarProps) {
               >
                 <Icon size={18} strokeWidth={2.2} />
 
-                <Text
-                  size="sm"
-                  weight="medium"
-                  className={isCollapsed ? "md:hidden" : ""}
-                >
+                <Text size="sm" weight="medium" className={isCollapsed ? "md:hidden" : ""}>
                   {label}
                 </Text>
               </Button>
@@ -236,11 +208,7 @@ function Sidebar({ isOpen, onOpenChange }: SidebarProps) {
               </Text>
             </span>
 
-            <span
-              className={`min-w-0 flex-1 text-left ${
-                isCollapsed ? "md:hidden" : ""
-              }`}
-            >
+            <span className={`min-w-0 flex-1 text-left ${isCollapsed ? "md:hidden" : ""}`}>
               <Text size="sm" weight="semibold" className="truncate">
                 {adminName}
               </Text>

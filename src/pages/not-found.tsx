@@ -19,7 +19,10 @@ function NotFound() {
           >
             404
           </Text>
-          <span aria-hidden="true" className="h-1 w-6 -rotate-[25deg] rounded-full bg-brand-light-accent" />
+          <span
+            aria-hidden="true"
+            className="h-1 w-6 -rotate-[25deg] rounded-full bg-brand-light-accent"
+          />
         </div>
 
         <Text
@@ -27,8 +30,7 @@ function NotFound() {
           weight="bold"
           className="mb-4 whitespace-nowrap text-[clamp(2.5rem,8vw,5.5rem)] leading-[1.05] tracking-[-0.055em]"
         >
-          Page not{" "}
-          <span className="text-brand-accent">found</span>
+          Page not <span className="text-brand-accent">found</span>
         </Text>
         <Text
           size="lg"

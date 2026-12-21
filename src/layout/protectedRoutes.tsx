@@ -4,15 +4,11 @@ import { useAuth } from "@/provider/useAuth";
 export const PrivateRoutes = () => {
   const { isAuthenticated } = useAuth();
 
-  return isAuthenticated
-    ? <Outlet />
-    : <Navigate to="/login" replace />;
+  return isAuthenticated ? <Outlet /> : <Navigate to="/login" replace />;
 };
 
 export const PublicRoutes = () => {
   const { isAuthenticated } = useAuth();
 
-  return isAuthenticated
-    ? <Navigate to="/dashboard" replace />
-    : <Outlet />;
+  return isAuthenticated ? <Navigate to="/dashboard" replace /> : <Outlet />;
 };

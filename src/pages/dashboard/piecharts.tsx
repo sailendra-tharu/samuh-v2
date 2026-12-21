@@ -1,7 +1,7 @@
-import { BriefcaseBusiness } from "lucide-react"
-import { Pie, PieChart } from "recharts"
+import { BriefcaseBusiness } from "lucide-react";
+import { Pie, PieChart } from "recharts";
 
-import Text from "@/components/text"
+import Text from "@/components/text";
 import {
   Card,
   CardContent,
@@ -9,18 +9,18 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card"
+} from "@/components/ui/card";
 import {
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
   type ChartConfig,
-} from "@/components/ui/chart"
+} from "@/components/ui/chart";
 
 const chartData = [
   { name: "paid", value: 201323, fill: "var(--color-paid)" },
   { name: "outstanding", value: 335917, fill: "var(--color-outstanding)" },
-]
+];
 
 const chartConfig = {
   paid: {
@@ -31,14 +31,22 @@ const chartConfig = {
     label: "Outstanding",
     color: "var(--color-loan-health-light)",
   },
-} satisfies ChartConfig
+} satisfies ChartConfig;
 
 export function ChartPieSavingsLoans() {
   return (
     <Card className="h-full gap-0">
       <CardHeader className="relative pb-2">
-        <CardTitle><Text as="span" size="base" weight="medium">Loan health</Text></CardTitle>
-        <CardDescription><Text as="span" size="sm" className="text-muted-foreground">Your group’s repayment picture</Text></CardDescription>
+        <CardTitle>
+          <Text as="span" size="base" weight="medium">
+            Loan health
+          </Text>
+        </CardTitle>
+        <CardDescription>
+          <Text as="span" size="sm" className="text-muted-foreground">
+            Your group’s repayment picture
+          </Text>
+        </CardDescription>
         <BriefcaseBusiness
           aria-hidden="true"
           className="absolute right-(--card-spacing) top-4 size-5 text-loan-health"
@@ -53,10 +61,7 @@ export function ChartPieSavingsLoans() {
               className="size-[160px] min-h-0 [&_.recharts-surface]:overflow-visible"
             >
               <PieChart>
-                <ChartTooltip
-                  cursor={false}
-                  content={<ChartTooltipContent hideLabel />}
-                />
+                <ChartTooltip cursor={false} content={<ChartTooltipContent hideLabel />} />
                 <Pie
                   data={chartData}
                   dataKey="value"
@@ -75,8 +80,15 @@ export function ChartPieSavingsLoans() {
             </ChartContainer>
 
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-              <Text as="span" size="2xl" weight="semibold" className="text-heading">37%</Text>
-              <Text as="span" size="xs" weight="medium" className="mt-1 text-[10px] tracking-[0.08em] text-muted-foreground">
+              <Text as="span" size="2xl" weight="semibold" className="text-heading">
+                37%
+              </Text>
+              <Text
+                as="span"
+                size="xs"
+                weight="medium"
+                className="mt-1 text-[10px] tracking-[0.08em] text-muted-foreground"
+              >
                 COLLECTED
               </Text>
             </div>
@@ -86,18 +98,32 @@ export function ChartPieSavingsLoans() {
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-2 text-muted-foreground">
                 <span className="size-2 rounded-full bg-loan-health" />
-                <Text as="span" size="sm">Paid principal</Text>
+                <Text as="span" size="sm">
+                  Paid principal
+                </Text>
               </div>
-              <Text as="span" size="sm" weight="semibold" className="whitespace-nowrap text-heading">
+              <Text
+                as="span"
+                size="sm"
+                weight="semibold"
+                className="whitespace-nowrap text-heading"
+              >
                 Rs 2,01,323
               </Text>
             </div>
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-2 text-muted-foreground">
                 <span className="size-2 rounded-full bg-loan-health-light"></span>
-                <Text as="span" size="sm">Outstanding</Text>
+                <Text as="span" size="sm">
+                  Outstanding
+                </Text>
               </div>
-              <Text as="span" size="sm" weight="semibold" className="whitespace-nowrap text-heading">
+              <Text
+                as="span"
+                size="sm"
+                weight="semibold"
+                className="whitespace-nowrap text-heading"
+              >
                 Rs 3,35,917
               </Text>
             </div>
@@ -107,14 +133,22 @@ export function ChartPieSavingsLoans() {
 
       <CardFooter className="grid grid-cols-2 gap-4 border-t border-slate-200 bg-white py-4 text-sm">
         <div>
-          <Text size="sm" className="text-slate-500">Total issued</Text>
-          <Text size="sm" weight="semibold" className="mt-1 text-heading">Rs 4,68,250</Text>
+          <Text size="sm" className="text-slate-500">
+            Total issued
+          </Text>
+          <Text size="sm" weight="semibold" className="mt-1 text-heading">
+            Rs 4,68,250
+          </Text>
         </div>
         <div>
-          <Text size="sm" className="text-slate-500">Active loans</Text>
-          <Text size="sm" weight="semibold" className="mt-1 text-heading">8</Text>
+          <Text size="sm" className="text-slate-500">
+            Active loans
+          </Text>
+          <Text size="sm" weight="semibold" className="mt-1 text-heading">
+            8
+          </Text>
         </div>
       </CardFooter>
     </Card>
-  )
+  );
 }

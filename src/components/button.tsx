@@ -42,14 +42,12 @@ export const Button: React.FC<ButtonProps> = ({
       {...props}
     >
       {isLoading ? (
-        <Text
-          as="span"
-          size={size === "sm" ? "sm" : size === "lg" ? "lg" : "base"}
-          weight="medium"
-        >
+        <Text as="span" size={size === "sm" ? "sm" : size === "lg" ? "lg" : "base"} weight="medium">
           Loading...
         </Text>
-      ) : children}
+      ) : (
+        children
+      )}
     </button>
   );
 };

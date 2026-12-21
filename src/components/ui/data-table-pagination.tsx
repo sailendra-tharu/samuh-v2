@@ -1,9 +1,4 @@
-import {
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
 import type { Table as ReactTable } from "@tanstack/react-table";
 
 import { Button } from "@/components/button";
@@ -17,11 +12,8 @@ function DataTablePagination<TData>({ table }: DataTablePaginationProps<TData>) 
     <div className="flex justify-end border-t border-gray-100 px-4 py-3 text-sm text-muted-foreground">
       <div className="flex items-center justify-between gap-2 sm:justify-end">
         <span className="mr-2 whitespace-nowrap">
-          Page{" "}
-          {table.getPageCount() === 0
-            ? 0
-            : table.getState().pagination.pageIndex + 1}{" "}
-          of {Math.max(table.getPageCount(), 1)}
+          Page {table.getPageCount() === 0 ? 0 : table.getState().pagination.pageIndex + 1} of{" "}
+          {Math.max(table.getPageCount(), 1)}
         </span>
 
         <Button
@@ -61,9 +53,7 @@ function DataTablePagination<TData>({ table }: DataTablePaginationProps<TData>) 
           variant="ghost"
           size="sm"
           aria-label="Go to last page"
-          onClick={() =>
-            table.setPageIndex(Math.max(table.getPageCount() - 1, 0))
-          }
+          onClick={() => table.setPageIndex(Math.max(table.getPageCount() - 1, 0))}
           disabled={!table.getCanNextPage()}
           className="grid !size-10 place-items-center rounded-md border border-gray-200 p-0 text-heading transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
         >

@@ -26,7 +26,7 @@ export function ControllerField({
   rules = {},
   icon: Icon = Plus,
   rightIcon: RightIcon,
-  onRightIconClick = () => { },
+  onRightIconClick = () => {},
   ...props
 }: ControllerFieldProps) {
   return (
@@ -37,9 +37,14 @@ export function ControllerField({
       render={({ field, fieldState: { error } }) => (
         <div className="mb-5">
           {label && (
-            <label htmlFor={name} className="mb-2 flex items-center gap-2 text-sm font-semibold text-primary">
+            <label
+              htmlFor={name}
+              className="mb-2 flex items-center gap-2 text-sm font-semibold text-primary"
+            >
               {Icon && <Icon size={17} className="text-brand-accent" />}
-              <Text as="span" size="sm" weight="semibold">{label}</Text>
+              <Text as="span" size="sm" weight="semibold">
+                {label}
+              </Text>
             </label>
           )}
 

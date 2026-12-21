@@ -14,258 +14,300 @@ import { useLoans } from "@/context/loancontext";
 import { displayDateValue } from "@/lib/date";
 
 const loanFields: FormField[] = [
-	{ name: "member", label: "Member", required: true },
-	{ name: "date", label: "Date", type: "date", required: true },
-	{ name: "term", label: "Term", required: true },
-	{ name: "status", label: "Status", type: "select", required: true, options: ["Active", "Paid", "Overdue"].map((value) => ({ label: value, value })) },
-	{ name: "description", label: "Description", type: "textarea", required: true },
-	{ name: "principal", label: "Principal amount", type: "number", required: true },
-	{ name: "renewal", label: "Renewal", type: "number", required: true },
-	{ name: "renewalPaid", label: "Renewal paid", type: "number", required: true },
-	{ name: "fine", label: "Fine", type: "number", required: true },
-	{ name: "finePaid", label: "Fine paid", type: "number", required: true },
-	{ name: "interest", label: "Interest", type: "number", required: true },
-	{ name: "emi", label: "EMI", type: "number", required: true },
-	{ name: "paidPrincipal", label: "Paid principal", type: "number", required: true },
-	{ name: "remainingPrincipal", label: "Remaining principal", type: "number", required: true },
+  { name: "member", label: "Member", required: true },
+  { name: "date", label: "Date", type: "date", required: true },
+  { name: "term", label: "Term", required: true },
+  {
+    name: "status",
+    label: "Status",
+    type: "select",
+    required: true,
+    options: ["Active", "Paid", "Overdue"].map((value) => ({ label: value, value })),
+  },
+  { name: "description", label: "Description", type: "textarea", required: true },
+  { name: "principal", label: "Principal amount", type: "number", required: true },
+  { name: "renewal", label: "Renewal", type: "number", required: true },
+  { name: "renewalPaid", label: "Renewal paid", type: "number", required: true },
+  { name: "fine", label: "Fine", type: "number", required: true },
+  { name: "finePaid", label: "Fine paid", type: "number", required: true },
+  { name: "interest", label: "Interest", type: "number", required: true },
+  { name: "emi", label: "EMI", type: "number", required: true },
+  { name: "paidPrincipal", label: "Paid principal", type: "number", required: true },
+  { name: "remainingPrincipal", label: "Remaining principal", type: "number", required: true },
 ];
 
-const createColumns = (onEdit: (loan: Loan) => void, onDelete: (loan: Loan) => void): ColumnDef<Loan, unknown>[] => [
-	{
-		id: "serial",
-		header: "SN",
-		meta: { className: "w-[72px] whitespace-nowrap" },
-		cell: ({ row }) => row.index + 1,
-	},
-	{
-		accessorKey: "date",
-		header: "Date",
-		meta: { className: "w-[140px] whitespace-nowrap text-gray-700" },
-		cell: ({ row }) => displayDateValue(row.original.date),
-	},
-	{ accessorKey: "member", header: "Name", meta: { className: "w-[170px] whitespace-nowrap" } },
-	{ accessorKey: "term", header: "Term", meta: { className: "w-[110px] whitespace-nowrap" } },
-	{
-		accessorKey: "status",
-		header: "Status",
-		meta: { className: "w-[110px] whitespace-nowrap" },
-		cell: ({ row }) => {
-			const styles = {
-				Active: "bg-emerald-100 text-emerald-800",
-				Paid: "bg-sky-100 text-sky-800",
-				Overdue: "bg-amber-100 text-amber-800",
-			};
-			return (
-				<span
-					className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${styles[row.original.status]}`}
-				>
-					{row.original.status}
-				</span>
-			);
-		},
-	},
-	{ accessorKey: "renewal", header: "Renewal", meta: { className: "w-[100px] whitespace-nowrap text-right tabular-nums" } },
-	{ accessorKey: "renewalPaid", header: "Renewal Paid", meta: { className: "w-[130px] whitespace-nowrap text-right tabular-nums" } },
-	{ accessorKey: "description", header: "Description", meta: { className: "w-[220px] whitespace-nowrap text-gray-700" } },
-	{
-		accessorKey: "principal",
-		header: "Principal Amount",
-		meta: { className: "w-[160px] whitespace-nowrap text-right font-medium tabular-nums text-heading" },
-		cell: ({ row }) => row.original.principal.toLocaleString(),
-	},
-	{
-		accessorKey: "fine",
-		header: "Fine",
-		meta: { className: "w-[130px] whitespace-nowrap text-right tabular-nums text-gray-700" },
-		cell: ({ row }) => row.original.fine.toLocaleString(),
-	},
-	{
-		accessorKey: "finePaid",
-		header: "Fine paid",
-		meta: { className: "w-[130px] whitespace-nowrap text-right tabular-nums text-gray-700" },
-		cell: ({ row }) => row.original.finePaid.toLocaleString(),
-	},
-	{
-		accessorKey: "interest",
-		header: "Interest",
-		meta: { className: "w-[140px] whitespace-nowrap text-right tabular-nums text-gray-700" },
-		cell: ({ row }) => row.original.interest.toLocaleString(),
-	},
-	{
-		accessorKey: "emi",
-		header: "EMI",
-		meta: { className: "w-[130px] whitespace-nowrap text-right tabular-nums text-gray-700" },
-		cell: ({ row }) => row.original.emi.toLocaleString(),
-	},
-	{
-		accessorKey: "paidPrincipal",
-		header: "Paid Principal",
-		meta: { className: "w-[150px] whitespace-nowrap text-right tabular-nums text-gray-700" },
-		cell: ({ row }) => row.original.paidPrincipal.toLocaleString(),
-	},
-	{
-		accessorKey: "remainingPrincipal",
-		header: "Remaining Principal",
-		meta: { className: "w-[180px] whitespace-nowrap text-right font-medium tabular-nums text-heading" },
-		cell: ({ row }) => row.original.remainingPrincipal.toLocaleString(),
-	},
-	{
-		id: "actions",
-		header: () => <div className="text-center">Action</div>,
-		meta: { className: "w-[120px] whitespace-nowrap !px-0" },
-		cell: ({ row }) => (
-			<div className="flex items-center justify-center -space-x-2">
-				<Button
-					type="button"
-					variant="ghost"
-					size="sm"
-					aria-label={`Edit loan ${row.original.id}`}
-					className="!size-10 p-0 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-900"
-					onClick={() => onEdit(row.original)}
-				>
-					<Pencil className="!size-5" strokeWidth={2.25} aria-hidden="true" />
-				</Button>
-				<Button
-					type="button"
-					variant="ghost"
-					size="sm"
-					aria-label={`Delete loan ${row.original.id}`}
-					className="!size-10 p-0 text-red-600 hover:bg-red-50 hover:text-red-700"
-					onClick={(event) => { event.stopPropagation(); onDelete(row.original); }}
-				>
-					<Trash2 className="!size-5" strokeWidth={2.25} aria-hidden="true" />
-				</Button>
-			</div>
-		),
-	},
+const createColumns = (
+  onEdit: (loan: Loan) => void,
+  onDelete: (loan: Loan) => void,
+): ColumnDef<Loan, unknown>[] => [
+  {
+    id: "serial",
+    header: "SN",
+    meta: { className: "w-[72px] whitespace-nowrap" },
+    cell: ({ row }) => row.index + 1,
+  },
+  {
+    accessorKey: "date",
+    header: "Date",
+    meta: { className: "w-[140px] whitespace-nowrap text-gray-700" },
+    cell: ({ row }) => displayDateValue(row.original.date),
+  },
+  { accessorKey: "member", header: "Name", meta: { className: "w-[170px] whitespace-nowrap" } },
+  { accessorKey: "term", header: "Term", meta: { className: "w-[110px] whitespace-nowrap" } },
+  {
+    accessorKey: "status",
+    header: "Status",
+    meta: { className: "w-[110px] whitespace-nowrap" },
+    cell: ({ row }) => {
+      const styles = {
+        Active: "bg-emerald-100 text-emerald-800",
+        Paid: "bg-sky-100 text-sky-800",
+        Overdue: "bg-amber-100 text-amber-800",
+      };
+      return (
+        <span
+          className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${styles[row.original.status]}`}
+        >
+          {row.original.status}
+        </span>
+      );
+    },
+  },
+  {
+    accessorKey: "renewal",
+    header: "Renewal",
+    meta: { className: "w-[100px] whitespace-nowrap text-right tabular-nums" },
+  },
+  {
+    accessorKey: "renewalPaid",
+    header: "Renewal Paid",
+    meta: { className: "w-[130px] whitespace-nowrap text-right tabular-nums" },
+  },
+  {
+    accessorKey: "description",
+    header: "Description",
+    meta: { className: "w-[220px] whitespace-nowrap text-gray-700" },
+  },
+  {
+    accessorKey: "principal",
+    header: "Principal Amount",
+    meta: {
+      className: "w-[160px] whitespace-nowrap text-right font-medium tabular-nums text-heading",
+    },
+    cell: ({ row }) => row.original.principal.toLocaleString(),
+  },
+  {
+    accessorKey: "fine",
+    header: "Fine",
+    meta: { className: "w-[130px] whitespace-nowrap text-right tabular-nums text-gray-700" },
+    cell: ({ row }) => row.original.fine.toLocaleString(),
+  },
+  {
+    accessorKey: "finePaid",
+    header: "Fine paid",
+    meta: { className: "w-[130px] whitespace-nowrap text-right tabular-nums text-gray-700" },
+    cell: ({ row }) => row.original.finePaid.toLocaleString(),
+  },
+  {
+    accessorKey: "interest",
+    header: "Interest",
+    meta: { className: "w-[140px] whitespace-nowrap text-right tabular-nums text-gray-700" },
+    cell: ({ row }) => row.original.interest.toLocaleString(),
+  },
+  {
+    accessorKey: "emi",
+    header: "EMI",
+    meta: { className: "w-[130px] whitespace-nowrap text-right tabular-nums text-gray-700" },
+    cell: ({ row }) => row.original.emi.toLocaleString(),
+  },
+  {
+    accessorKey: "paidPrincipal",
+    header: "Paid Principal",
+    meta: { className: "w-[150px] whitespace-nowrap text-right tabular-nums text-gray-700" },
+    cell: ({ row }) => row.original.paidPrincipal.toLocaleString(),
+  },
+  {
+    accessorKey: "remainingPrincipal",
+    header: "Remaining Principal",
+    meta: {
+      className: "w-[180px] whitespace-nowrap text-right font-medium tabular-nums text-heading",
+    },
+    cell: ({ row }) => row.original.remainingPrincipal.toLocaleString(),
+  },
+  {
+    id: "actions",
+    header: () => <div className="text-center">Action</div>,
+    meta: { className: "w-[120px] whitespace-nowrap !px-0" },
+    cell: ({ row }) => (
+      <div className="flex items-center justify-center -space-x-2">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          aria-label={`Edit loan ${row.original.id}`}
+          className="!size-10 p-0 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-900"
+          onClick={() => onEdit(row.original)}
+        >
+          <Pencil className="!size-5" strokeWidth={2.25} aria-hidden="true" />
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          aria-label={`Delete loan ${row.original.id}`}
+          className="!size-10 p-0 text-red-600 hover:bg-red-50 hover:text-red-700"
+          onClick={(event) => {
+            event.stopPropagation();
+            onDelete(row.original);
+          }}
+        >
+          <Trash2 className="!size-5" strokeWidth={2.25} aria-hidden="true" />
+        </Button>
+      </div>
+    ),
+  },
 ];
 
 function LoanPage() {
-	const navigate = useNavigate();
-	const { showToast } = useToast();
-	const {
-		loanRows,
-		setLoanRows,
-		setPreviousLoanRows,
-	} = useLoans();
-	const [editingLoan, setEditingLoan] = useState<Loan | null>(null);
-	const [deletingLoan, setDeletingLoan] = useState<Loan | null>(null);
-	const [modalOpen, setModalOpen] = useState(false);
-	const archivePreviousLoans = (previousRows: Loan[], newRows: Loan[]) => {
-		if (previousRows.length === 0) return;
+  const navigate = useNavigate();
+  const { showToast } = useToast();
+  const { loanRows, setLoanRows, setPreviousLoanRows } = useLoans();
+  const [editingLoan, setEditingLoan] = useState<Loan | null>(null);
+  const [deletingLoan, setDeletingLoan] = useState<Loan | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
+  const archivePreviousLoans = (previousRows: Loan[], newRows: Loan[]) => {
+    if (previousRows.length === 0) return;
 
-		const batchId = `ln-import-${Date.now()}`;
-		const archivedRows = previousRows.map((record) =>
-			record._historyBatch ? record : { ...record, _historyBatch: batchId }
-		);
+    const batchId = `ln-import-${Date.now()}`;
+    const archivedRows = previousRows.map((record) =>
+      record._historyBatch ? record : { ...record, _historyBatch: batchId },
+    );
 
-		setPreviousLoanRows((history) => {
-			const combined = [...history, ...archivedRows];
-			return Array.from(
-				new Map(
-					combined.map((record) => [
-						record._historyBatch
-							? `${record._historyBatch}|${record.id}|${record.member}|${record.date}|${record.description}`
-							: `${record.id}|${record.member}|${record.date}|${record.description}`,
-						record,
-					])
-				).values()
-			);
-		});
+    setPreviousLoanRows((history) => {
+      const combined = [...history, ...archivedRows];
+      return Array.from(
+        new Map(
+          combined.map((record) => [
+            record._historyBatch
+              ? `${record._historyBatch}|${record.id}|${record.member}|${record.date}|${record.description}`
+              : `${record.id}|${record.member}|${record.date}|${record.description}`,
+            record,
+          ]),
+        ).values(),
+      );
+    });
 
-		void newRows;
-	};
+    void newRows;
+  };
 
-	const saveLoan = (values: Record<string, string | number | boolean>) => {
-		if (editingLoan) {
-			setLoanRows((rows) => rows.map((loan) => loan.id === editingLoan.id ? { ...loan, ...values } as Loan : loan));
-			showToast("Loan updated successfully.");
-			return;
-		}
-		setLoanRows((rows) => [...rows, { ...values, id: `LN-${String(Date.now()).slice(-6)}` } as Loan]);
-		showToast("Loan added successfully.");
-	};
+  const saveLoan = (values: Record<string, string | number | boolean>) => {
+    if (editingLoan) {
+      setLoanRows((rows) =>
+        rows.map((loan) => (loan.id === editingLoan.id ? ({ ...loan, ...values } as Loan) : loan)),
+      );
+      showToast("Loan updated successfully.");
+      return;
+    }
+    setLoanRows((rows) => [
+      ...rows,
+      { ...values, id: `LN-${String(Date.now()).slice(-6)}` } as Loan,
+    ]);
+    showToast("Loan added successfully.");
+  };
 
-	return (
-		<section className="space-y-6 text-left" aria-label="Loans">
-			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-				<DashboardStatCard icon={Banknote} value={loanRows.length} label="Total loans" />
-				<DashboardStatCard
-					icon={HandCoins}
-					value={loanRows.filter((loan) => loan.status === "Active").length}
-					label="Active loans"
-				/>
-				<DashboardStatCard
-					icon={HandCoins}
-					value={loanRows.filter((loan) => loan.status === "Paid").length}
-					label="Paid loans"
-					iconContainerClassName="bg-sky-100 text-sky-700"
-				/>
-				<DashboardStatCard
-					icon={Wallet}
-					value={loanRows.reduce((total, loan) => total + loan.remainingPrincipal, 0).toLocaleString()}
-					label="Remaining principal"
-				/>
-				<DashboardStatCard
-					icon={ReceiptText}
-					value={loanRows.reduce((total, loan) => total + loan.renewalPaid, 0).toLocaleString()}
-					label="Renewal Paid"
-				/>
-				<DashboardStatCard
-					icon={HandCoins}
-					value={loanRows.reduce((total, loan) => total + loan.finePaid, 0).toLocaleString()}
-					label="Fine Paid"
-					iconContainerClassName="bg-amber-100 text-amber-700"
-				/>
-				<DashboardStatCard
-					icon={Banknote}
-					value={loanRows.reduce((total, loan) => total + loan.interest, 0).toLocaleString()}
-					label="Interest"
-				/>
-			</div>
-			<DataTable
-				data={loanRows}
-				onDataChange={setLoanRows}
-				onImport={archivePreviousLoans}
-				columns={createColumns((loan) => { setEditingLoan(loan); setModalOpen(true); }, setDeletingLoan)}
-				getRowId={(loan) => loan.id}
-				searchKeys={["id", "member", "term", "status", "description"]}
-				searchPlaceholder="Search loans..."
-				emptyMessage="No loan records found."
-				onRowClick={(loan) => navigate(`/loans/${loan.id}`)}
-				toolbarAction={
-					<div className="flex flex-wrap items-center justify-end gap-2">
-						<Button onClick={() => { setEditingLoan(null); setModalOpen(true); }} className="!bg-green-600 !px-4 !py-2 text-sm text-white hover:!bg-green-700">
-							<Plus className="mr-2 size-4" aria-hidden="true" />
-							Add Loan
-						</Button>
-					</div>
-				}
-				tableClassName="min-w-[1900px] table-fixed"
-			/>
-			<FormModal
-				open={modalOpen}
-				onOpenChange={setModalOpen}
-				title={editingLoan ? "Edit loan" : "Add loan"}
-				description="Enter the loan details below."
-				fields={loanFields}
-				initialValues={editingLoan ?? undefined}
-				submitLabel={editingLoan ? "Save changes" : "Add loan"}
-				onSubmit={saveLoan}
-			/>
-			<DeleteConfirmModal
-				open={deletingLoan !== null}
-				onOpenChange={(open) => { if (!open) setDeletingLoan(null); }}
-				itemName={deletingLoan?.id ?? "this loan"}
-				onConfirm={() => {
-					if (!deletingLoan) return;
-					setLoanRows((rows) => rows.filter((loan) => loan.id !== deletingLoan.id));
-					showToast("Loan deleted successfully.");
-					setDeletingLoan(null);
-				}}
-			/>
-		</section>
-	);
+  return (
+    <section className="space-y-6 text-left" aria-label="Loans">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <DashboardStatCard icon={Banknote} value={loanRows.length} label="Total loans" />
+        <DashboardStatCard
+          icon={HandCoins}
+          value={loanRows.filter((loan) => loan.status === "Active").length}
+          label="Active loans"
+        />
+        <DashboardStatCard
+          icon={HandCoins}
+          value={loanRows.filter((loan) => loan.status === "Paid").length}
+          label="Paid loans"
+          iconContainerClassName="bg-sky-100 text-sky-700"
+        />
+        <DashboardStatCard
+          icon={Wallet}
+          value={loanRows
+            .reduce((total, loan) => total + loan.remainingPrincipal, 0)
+            .toLocaleString()}
+          label="Remaining principal"
+        />
+        <DashboardStatCard
+          icon={ReceiptText}
+          value={loanRows.reduce((total, loan) => total + loan.renewalPaid, 0).toLocaleString()}
+          label="Renewal Paid"
+        />
+        <DashboardStatCard
+          icon={HandCoins}
+          value={loanRows.reduce((total, loan) => total + loan.finePaid, 0).toLocaleString()}
+          label="Fine Paid"
+          iconContainerClassName="bg-amber-100 text-amber-700"
+        />
+        <DashboardStatCard
+          icon={Banknote}
+          value={loanRows.reduce((total, loan) => total + loan.interest, 0).toLocaleString()}
+          label="Interest"
+        />
+      </div>
+      <DataTable
+        data={loanRows}
+        onDataChange={setLoanRows}
+        onImport={archivePreviousLoans}
+        columns={createColumns((loan) => {
+          setEditingLoan(loan);
+          setModalOpen(true);
+        }, setDeletingLoan)}
+        getRowId={(loan) => loan.id}
+        searchKeys={["id", "member", "term", "status", "description"]}
+        searchPlaceholder="Search loans..."
+        emptyMessage="No loan records found."
+        onRowClick={(loan) => navigate(`/loans/${loan.id}`)}
+        toolbarAction={
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <Button
+              onClick={() => {
+                setEditingLoan(null);
+                setModalOpen(true);
+              }}
+              className="!bg-green-600 !px-4 !py-2 text-sm text-white hover:!bg-green-700"
+            >
+              <Plus className="mr-2 size-4" aria-hidden="true" />
+              Add Loan
+            </Button>
+          </div>
+        }
+        tableClassName="min-w-[1900px] table-fixed"
+      />
+      <FormModal
+        open={modalOpen}
+        onOpenChange={setModalOpen}
+        title={editingLoan ? "Edit loan" : "Add loan"}
+        description="Enter the loan details below."
+        fields={loanFields}
+        initialValues={editingLoan ?? undefined}
+        submitLabel={editingLoan ? "Save changes" : "Add loan"}
+        onSubmit={saveLoan}
+      />
+      <DeleteConfirmModal
+        open={deletingLoan !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeletingLoan(null);
+        }}
+        itemName={deletingLoan?.id ?? "this loan"}
+        onConfirm={() => {
+          if (!deletingLoan) return;
+          setLoanRows((rows) => rows.filter((loan) => loan.id !== deletingLoan.id));
+          showToast("Loan deleted successfully.");
+          setDeletingLoan(null);
+        }}
+      />
+    </section>
+  );
 }
 
 export default LoanPage;

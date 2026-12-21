@@ -31,7 +31,20 @@ function generateSavingsPdf(records: Saving[]): Blob {
 
   autoTable(document, {
     startY: 32,
-    head: [["ID", "Date", "Member", "Group", "New member", "Description", "Fine", "Fine paid", "Payment", "Interest"]],
+    head: [
+      [
+        "ID",
+        "Date",
+        "Member",
+        "Group",
+        "New member",
+        "Description",
+        "Fine",
+        "Fine paid",
+        "Payment",
+        "Interest",
+      ],
+    ],
     body: records.map((saving) => [
       saving.id,
       saving.date,
@@ -59,7 +72,25 @@ function generateLoansPdf(records: Loan[]): Blob {
 
   autoTable(document, {
     startY: 32,
-    head: [["ID", "Date", "Member", "Term", "Status", "Renewal", "Renewal paid", "Description", "Principal", "Fine", "Fine paid", "Interest", "EMI", "Paid principal", "Remaining principal"]],
+    head: [
+      [
+        "ID",
+        "Date",
+        "Member",
+        "Term",
+        "Status",
+        "Renewal",
+        "Renewal paid",
+        "Description",
+        "Principal",
+        "Fine",
+        "Fine paid",
+        "Interest",
+        "EMI",
+        "Paid principal",
+        "Remaining principal",
+      ],
+    ],
     body: records.map((loan) => [
       loan.id,
       loan.date,
@@ -96,7 +127,13 @@ type GeneratedReport = {
 type SavingField = keyof Saving;
 type LoanField = keyof Loan;
 
-function SavingEditor({ records, onChange }: { records: Saving[]; onChange: (index: number, field: SavingField, value: string) => void }) {
+function SavingEditor({
+  records,
+  onChange,
+}: {
+  records: Saving[];
+  onChange: (index: number, field: SavingField, value: string) => void;
+}) {
   const fields: { key: SavingField; label: string }[] = [
     { key: "id", label: "ID" },
     { key: "date", label: "Date" },
@@ -113,12 +150,19 @@ function SavingEditor({ records, onChange }: { records: Saving[]; onChange: (ind
   return (
     <div className="max-h-[520px] space-y-3 overflow-y-auto border-b border-slate-100 bg-slate-50 p-4">
       {records.map((record, index) => (
-        <div key={`${record.id}-${index}`} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div
+          key={`${record.id}-${index}`}
+          className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 xl:grid-cols-3"
+        >
           {fields.map(({ key, label }) => (
             <label key={key} className="space-y-1 text-xs font-medium text-slate-600">
               <span>{label}</span>
               {key === "newMember" ? (
-                <Select value={String(record[key])} onChange={(event) => onChange(index, key, event.target.value)} className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/15">
+                <Select
+                  value={String(record[key])}
+                  onChange={(event) => onChange(index, key, event.target.value)}
+                  className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/15"
+                >
                   <option value="true">Yes</option>
                   <option value="false">No</option>
                 </Select>
@@ -145,7 +189,13 @@ function SavingEditor({ records, onChange }: { records: Saving[]; onChange: (ind
   );
 }
 
-function LoanEditor({ records, onChange }: { records: Loan[]; onChange: (index: number, field: LoanField, value: string) => void }) {
+function LoanEditor({
+  records,
+  onChange,
+}: {
+  records: Loan[];
+  onChange: (index: number, field: LoanField, value: string) => void;
+}) {
   const fields: { key: LoanField; label: string }[] = [
     { key: "id", label: "ID" },
     { key: "date", label: "Date" },
@@ -167,12 +217,18 @@ function LoanEditor({ records, onChange }: { records: Loan[]; onChange: (index: 
   return (
     <div className="max-h-[520px] space-y-3 overflow-y-auto border-b border-slate-100 bg-slate-50 p-4">
       {records.map((record, index) => (
-        <div key={`${record.id}-${index}`} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div
+          key={`${record.id}-${index}`}
+          className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 xl:grid-cols-3"
+        >
           {fields.map(({ key, label }) => (
             <label key={key} className="space-y-1 text-xs font-medium text-slate-600">
               <span>{label}</span>
               {key === "status" ? (
-                <Select value={record.status} onChange={(event) => onChange(index, key, event.target.value)}>
+                <Select
+                  value={record.status}
+                  onChange={(event) => onChange(index, key, event.target.value)}
+                >
                   <option>Active</option>
                   <option>Paid</option>
                   <option>Overdue</option>
@@ -210,9 +266,12 @@ function GeneratePage() {
   const [draftLoans, setDraftLoans] = useState<Loan[]>([]);
   const [editingKind, setEditingKind] = useState<GeneratedReport["kind"] | null>(null);
 
-  useEffect(() => () => {
-    reports.forEach((report) => URL.revokeObjectURL(report.url));
-  }, [reports]);
+  useEffect(
+    () => () => {
+      reports.forEach((report) => URL.revokeObjectURL(report.url));
+    },
+    [reports],
+  );
 
   const handleGenerate = () => {
     setIsGenerating(true);
@@ -255,32 +314,42 @@ function GeneratePage() {
   };
 
   const updateSaving = (index: number, field: SavingField, value: string) => {
-    setDraftSavings((records) => records.map((record, rowIndex) => {
-      if (rowIndex !== index) return record;
-      const currentValue = record[field];
-      const nextValue = typeof currentValue === "number" ? Number(value) || 0 : field === "newMember" ? value === "true" : value;
-      return { ...record, [field]: nextValue } as Saving;
-    }));
+    setDraftSavings((records) =>
+      records.map((record, rowIndex) => {
+        if (rowIndex !== index) return record;
+        const currentValue = record[field];
+        const nextValue =
+          typeof currentValue === "number"
+            ? Number(value) || 0
+            : field === "newMember"
+              ? value === "true"
+              : value;
+        return { ...record, [field]: nextValue } as Saving;
+      }),
+    );
   };
 
   const updateLoan = (index: number, field: LoanField, value: string) => {
-    setDraftLoans((records) => records.map((record, rowIndex) => {
-      if (rowIndex !== index) return record;
-      const currentValue = record[field];
-      const nextValue = typeof currentValue === "number" ? Number(value) || 0 : value;
-      return { ...record, [field]: nextValue } as Loan;
-    }));
+    setDraftLoans((records) =>
+      records.map((record, rowIndex) => {
+        if (rowIndex !== index) return record;
+        const currentValue = record[field];
+        const nextValue = typeof currentValue === "number" ? Number(value) || 0 : value;
+        return { ...record, [field]: nextValue } as Loan;
+      }),
+    );
   };
 
   const saveEdits = (kind: GeneratedReport["kind"]) => {
-    const blob = kind === "savings" ? generateSavingsPdf(draftSavings) : generateLoansPdf(draftLoans);
+    const blob =
+      kind === "savings" ? generateSavingsPdf(draftSavings) : generateLoansPdf(draftLoans);
     const url = URL.createObjectURL(blob);
     const reportToUpdate = reports.find((report) => report.kind === kind);
     if (!reportToUpdate) return;
 
-    setReports((currentReports) => currentReports.map((report) =>
-      report.kind === kind ? { ...report, url } : report,
-    ));
+    setReports((currentReports) =>
+      currentReports.map((report) => (report.kind === kind ? { ...report, url } : report)),
+    );
     setEditingKind(null);
     setMessage(`${reportToUpdate.title} updated. Download the updated PDF when ready.`);
   };
@@ -294,7 +363,11 @@ function GeneratePage() {
             strokeWidth={2.2}
             aria-hidden="true"
           />
-          <Settings className="relative size-10 fill-emerald-200" strokeWidth={2.4} aria-hidden="true" />
+          <Settings
+            className="relative size-10 fill-emerald-200"
+            strokeWidth={2.4}
+            aria-hidden="true"
+          />
         </span>
         <Text as="h3" size="lg" weight="semibold" className="text-heading">
           Your generation workspace
@@ -319,7 +392,10 @@ function GeneratePage() {
       {reports.length > 0 && (
         <div className="flex flex-col gap-6 2xl:flex-row" aria-label="Generated PDF reports">
           {reports.map((report) => (
-            <Card key={report.filename} className="min-w-0 flex-1 overflow-hidden rounded-2xl border border-slate-200 bg-white !p-0 shadow-sm">
+            <Card
+              key={report.filename}
+              className="min-w-0 flex-1 overflow-hidden rounded-2xl border border-slate-200 bg-white !p-0 shadow-sm"
+            >
               <div className="flex items-center justify-between gap-4 border-b border-slate-100 px-5 py-4">
                 <Text as="h3" size="lg" weight="semibold" className="text-heading">
                   {report.title}
@@ -329,7 +405,9 @@ function GeneratePage() {
                     type="button"
                     variant="outline"
                     className="gap-2 !border-emerald-200 !px-3 !py-2 text-sm !text-emerald-700 hover:!bg-emerald-50"
-                    onClick={() => editingKind === report.kind ? setEditingKind(null) : beginEditing(report.kind)}
+                    onClick={() =>
+                      editingKind === report.kind ? setEditingKind(null) : beginEditing(report.kind)
+                    }
                   >
                     <FilePenLine size={16} aria-hidden="true" />
                     {editingKind === report.kind ? "Close editor" : "Edit"}

@@ -1,4 +1,4 @@
-
+/* eslint-disable react-refresh/only-export-components */
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Saving } from "@/data/savings";
 
@@ -13,7 +13,7 @@ function readSavings(key: string, fallback: Saving[]): Saving[] {
     if (!stored) return fallback;
 
     const parsed: unknown = JSON.parse(stored);
-    return Array.isArray(parsed) ? parsed as Saving[] : fallback;
+    return Array.isArray(parsed) ? (parsed as Saving[]) : fallback;
   } catch {
     return fallback;
   }
@@ -32,15 +32,17 @@ const SavingsContext = createContext<SavingsContextType | undefined>(undefined);
 
 export function SavingsProvider({ children }: { children: ReactNode }) {
   const [savingRows, setSavingRows] = useState<Saving[]>(() =>
-    readSavings(CURRENT_SAVINGS_KEY, [])
+    readSavings(CURRENT_SAVINGS_KEY, []),
   );
   const [previousSavingRows, setPreviousSavingRows] = useState<Saving[]>(() =>
-    readSavings(PREVIOUS_SAVINGS_KEY, [])
+    readSavings(PREVIOUS_SAVINGS_KEY, []),
   );
   const [hasImportedSavings, setHasImportedSavings] = useState(() => {
     try {
-      return typeof localStorage !== "undefined" &&
-        localStorage.getItem(HAS_IMPORTED_SAVINGS_KEY) === "true";
+      return (
+        typeof localStorage !== "undefined" &&
+        localStorage.getItem(HAS_IMPORTED_SAVINGS_KEY) === "true"
+      );
     } catch {
       return false;
     }

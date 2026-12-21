@@ -1,7 +1,11 @@
 import type { ColumnDef } from "@tanstack/react-table";
 
 import { readCsvFile } from "@/components/ui/import/csv-importer";
-import { mapCsvRows, mapPdfRecords, type ImportTemplate } from "@/components/ui/import/import-mapper";
+import {
+  mapCsvRows,
+  mapPdfRecords,
+  type ImportTemplate,
+} from "@/components/ui/import/import-mapper";
 import {
   validateImportedRows,
   type ImportValidationOptions,
@@ -32,16 +36,8 @@ function getPdfIdPrefix(template: ImportTemplate): string {
 
 /** Parse, map, validate, and commit one selected file through the app callbacks. */
 export async function importFile<T>(options: ImportFileOptions<T>): Promise<string> {
-  const {
-    file,
-    currentRows,
-    columns,
-    getRowId,
-    getTemplate,
-    validation,
-    onImport,
-    onImported,
-  } = options;
+  const { file, currentRows, columns, getRowId, getTemplate, validation, onImport, onImported } =
+    options;
   const extension = file.name.toLowerCase().split(".").pop();
   const template = getTemplate();
   let parsedRows: T[];
@@ -59,8 +55,10 @@ export async function importFile<T>(options: ImportFileOptions<T>): Promise<stri
   } else if (extension === "pdf") {
     const records = await parsePdfFile(file);
     const prefix = getPdfIdPrefix(template);
-    parsedRows = mapPdfRecords(records, template, (rowIndex) =>
-      `${prefix}-${Date.now()}-${rowIndex}`,
+    parsedRows = mapPdfRecords(
+      records,
+      template,
+      (rowIndex) => `${prefix}-${Date.now()}-${rowIndex}`,
     );
     clearFilters = true;
   } else {
@@ -70,9 +68,10 @@ export async function importFile<T>(options: ImportFileOptions<T>): Promise<stri
   const validationResult = validateImportedRows(parsedRows, getRowId, validation);
   if (validationResult.rows.length === 0) {
     const details = validationResult.errors.slice(0, 3).join(" ");
-    const message = extension === "pdf"
-      ? `No valid records found in this PDF. Check that it contains selectable text and recognizable columns. ${details}`.trim()
-      : `The CSV file contains no valid data rows. ${details}`.trim();
+    const message =
+      extension === "pdf"
+        ? `No valid records found in this PDF. Check that it contains selectable text and recognizable columns. ${details}`.trim()
+        : `The CSV file contains no valid data rows. ${details}`.trim();
     throw new ImportFileError(message);
   }
 
@@ -81,9 +80,10 @@ export async function importFile<T>(options: ImportFileOptions<T>): Promise<stri
 
   const importedCount = validationResult.rows.length;
   const skippedCount = parsedRows.length - importedCount;
-  const message = extension === "pdf"
-    ? `Successfully imported ${importedCount} records${skippedCount ? `; skipped ${skippedCount} invalid or duplicate rows` : ""}.`
-    : `Imported ${importedCount} row${importedCount === 1 ? "" : "s"}${skippedCount ? `; skipped ${skippedCount} invalid or duplicate rows` : ""}.`;
+  const message =
+    extension === "pdf"
+      ? `Successfully imported ${importedCount} records${skippedCount ? `; skipped ${skippedCount} invalid or duplicate rows` : ""}.`
+      : `Imported ${importedCount} row${importedCount === 1 ? "" : "s"}${skippedCount ? `; skipped ${skippedCount} invalid or duplicate rows` : ""}.`;
 
   return message;
 }

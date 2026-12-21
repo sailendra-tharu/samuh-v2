@@ -197,7 +197,9 @@ code {
   --color-dashboard-card: oklch(97.9% 0.021 166.113);
   --color-not-found-muted: #545b79;
 
-  --background-image-app-main: radial-gradient(ellipse_at_100%_0%, #b5f8e7 0%, transparent 38%), linear-gradient(135deg, #e9fbf8, #f1f8ff);
+  --background-image-app-main:
+    radial-gradient(ellipse_at_100%_0%, #b5f8e7 0%, transparent 38%),
+    linear-gradient(135deg, #e9fbf8, #f1f8ff);
   --background-image-brand-gradient: linear-gradient(to right, #00d887, #00a96d);
 
   --color-primary: #15241d;

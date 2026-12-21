@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components */
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Loan } from "@/data/loans";
 
@@ -11,7 +12,7 @@ function readLoans(key: string, fallback: Loan[]): Loan[] {
     const stored = localStorage.getItem(key);
     if (!stored) return fallback;
     const parsed: unknown = JSON.parse(stored);
-    return Array.isArray(parsed) ? parsed as Loan[] : fallback;
+    return Array.isArray(parsed) ? (parsed as Loan[]) : fallback;
   } catch {
     return fallback;
   }
@@ -30,29 +31,46 @@ const LoanContext = createContext<LoanContextValue | undefined>(undefined);
 
 export function LoanProvider({ children }: { children: ReactNode }) {
   const [loanRows, setLoanRows] = useState<Loan[]>(() => readLoans(CURRENT_LOANS_KEY, []));
-  const [previousLoanRows, setPreviousLoanRows] = useState<Loan[]>(() => readLoans(PREVIOUS_LOANS_KEY, []));
+  const [previousLoanRows, setPreviousLoanRows] = useState<Loan[]>(() =>
+    readLoans(PREVIOUS_LOANS_KEY, []),
+  );
   const [hasImportedLoans, setHasImportedLoans] = useState(() => {
     try {
-      return typeof localStorage !== "undefined" && localStorage.getItem(HAS_IMPORTED_LOANS_KEY) === "true";
+      return (
+        typeof localStorage !== "undefined" &&
+        localStorage.getItem(HAS_IMPORTED_LOANS_KEY) === "true"
+      );
     } catch {
       return false;
     }
   });
 
   useEffect(() => {
-    if (typeof localStorage !== "undefined") localStorage.setItem(CURRENT_LOANS_KEY, JSON.stringify(loanRows));
+    if (typeof localStorage !== "undefined")
+      localStorage.setItem(CURRENT_LOANS_KEY, JSON.stringify(loanRows));
   }, [loanRows]);
 
   useEffect(() => {
-    if (typeof localStorage !== "undefined") localStorage.setItem(PREVIOUS_LOANS_KEY, JSON.stringify(previousLoanRows));
+    if (typeof localStorage !== "undefined")
+      localStorage.setItem(PREVIOUS_LOANS_KEY, JSON.stringify(previousLoanRows));
   }, [previousLoanRows]);
 
   useEffect(() => {
-    if (typeof localStorage !== "undefined") localStorage.setItem(HAS_IMPORTED_LOANS_KEY, String(hasImportedLoans));
+    if (typeof localStorage !== "undefined")
+      localStorage.setItem(HAS_IMPORTED_LOANS_KEY, String(hasImportedLoans));
   }, [hasImportedLoans]);
 
   return (
-    <LoanContext.Provider value={{ loanRows, setLoanRows, previousLoanRows, setPreviousLoanRows, hasImportedLoans, setHasImportedLoans }}>
+    <LoanContext.Provider
+      value={{
+        loanRows,
+        setLoanRows,
+        previousLoanRows,
+        setPreviousLoanRows,
+        hasImportedLoans,
+        setHasImportedLoans,
+      }}
+    >
       {children}
     </LoanContext.Provider>
   );

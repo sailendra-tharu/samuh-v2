@@ -2,8 +2,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 
 export type ImportTemplate = Record<string, unknown>;
 
-const normalize = (value: string) =>
-  value.toLowerCase().replace(/[^a-z0-9]/g, "");
+const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 function mapCsvHeaderToField<T>(
   header: string,
@@ -20,9 +19,7 @@ function mapCsvHeaderToField<T>(
     return accessor === header || label === header;
   });
 
-  return columnMatch &&
-    "accessorKey" in columnMatch &&
-    typeof columnMatch.accessorKey === "string"
+  return columnMatch && "accessorKey" in columnMatch && typeof columnMatch.accessorKey === "string"
     ? columnMatch.accessorKey
     : undefined;
 }

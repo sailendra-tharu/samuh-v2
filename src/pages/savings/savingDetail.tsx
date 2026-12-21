@@ -18,6 +18,26 @@ function formatDate(value: string) {
   return displayDateValue(value);
 }
 
+function normalizeMember(member: string) {
+  return member.trim().replace(/\s+/g, " ").toLocaleLowerCase();
+}
+
+function memberMatches(a: string, b: string) {
+  const left = normalizeMember(a);
+  const right = normalizeMember(b);
+  if (!left || !right) return false;
+  if (left === right || left.includes(right) || right.includes(left)) return true;
+
+  const leftWords = left.split(" ");
+  const rightWords = right.split(" ");
+  return (
+    leftWords[0] === rightWords[0] ||
+    (leftWords.length > 1 &&
+      rightWords.length > 1 &&
+      leftWords[leftWords.length - 1] === rightWords[rightWords.length - 1])
+  );
+}
+
 const historyFields: FormField[] = [
   { name: "member", label: "Member", required: true },
   { name: "group", label: "Group", required: true },
@@ -46,7 +66,7 @@ const historyFields: FormField[] = [
 
 const createPreviousSavingColumns = (
   onEdit: (saving: Saving) => void,
-  onDelete: (saving: Saving) => void
+  onDelete: (saving: Saving) => void,
 ): ColumnDef<Saving, unknown>[] => [
   {
     id: "serial",
@@ -85,8 +105,7 @@ const createPreviousSavingColumns = (
     accessorKey: "fine",
     header: "Fine",
     meta: {
-      className:
-        "w-[140px] whitespace-nowrap text-right tabular-nums text-gray-700",
+      className: "w-[140px] whitespace-nowrap text-right tabular-nums text-gray-700",
     },
     cell: ({ row }) => row.original.fine.toLocaleString(),
   },
@@ -94,8 +113,7 @@ const createPreviousSavingColumns = (
     accessorKey: "finePaid",
     header: "Fine paid",
     meta: {
-      className:
-        "w-[140px] whitespace-nowrap text-right tabular-nums text-gray-700",
+      className: "w-[140px] whitespace-nowrap text-right tabular-nums text-gray-700",
     },
     cell: ({ row }) => row.original.finePaid.toLocaleString(),
   },
@@ -103,8 +121,7 @@ const createPreviousSavingColumns = (
     accessorKey: "payment",
     header: "Payment",
     meta: {
-      className:
-        "w-[150px] whitespace-nowrap text-right tabular-nums text-gray-700",
+      className: "w-[150px] whitespace-nowrap text-right tabular-nums text-gray-700",
     },
     cell: ({ row }) => row.original.payment.toLocaleString(),
   },
@@ -112,8 +129,7 @@ const createPreviousSavingColumns = (
     accessorKey: "interest",
     header: "Interest",
     meta: {
-      className:
-        "w-[150px] whitespace-nowrap text-right tabular-nums text-gray-700",
+      className: "w-[150px] whitespace-nowrap text-right tabular-nums text-gray-700",
     },
     cell: ({ row }) => row.original.interest.toLocaleString(),
   },
@@ -154,12 +170,7 @@ function SavingDetailPage() {
   const navigate = useNavigate();
   const { showToast } = useToast();
 
-  const {
-    savingRows,
-    setSavingRows,
-    previousSavingRows,
-    setPreviousSavingRows,
-  } = useSavings();
+  const { savingRows, setSavingRows, previousSavingRows, setPreviousSavingRows } = useSavings();
 
   const [editingSaving, setEditingSaving] = useState<Saving | null>(null);
   const [deletingSaving, setDeletingSaving] = useState<Saving | null>(null);
@@ -167,31 +178,14 @@ function SavingDetailPage() {
 
   // Find the selected current saving record.
   const saving = savingRows.find((item) => item.id === savingId);
-  const normalizeMember = (member: string) =>
-    member.trim().replace(/\s+/g, " ").toLocaleLowerCase();
-  const memberMatches = (a: string, b: string) => {
-    const left = normalizeMember(a);
-    const right = normalizeMember(b);
-    if (!left || !right) return false;
-    if (left === right || left.includes(right) || right.includes(left)) return true;
+  const previousSavings = useMemo(() => {
+    if (!saving) return [];
 
-    const leftWords = left.split(" ");
-    const rightWords = right.split(" ");
-    return leftWords[0] === rightWords[0] ||
-      (leftWords.length > 1 && rightWords.length > 1 &&
-        leftWords[leftWords.length - 1] === rightWords[rightWords.length - 1]);
-  };
-  const previousSavings = useMemo(
-    () => {
-      if (!saving) return [];
-
-      const selectedMember = normalizeMember(saving.member);
-      return previousSavingRows
-        .filter((record) => memberMatches(record.member, selectedMember))
-        .sort((a, b) => b.date.localeCompare(a.date));
-    },
-    [saving, previousSavingRows]
-  );
+    const selectedMember = normalizeMember(saving.member);
+    return previousSavingRows
+      .filter((record) => memberMatches(record.member, selectedMember))
+      .sort((a, b) => b.date.localeCompare(a.date));
+  }, [saving, previousSavingRows]);
 
   if (!saving) {
     return (
@@ -230,7 +224,7 @@ function SavingDetailPage() {
       (item) =>
         item.id === updatedSaving.id &&
         item.member === updatedSaving.member &&
-        item._historyBatch === updatedSaving._historyBatch
+        item._historyBatch === updatedSaving._historyBatch,
     );
 
     if (isHistorical) {
@@ -240,17 +234,14 @@ function SavingDetailPage() {
           row.member === updatedSaving.member &&
           row._historyBatch === updatedSaving._historyBatch
             ? updatedSaving
-            : row
-        )
+            : row,
+        ),
       );
     } else {
       setSavingRows((rows) =>
         rows.map((row) =>
-          row.id === updatedSaving.id &&
-          row.member === updatedSaving.member
-            ? updatedSaving
-            : row
-        )
+          row.id === updatedSaving.id && row.member === updatedSaving.member ? updatedSaving : row,
+        ),
       );
     }
   };
@@ -260,33 +251,29 @@ function SavingDetailPage() {
       (item) =>
         item.id === record.id &&
         item.member === record.member &&
-        item._historyBatch === record._historyBatch
+        item._historyBatch === record._historyBatch,
     );
 
     if (isHistorical) {
       setPreviousSavingRows((rows) =>
         rows.filter(
           (item) =>
-            !(item.id === record.id &&
+            !(
+              item.id === record.id &&
               item.member === record.member &&
-              item._historyBatch === record._historyBatch)
-        )
+              item._historyBatch === record._historyBatch
+            ),
+        ),
       );
     } else {
       setSavingRows((rows) =>
-        rows.filter(
-          (item) =>
-            !(item.id === record.id && item.member === record.member)
-        )
+        rows.filter((item) => !(item.id === record.id && item.member === record.member)),
       );
     }
   };
 
   return (
-    <section
-      className="space-y-4 text-left"
-      aria-label={`${saving.member} saving details`}
-    >
+    <section className="space-y-4 text-left" aria-label={`${saving.member} saving details`}>
       <Button
         type="button"
         variant="outline"
@@ -303,12 +290,7 @@ function SavingDetailPage() {
         </div>
 
         <div className="min-w-0">
-          <Text
-            as="h1"
-            size="3xl"
-            weight="bold"
-            className="truncate text-slate-900"
-          >
+          <Text as="h1" size="3xl" weight="bold" className="truncate text-slate-900">
             {saving.member}
           </Text>
         </div>
@@ -320,13 +302,10 @@ function SavingDetailPage() {
         </Text>
         <DataTable
           data={previousSavings}
-          columns={createPreviousSavingColumns(
-            (record) => {
-              setEditingSaving(record);
-              setModalOpen(true);
-            },
-            setDeletingSaving
-          )}
+          columns={createPreviousSavingColumns((record) => {
+            setEditingSaving(record);
+            setModalOpen(true);
+          }, setDeletingSaving)}
           getRowId={(record) => record.id}
           emptyMessage="No previous savings records found for this member."
           tableClassName="min-w-[1490px] table-fixed"

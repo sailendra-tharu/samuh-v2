@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Mail, Lock, Eye, EyeOff } from "lucide-react";
@@ -62,11 +61,7 @@ function Login() {
             />
 
             <div className="flex -translate-y-1 flex-col">
-              <Text
-                size="lg"
-                weight="bold"
-                className="tracking-[0.1px] text-brand"
-              >
+              <Text size="lg" weight="bold" className="tracking-[0.1px] text-brand">
                 HAMRO SAMUH
               </Text>
               <Text size="sm" className="text-brand">
@@ -97,11 +92,7 @@ function Login() {
 
           <div className="mt-5 flex gap-7">
             {loginCards.map((item, index) => (
-              <LoginCard
-                key={index}
-                icon={item.icon}
-                title={item.title}
-              />
+              <LoginCard key={index} icon={item.icon} title={item.title} />
             ))}
           </div>
         </div>
@@ -125,10 +116,7 @@ function Login() {
           </Text>
         </header>
 
-        <form
-          className="flex flex-col"
-          onSubmit={handleSubmit(onSubmit)}
-        >
+        <form className="flex flex-col" onSubmit={handleSubmit(onSubmit)}>
           <ControllerField
             name="email"
             control={control}
@@ -148,21 +136,14 @@ function Login() {
             placeholder="Enter your password"
             autoComplete="current-password"
             rightIcon={showPassword ? EyeOff : Eye}
-            onRightIconClick={() =>
-              setShowPassword((previous) => !previous)
-            }
+            onRightIconClick={() => setShowPassword((previous) => !previous)}
           />
 
           <a
             className="mt-[-10px] mb-3 self-end text-xs font-semibold text-brand-accent no-underline hover:underline"
             href="#forgot-password"
           >
-            <Text
-              as="span"
-              size="xs"
-              weight="semibold"
-              className="text-brand-accent"
-            >
+            <Text as="span" size="xs" weight="semibold" className="text-brand-accent">
               Forgot Password?
             </Text>
           </a>

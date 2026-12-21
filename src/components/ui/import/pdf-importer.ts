@@ -7,11 +7,11 @@ export type ParsedPdfRecord = Record<string, string>;
 type PdfTextItem = { text: string; x: number; y: number };
 type PdfRow = { y: number; items: PdfTextItem[] };
 
-const normalize = (value: string) =>
-  value.toLowerCase().replace(/[^a-z0-9]/g, "");
+const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 function extractDateFromText(value: string): string {
-  const datePattern = /\b(?:\d{4}[/-]\d{1,2}[/-]\d{1,2}|\d{1,2}[./-]\d{1,2}[./-]\d{4}|\d{1,2}[\s/-]+[A-Za-z]{3,9}[\s/-]+\d{4}|[A-Za-z]{3,9}\s+\d{1,2},?\s+\d{4})\b/;
+  const datePattern =
+    /\b(?:\d{4}[/-]\d{1,2}[/-]\d{1,2}|\d{1,2}[./-]\d{1,2}[./-]\d{4}|\d{1,2}[\s/-]+[A-Za-z]{3,9}[\s/-]+\d{4}|[A-Za-z]{3,9}\s+\d{1,2},?\s+\d{4})\b/;
   return value.match(datePattern)?.[0] ?? "";
 }
 
@@ -115,8 +115,11 @@ function parsePositionBasedRows(rows: PdfRow[]): ParsedPdfRecord[] {
           .trim();
       records.push({
         id: idItem.text,
-        date: extractDateFromText(values.map((item) => item.text).join(" ")) ||
-          getValue(60, 130).replace(/\bSAV-\d+\b/gi, "").trim(),
+        date:
+          extractDateFromText(values.map((item) => item.text).join(" ")) ||
+          getValue(60, 130)
+            .replace(/\bSAV-\d+\b/gi, "")
+            .trim(),
         member: getValue(130, 210),
         group: getValue(210, 280),
         newMember: getValue(280, 350),
@@ -131,8 +134,10 @@ function parsePositionBasedRows(rows: PdfRow[]): ParsedPdfRecord[] {
       if (!last) continue;
       for (const item of values) {
         if (item.x >= 130 && item.x < 210) last.member = `${last.member ?? ""} ${item.text}`.trim();
-        else if (item.x >= 350 && item.x < 450) last.description = `${last.description ?? ""} ${item.text}`.trim();
-        else if (item.x >= 210 && item.x < 280) last.group = `${last.group ?? ""} ${item.text}`.trim();
+        else if (item.x >= 350 && item.x < 450)
+          last.description = `${last.description ?? ""} ${item.text}`.trim();
+        else if (item.x >= 210 && item.x < 280)
+          last.group = `${last.group ?? ""} ${item.text}`.trim();
       }
     }
   }
@@ -161,8 +166,10 @@ export async function parsePdfFile(file: File): Promise<ParsedPdfRecord[]> {
     const rows = groupItemsIntoRows(items);
     const tableHeader = rows.find((row) => {
       const text = normalize(row.items.map((item) => item.text).join(" "));
-      return text.includes("date") &&
-        (text.includes("member") || text.includes("name") || text.includes("borrower"));
+      return (
+        text.includes("date") &&
+        (text.includes("member") || text.includes("name") || text.includes("borrower"))
+      );
     });
     const pageRecords = tableHeader
       ? parseHeaderBasedRows(rows, tableHeader)

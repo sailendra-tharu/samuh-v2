@@ -32,15 +32,15 @@ const weightStyles: Record<TextWeight, string> = {
   bold: "font-bold",
 };
 
-const Text = ({ children, as: Element = "p", size = "base", weight = "normal", className }: TextProps) => {
+const Text = ({
+  children,
+  as: Element = "p",
+  size = "base",
+  weight = "normal",
+  className,
+}: TextProps) => {
   return (
-    <Element
-      className={clsx(
-        sizeStyles[size],
-        weightStyles[weight],
-        className,
-      )}
-    >
+    <Element className={clsx(sizeStyles[size], weightStyles[weight], className)}>
       {children}
     </Element>
   );

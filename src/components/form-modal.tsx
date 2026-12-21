@@ -44,10 +44,12 @@ function FormModal({
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
-    const parsedValues = Object.fromEntries(fields.map((field) => {
-      const value = String(formData.get(field.name) ?? "");
-      return [field.name, field.type === "number" ? Number(value) || 0 : value];
-    }));
+    const parsedValues = Object.fromEntries(
+      fields.map((field) => {
+        const value = String(formData.get(field.name) ?? "");
+        return [field.name, field.type === "number" ? Number(value) || 0 : value];
+      }),
+    );
     onSubmit(parsedValues);
     onOpenChange(false);
   };
@@ -59,10 +61,17 @@ function FormModal({
           <DialogTitle className="!text-white">{title}</DialogTitle>
           <DialogDescription className="!text-white">{description}</DialogDescription>
         </DialogHeader>
-        <form key={JSON.stringify(initialValues ?? {})} onSubmit={handleSubmit} className="min-h-0 overflow-y-auto space-y-4">
+        <form
+          key={JSON.stringify(initialValues ?? {})}
+          onSubmit={handleSubmit}
+          className="min-h-0 overflow-y-auto space-y-4"
+        >
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {fields.map((field) => (
-              <label key={field.name} className={`flex flex-col gap-1.5 text-sm font-medium text-slate-700 ${field.type === "textarea" ? "sm:col-span-2" : ""}`}>
+              <label
+                key={field.name}
+                className={`flex flex-col gap-1.5 text-sm font-medium text-slate-700 ${field.type === "textarea" ? "sm:col-span-2" : ""}`}
+              >
                 {field.label}
                 {field.type === "select" ? (
                   <Select
@@ -70,9 +79,13 @@ function FormModal({
                     defaultValue={String(initialValues?.[field.name] ?? "")}
                     required={field.required}
                   >
-                    <option value="" disabled>Select {field.label.toLowerCase()}</option>
+                    <option value="" disabled>
+                      Select {field.label.toLowerCase()}
+                    </option>
                     {field.options?.map((option) => (
-                      <option key={option.value} value={option.value}>{option.label}</option>
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
                     ))}
                   </Select>
                 ) : field.type === "textarea" ? (
@@ -94,8 +107,20 @@ function FormModal({
             ))}
           </div>
           <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} className="!border-red-600 !bg-red-600 !px-4 !py-2 text-sm !text-white hover:!border-red-700 hover:!bg-red-700">Cancel</Button>
-            <Button type="submit" className="!bg-emerald-600 !px-4 !py-2 text-sm text-white hover:!bg-emerald-700">{submitLabel}</Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+              className="!border-red-600 !bg-red-600 !px-4 !py-2 text-sm !text-white hover:!border-red-700 hover:!bg-red-700"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              className="!bg-emerald-600 !px-4 !py-2 text-sm text-white hover:!bg-emerald-700"
+            >
+              {submitLabel}
+            </Button>
           </div>
         </form>
       </DialogContent>

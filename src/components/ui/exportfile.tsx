@@ -42,12 +42,7 @@ function ExportFile({
   };
 
   return (
-    <Button
-      type="button"
-      variant="outline"
-      onClick={exportPdf}
-      className="!px-4 !py-2 text-sm"
-    >
+    <Button type="button" variant="outline" onClick={exportPdf} className="!px-4 !py-2 text-sm">
       <Download className="mr-2 size-4" aria-hidden="true" />
       Export
     </Button>

@@ -35,13 +35,13 @@ export const router = createBrowserRouter([
     ],
   },
   {
-   element: (
-    <SavingsProvider>
-      <LoanProvider>
-        <PrivateRoutes />
-      </LoanProvider>
-    </SavingsProvider>
-  ),
+    element: (
+      <SavingsProvider>
+        <LoanProvider>
+          <PrivateRoutes />
+        </LoanProvider>
+      </SavingsProvider>
+    ),
     children: [
       {
         element: <AppLayout />,

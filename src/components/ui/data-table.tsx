@@ -40,10 +40,7 @@ type DataTableProps<T> = {
 
   // Called before replacing the current records with newly imported records.
   // Use this to archive the previous current records.
-  onImport?: (
-    previousCurrentRecords: T[],
-    newRecords: T[]
-  ) => void | Promise<void>;
+  onImport?: (previousCurrentRecords: T[], newRecords: T[]) => void | Promise<void>;
 
   columns: DataTableColumn<T>[];
   getRowId: (row: T) => string | number;
@@ -125,7 +122,7 @@ function DataTable<T>({
         const matches = searchKeys.some((key) =>
           String(item[String(key)] ?? "")
             .toLowerCase()
-            .includes(normalizedQuery)
+            .includes(normalizedQuery),
         );
 
         if (!matches) return false;
@@ -159,11 +156,14 @@ function DataTable<T>({
       if (!("accessorKey" in column) || typeof column.accessorKey !== "string") continue;
       const field = column.accessorKey;
       if (field === "serial" || field === "actions" || field === "id") continue;
-      template[field] = field === "newMember"
-        ? false
-        : /^(fine|finePaid|renewal|renewalPaid|principal|interest|emi|paidPrincipal|remainingPrincipal|payment)$/i.test(field)
-          ? 0
-          : "";
+      template[field] =
+        field === "newMember"
+          ? false
+          : /^(fine|finePaid|renewal|renewalPaid|principal|interest|emi|paidPrincipal|remainingPrincipal|payment)$/i.test(
+                field,
+              )
+            ? 0
+            : "";
     }
     return template;
   };
@@ -186,9 +186,9 @@ function DataTable<T>({
     const columnHeader = column.columnDef.header;
     return typeof columnHeader === "string" ? columnHeader : column.id;
   });
-  const exportRows = table.getFilteredRowModel().rows.map((row) =>
-    exportColumns.map((column) => String(row.getValue(column.id) ?? "")),
-  );
+  const exportRows = table
+    .getFilteredRowModel()
+    .rows.map((row) => exportColumns.map((column) => String(row.getValue(column.id) ?? "")));
 
   return (
     <Card className="overflow-hidden rounded-2xl border border-gray-200 bg-white !p-0 !gap-0 shadow-sm !ring-0">
@@ -237,7 +237,10 @@ function DataTable<T>({
             <ExportFile
               headers={exportHeaders}
               rows={exportRows}
-              title={searchPlaceholder.replace(/^Search\s+/i, "").replace(/\.\.\.$/, "") || "Table Export"}
+              title={
+                searchPlaceholder.replace(/^Search\s+/i, "").replace(/\.\.\.$/, "") ||
+                "Table Export"
+              }
             />
           </div>
 
@@ -266,10 +269,7 @@ function DataTable<T>({
 
       {/* Import message */}
       {showImport && importMessage && (
-        <p
-          role="status"
-          className="border-b border-gray-100 px-5 py-2 text-sm text-slate-600"
-        >
+        <p role="status" className="border-b border-gray-100 px-5 py-2 text-sm text-slate-600">
           {importMessage}
         </p>
       )}
@@ -278,27 +278,15 @@ function DataTable<T>({
       <Table className={tableClassName}>
         <TableHeader className="bg-gray-50">
           {table.getHeaderGroups().map((headerGroup) => (
-            <TableRow
-              key={headerGroup.id}
-              className="hover:bg-transparent"
-            >
+            <TableRow key={headerGroup.id} className="hover:bg-transparent">
               {headerGroup.headers.map((header) => {
-                const meta =
-                  header.column.columnDef.meta as
-                    | DataTableColumnMeta
-                    | undefined;
+                const meta = header.column.columnDef.meta as DataTableColumnMeta | undefined;
 
                 return (
-                  <TableHead
-                    key={header.id}
-                    className={meta?.className}
-                  >
+                  <TableHead key={header.id} className={meta?.className}>
                     {header.isPlaceholder
                       ? null
-                      : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext()
-                        )}
+                      : flexRender(header.column.columnDef.header, header.getContext())}
                   </TableHead>
                 );
               })}
@@ -313,9 +301,7 @@ function DataTable<T>({
               onClick={(event) => {
                 if (
                   event.target instanceof Element &&
-                  event.target.closest(
-                    "button, a, input, select"
-                  )
+                  event.target.closest("button, a, input, select")
                 ) {
                   return;
                 }
@@ -323,11 +309,7 @@ function DataTable<T>({
                 onRowClick?.(row.original);
               }}
               onKeyDown={(event) => {
-                if (
-                  !onRowClick ||
-                  (event.key !== "Enter" &&
-                    event.key !== " ")
-                ) {
+                if (!onRowClick || (event.key !== "Enter" && event.key !== " ")) {
                   return;
                 }
 
@@ -343,20 +325,11 @@ function DataTable<T>({
               }
             >
               {row.getVisibleCells().map((cell) => {
-                const meta =
-                  cell.column.columnDef.meta as
-                    | DataTableColumnMeta
-                    | undefined;
+                const meta = cell.column.columnDef.meta as DataTableColumnMeta | undefined;
 
                 return (
-                  <TableCell
-                    key={cell.id}
-                    className={meta?.className}
-                  >
-                    {flexRender(
-                      cell.column.columnDef.cell,
-                      cell.getContext()
-                    )}
+                  <TableCell key={cell.id} className={meta?.className}>
+                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </TableCell>
                 );
               })}
@@ -370,9 +343,7 @@ function DataTable<T>({
                 className="h-64 p-0 text-sm text-muted-foreground"
               >
                 <div className="grid h-64 w-full place-items-center px-5 text-center">
-                  {query
-                    ? `No results for “${query}”.`
-                    : emptyMessage}
+                  {query ? `No results for “${query}”.` : emptyMessage}
                 </div>
               </TableCell>
             </TableRow>

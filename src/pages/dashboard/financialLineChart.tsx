@@ -1,13 +1,7 @@
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 
 import Text from "@/components/text";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   ChartContainer,
   ChartTooltip,
@@ -43,26 +37,22 @@ function DashboardMetricsLineChart() {
   return (
     <Card className="h-full gap-0">
       <CardHeader className="pb-2">
-        <CardTitle><Text as="span" size="base" weight="medium">Financial overview</Text></CardTitle>
-        <CardDescription><Text as="span" size="sm" className="text-muted-foreground">Monthly collection, profit, and savings</Text></CardDescription>
+        <CardTitle>
+          <Text as="span" size="base" weight="medium">
+            Financial overview
+          </Text>
+        </CardTitle>
+        <CardDescription>
+          <Text as="span" size="sm" className="text-muted-foreground">
+            Monthly collection, profit, and savings
+          </Text>
+        </CardDescription>
       </CardHeader>
       <CardContent className="flex-1 pb-4">
-        <ChartContainer
-          config={chartConfig}
-          className="h-[260px] min-h-[260px] w-full aspect-auto"
-        >
-          <LineChart
-            accessibilityLayer
-            data={chartData}
-            margin={{ left: 12, right: 12, top: 12 }}
-          >
+        <ChartContainer config={chartConfig} className="h-[260px] min-h-[260px] w-full aspect-auto">
+          <LineChart accessibilityLayer data={chartData} margin={{ left: 12, right: 12, top: 12 }}>
             <CartesianGrid vertical={false} />
-            <XAxis
-              dataKey="month"
-              tickLine={false}
-              tickMargin={10}
-              axisLine={false}
-            />
+            <XAxis dataKey="month" tickLine={false} tickMargin={10} axisLine={false} />
             <YAxis
               tickLine={false}
               axisLine={false}
@@ -71,12 +61,7 @@ function DashboardMetricsLineChart() {
             />
             <ChartTooltip
               cursor={false}
-              content={
-                <ChartTooltipContent
-                  indicator="dot"
-                  className="min-w-[100px]"
-                />
-              }
+              content={<ChartTooltipContent indicator="dot" className="min-w-[100px]" />}
             />
             <Line
               type="monotone"
