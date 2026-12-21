@@ -8,7 +8,7 @@ function AppLayout() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   return (
-    <div className="flex h-svh w-full overflow-hidden bg-app-bg">
+    <div className="app-shell flex h-dvh w-full overflow-hidden bg-app-bg">
       <Sidebar isOpen={isSidebarOpen} onOpenChange={setIsSidebarOpen} />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <Header onOpenSidebar={() => setIsSidebarOpen(true)} />
