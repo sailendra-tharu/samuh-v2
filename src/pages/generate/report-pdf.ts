@@ -24,7 +24,7 @@ export function generateSavingsPdf(records: Saving[]): Blob {
     head: [[
       "ID",
       "Date",
-      "Member",
+      "Name",
       "Group",
       "New member",
       "Description",

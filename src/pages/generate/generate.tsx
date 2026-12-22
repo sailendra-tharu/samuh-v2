@@ -15,6 +15,11 @@ import {
   type SavingField,
 } from "./report-editors";
 import { generateLoansPdf, generateSavingsPdf } from "./report-pdf";
+import {
+  getNextMonthDate,
+  prepareNextMonthLoans,
+  prepareNextMonthSavings,
+} from "./report-period";
 
 type GeneratedReport = {
   kind: "savings" | "loans";
@@ -45,18 +50,26 @@ function GeneratePage() {
     setMessage("");
 
     try {
+      const nextMonthSavings = prepareNextMonthSavings(savingRows);
+      const nextMonthLoans = prepareNextMonthLoans(loanRows);
+      const { iso: nextMonthIso } = getNextMonthDate();
+      const period = nextMonthIso.slice(0, 7);
+
+      setDraftSavings(nextMonthSavings);
+      setDraftLoans(nextMonthLoans);
+
       const generatedReports = [
         {
           title: "Savings report",
           kind: "savings" as const,
-          filename: "hamro-samuh-savings-report.pdf",
-          blob: generateSavingsPdf(savingRows),
+          filename: `hamro-samuh-savings-report-${period}.pdf`,
+          blob: generateSavingsPdf(nextMonthSavings),
         },
         {
           title: "Loan report",
           kind: "loans" as const,
-          filename: "hamro-samuh-loan-report.pdf",
-          blob: generateLoansPdf(loanRows),
+          filename: `hamro-samuh-loan-report-${period}.pdf`,
+          blob: generateLoansPdf(nextMonthLoans),
         },
       ].map(({ kind, title, filename, blob }) => ({
         kind,
@@ -66,7 +79,7 @@ function GeneratePage() {
       }));
 
       setReports(generatedReports);
-      setMessage("Savings and loan PDF reports are ready to preview or download.");
+      setMessage(`Savings and loan PDF reports for ${period} are ready to preview or download. Unpaid fines were moved to fine paid.`);
     } catch {
       setMessage("Could not generate the PDF reports. Please try again.");
     } finally {
@@ -75,8 +88,8 @@ function GeneratePage() {
   };
 
   const beginEditing = (kind: GeneratedReport["kind"]) => {
-    setDraftSavings(savingRows.map((record) => ({ ...record })));
-    setDraftLoans(loanRows.map((record) => ({ ...record })));
+    setDraftSavings(prepareNextMonthSavings(savingRows));
+    setDraftLoans(prepareNextMonthLoans(loanRows));
     setEditingKind(kind);
   };
 
@@ -149,7 +162,7 @@ function GeneratePage() {
           aria-busy={isGenerating}
         >
           <Sparkles size={16} aria-hidden="true" />
-          {isGenerating ? "Generating..." : "Generate"}
+          {isGenerating ? "Generating..." : "Generate Next Month"}
         </Button>
         <Text as="p" size="sm" className="mt-3 min-h-5 text-emerald-700" aria-live="polite">
           {message}

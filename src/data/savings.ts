@@ -45,7 +45,7 @@ export const savings: Saving[] = [
     date: "2025-10-18",
     description: "Late monthly contribution",
     fine: 250,
-    finePaid: 250,
+    finePaid: 0,
     payment: 0,
     interest: 0,
   },

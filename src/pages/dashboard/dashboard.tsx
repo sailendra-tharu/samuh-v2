@@ -1,6 +1,6 @@
+import { useState } from "react";
 import {
   Banknote,
-  CalendarDays,
   ChartNoAxesCombined,
   HandCoins,
   Landmark,
@@ -17,8 +17,17 @@ import { ChartBarMultiple } from "@/pages/dashboard/barcharts";
 import DashboardMetricsLineChart from "@/pages/dashboard/financialLineChart";
 import { ChartPieSavingsLoans } from "@/pages/dashboard/piecharts";
 import TopContributorsCard from "@/pages/dashboard/topContributorsCard";
+import { readProfitEntries } from "@/data/profitEntries";
 
 function Dashboard() {
+  const [profitEntries] = useState(readProfitEntries);
+  const today = new Date();
+  const currentMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
+  const currentMonthProfit = profitEntries
+    .filter((entry) => entry.date.slice(0, 7) === currentMonth)
+    .reduce((total, entry) => total + entry.amount, 0);
+  const totalProfit = profitEntries.reduce((total, entry) => total + entry.amount, 0);
+
   return (
     <>
       <section className="relative overflow-hidden rounded-2xl bg-brand-dark px-4 py-5 text-left text-white shadow-[0_18px_45px_-24px_rgba(16,63,52,0.8)] sm:rounded-[28px] sm:px-8 sm:py-8">
@@ -52,10 +61,10 @@ function Dashboard() {
           </div>
 
           <div className="flex flex-col items-start gap-4 lg:items-end">
-            <div className="flex items-center gap-2 text-sm text-emerald-100/75">
-              <CalendarDays className="h-4 w-4" />
-              <Text as="span" size="sm">
-                Last updated 2 hours ago
+            <div className="flex items-center gap-3 text-lg text-white sm:text-xl">
+              <ChartNoAxesCombined className="h-6 w-6 text-white" />
+              <Text as="span" size="lg" className="!text-white sm:!text-xl">
+                This month's profit: {currentMonthProfit.toLocaleString()}
               </Text>
             </div>
           </div>
@@ -69,7 +78,11 @@ function Dashboard() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
           <DashboardStatCard icon={UsersRound} value={12} label="Total members" />
           <DashboardStatCard icon={HandCoins} value={2000} label="Total collection" />
-          <DashboardStatCard icon={ChartNoAxesCombined} value={2000} label="Total profit" />
+          <DashboardStatCard
+            icon={ChartNoAxesCombined}
+            value={totalProfit.toLocaleString()}
+            label="Total profit"
+          />
           <DashboardStatCard icon={WalletCards} value={1000} label="Total savings" />
           <DashboardStatCard icon={Wallet} value={1500} label="Net collection" />
           <DashboardStatCard

@@ -32,9 +32,9 @@ function getHeaderField(labelText: string): string | undefined {
   const label = normalize(labelText);
   if (label === "id" || label === "loanid" || label === "savingid") return "id";
   if (label.includes("date")) return "date";
+  if (label.includes("newmember")) return "newMember";
   if (label.includes("member") || label === "name" || label.includes("borrower")) return "member";
   if (label.includes("group")) return "group";
-  if (label.includes("newmember")) return "newMember";
   if (label.includes("description")) return "description";
   if (label.includes("finepaid")) return "finePaid";
   if (label.includes("renewalpaid")) return "renewalPaid";

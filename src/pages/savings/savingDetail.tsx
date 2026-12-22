@@ -39,7 +39,7 @@ function memberMatches(a: string, b: string) {
 }
 
 const historyFields: FormField[] = [
-  { name: "member", label: "Member", required: true },
+  { name: "member", label: "Name", required: true },
   { name: "group", label: "Group", required: true },
   { name: "date", label: "Date", type: "date", required: true },
   {
@@ -82,7 +82,7 @@ const createPreviousSavingColumns = (
   },
   {
     accessorKey: "member",
-    header: "Member",
+    header: "Name",
     meta: { className: "w-[170px] whitespace-nowrap" },
   },
   {

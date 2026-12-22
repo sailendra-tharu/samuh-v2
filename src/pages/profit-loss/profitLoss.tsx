@@ -1,6 +1,6 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { Banknote, Pencil, Plus, Trash2, TrendingDown, TrendingUp } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/components/button";
 import DashboardStatCard from "@/components/dashboardStatCard";
@@ -9,45 +9,13 @@ import DeleteConfirmModal from "@/components/delete-confirm-modal";
 import { useToast } from "@/components/use-toast";
 import { DataTable } from "@/components/ui/data-table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  PROFIT_ENTRIES_KEY,
+  readProfitEntries,
+  type ProfitEntry,
+} from "@/data/profitEntries";
 
-type Entry = {
-  id: string;
-  date: string;
-  category: string;
-  description: string;
-  amount: number;
-};
-
-const profits: Entry[] = [
-  {
-    id: "P-001",
-    date: "2025-11-12",
-    category: "Loan interest",
-    description: "Interest received from loan repayments",
-    amount: 1250,
-  },
-  {
-    id: "P-002",
-    date: "2025-11-19",
-    category: "Investment return",
-    description: "Quarterly return from community investment",
-    amount: 5000,
-  },
-  {
-    id: "P-003",
-    date: "2025-11-21",
-    category: "Service fee",
-    description: "Account service fees collected",
-    amount: 750,
-  },
-  {
-    id: "P-004",
-    date: "2025-11-25",
-    category: "Loan interest",
-    description: "Interest received from loan repayments",
-    amount: 2250,
-  },
-];
+type Entry = ProfitEntry;
 
 const losses: Entry[] = [
   {
@@ -152,12 +120,16 @@ const createColumns = (
 
 function ProfitLossPage() {
   const { showToast } = useToast();
-  const [profitRows, setProfitRows] = useState(profits);
+  const [profitRows, setProfitRows] = useState<ProfitEntry[]>(readProfitEntries);
   const [lossRows, setLossRows] = useState(losses);
   const [activeTab, setActiveTab] = useState<"profit" | "loss">("profit");
   const [editingEntry, setEditingEntry] = useState<Entry | null>(null);
   const [deletingEntry, setDeletingEntry] = useState<Entry | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
+
+  useEffect(() => {
+    localStorage.setItem(PROFIT_ENTRIES_KEY, JSON.stringify(profitRows));
+  }, [profitRows]);
   const saveEntry = (values: Record<string, string | number | boolean>) => {
     const updateRows = activeTab === "profit" ? setProfitRows : setLossRows;
     if (editingEntry) {
