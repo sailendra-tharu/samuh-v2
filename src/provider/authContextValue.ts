@@ -6,6 +6,7 @@ export interface AuthContextValue {
   user: AuthUser | null;
   isAuthenticated: boolean;
   login: (userData: AuthUser, token: string) => void;
+  updateUser: (userData: AuthUser) => void;
   logout: () => void;
 }
 

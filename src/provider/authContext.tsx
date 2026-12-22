@@ -26,6 +26,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
     setUser(userData);
   }, []);
 
+  const updateUser = useCallback((userData: AuthUser) => {
+    localStorage.setItem("user", JSON.stringify(userData));
+    setUser(userData);
+  }, []);
+
   const logout = useCallback(() => {
     localStorage.removeItem("user");
     localStorage.removeItem("token");
@@ -33,8 +38,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, isAuthenticated: !!user, login, logout }),
-    [user, login, logout],
+    () => ({ user, isAuthenticated: !!user, login, updateUser, logout }),
+    [user, login, updateUser, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

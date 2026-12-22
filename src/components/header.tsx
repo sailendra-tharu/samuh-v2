@@ -1,5 +1,5 @@
 import { Bell, ChevronDown, Menu } from "lucide-react";
-import { useLocation } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 
 import { useAuth } from "@/provider/useAuth";
 import Text from "@/components/text";
@@ -34,6 +34,10 @@ const pageContent: Record<string, { title: string; subtitle: string }> = {
     title: "Generate",
     subtitle: "Create reports and documents for your group.",
   },
+  "/account": {
+    title: "Account",
+    subtitle: "Manage your profile and account information.",
+  },
 };
 
 interface HeaderProps {
@@ -42,6 +46,7 @@ interface HeaderProps {
 
 function Header({ onOpenSidebar }: HeaderProps) {
   const location = useLocation();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const page =
     pageContent[location.pathname] ??
@@ -107,6 +112,7 @@ function Header({ onOpenSidebar }: HeaderProps) {
           variant="ghost"
           size="sm"
           aria-label="Open profile menu"
+          onClick={() => navigate("/account")}
           className="flex h-10 items-center gap-3 rounded-none border-l border-slate-200 p-0 pl-4 text-left hover:bg-slate-50 sm:min-w-52 sm:pl-6"
         >
           <Text
@@ -126,7 +132,7 @@ function Header({ onOpenSidebar }: HeaderProps) {
               {displayName}
             </Text>
             <Text size="xs" className="mt-1 truncate leading-none text-slate-400">
-              admin@hamro.com
+              {email || "No email added"}
             </Text>
           </div>
           <ChevronDown

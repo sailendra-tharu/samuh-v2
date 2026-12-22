@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import {
   ChartNoAxesCombined,
+  CircleUserRound,
   ChevronLeft,
   ChevronRight,
   CreditCard,
@@ -48,6 +49,7 @@ const navigationItems = [
   { label: "Loans", icon: CreditCard, path: "/loans" },
   { label: "Investment", icon: TrendingUp, path: "/investment" },
   { label: "Profit & Loss", icon: ChartNoAxesCombined, path: "/profit-loss" },
+  { label: "Account", icon: CircleUserRound, path: "/account" },
   { label: "Generate", icon: GenerateIcon, path: "/generate" },
 ];
 
