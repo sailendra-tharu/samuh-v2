@@ -2,12 +2,14 @@ import { useMemo, useState } from "react";
 import {
   HeartPulse,
   PiggyBank,
+  Search,
   UsersRound,
 } from "lucide-react";
 
 import DashboardStatCard from "@/components/dashboardStatCard";
 import { useSavings } from "@/context/savingcontext";
 import { members } from "@/data/members";
+import { readDepartedMemberIds, writeDepartedMemberIds } from "@/lib/departedMembers";
 
 type FundTransaction = {
   id: string;
@@ -36,6 +38,8 @@ function formatAmount(value: number) {
 function SamuhAccountPage() {
   const { savingRows, previousSavingRows } = useSavings();
   const [transactions] = useState<FundTransaction[]>(readFundTransactions);
+  const [departedMemberIds, setDepartedMemberIds] = useState<string[]>(readDepartedMemberIds);
+  const [memberSearch, setMemberSearch] = useState("");
 
   const allSavings = useMemo(
     () => [...savingRows, ...previousSavingRows],
@@ -49,6 +53,20 @@ function SamuhAccountPage() {
     0,
   );
   const emergencyFundBalance = samuhSavingShare + fundActivity;
+  const normalizedSearch = memberSearch.trim().toLocaleLowerCase();
+  const filteredMembers = members.filter((member) => {
+    if (!normalizedSearch) return true;
+    return [member.name, member.email, member.phone, member.id, member.group]
+      .some((value) => value.toLocaleLowerCase().includes(normalizedSearch));
+  });
+
+  const toggleDepartedMember = (memberId: string, isDeparted: boolean) => {
+    const nextIds = isDeparted
+      ? [...departedMemberIds, memberId]
+      : departedMemberIds.filter((id) => id !== memberId);
+    setDepartedMemberIds(nextIds);
+    writeDepartedMemberIds(nextIds);
+  };
 
   return (
     <section className="mx-auto w-full max-w-6xl space-y-6 text-left" aria-label="Samuh account">
@@ -67,10 +85,59 @@ function SamuhAccountPage() {
         />
         <DashboardStatCard
           icon={UsersRound}
-          value={members.filter((member) => member.status === "Pending").length}
+          value={departedMemberIds.length}
           label="Members left"
           iconContainerClassName="bg-amber-100 text-amber-700"
         />
+      </div>
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="mb-4 space-y-3">
+          <div>
+            <h2 className="text-base font-semibold text-slate-900">Member status</h2>
+          </div>
+          <label className="relative block">
+            <span className="sr-only">Search members</span>
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={memberSearch}
+              onChange={(event) => setMemberSearch(event.target.value)}
+              placeholder="Search member name, ID, group, email or phone..."
+              className="h-10 w-full rounded-lg border border-slate-200 bg-white pl-10 pr-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+            />
+          </label>
+        </div>
+        <ul className="divide-y divide-slate-100">
+          {filteredMembers.map((member) => {
+             const isDeparted = departedMemberIds.includes(member.id);
+             return (
+              <li key={member.id} className="flex items-center justify-between gap-4 py-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-slate-800">{member.name}</p>
+                  <p className="text-xs text-slate-500">{member.group}</p>
+                </div>
+                <label className="flex shrink-0 items-center gap-2 text-sm text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={isDeparted}
+                    onChange={(event) => toggleDepartedMember(member.id, event.target.checked)}
+                    className="size-4 accent-emerald-600"
+                    aria-label={`${member.name} has left Samuh`}
+                  />
+                  Left Samuh
+                </label>
+              </li>
+             );
+           })}
+          {filteredMembers.length === 0 && (
+            <li className="py-8 text-center text-sm text-slate-500">
+              No members found.
+            </li>
+          )}
+         </ul>
       </div>
     </section>
   );

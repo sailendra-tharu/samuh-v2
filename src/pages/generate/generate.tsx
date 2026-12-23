@@ -8,6 +8,8 @@ import type { Loan } from "@/data/loans";
 import type { Saving } from "@/data/savings";
 import { useLoans } from "@/context/loancontext";
 import { useSavings } from "@/context/savingcontext";
+import { members } from "@/data/members";
+import { readDepartedMemberIds } from "@/lib/departedMembers";
 import {
   LoanEditor,
   SavingEditor,
@@ -50,8 +52,19 @@ function GeneratePage() {
     setMessage("");
 
     try {
-      const nextMonthSavings = prepareNextMonthSavings(savingRows);
-      const nextMonthLoans = prepareNextMonthLoans(loanRows);
+      const departedNames = new Set(
+        members
+          .filter((member) => readDepartedMemberIds().includes(member.id))
+          .map((member) => member.name.trim().toLocaleLowerCase()),
+      );
+      const activeSavings = savingRows.filter(
+        (record) => !departedNames.has(record.member.trim().toLocaleLowerCase()),
+      );
+      const activeLoans = loanRows.filter(
+        (record) => !departedNames.has(record.member.trim().toLocaleLowerCase()),
+      );
+      const nextMonthSavings = prepareNextMonthSavings(activeSavings);
+      const nextMonthLoans = prepareNextMonthLoans(activeLoans);
       const { iso: nextMonthIso } = getNextMonthDate();
       const period = nextMonthIso.slice(0, 7);
 
@@ -88,8 +101,22 @@ function GeneratePage() {
   };
 
   const beginEditing = (kind: GeneratedReport["kind"]) => {
-    setDraftSavings(prepareNextMonthSavings(savingRows));
-    setDraftLoans(prepareNextMonthLoans(loanRows));
+    const departedIds = new Set(readDepartedMemberIds());
+    const departedNames = new Set(
+      members
+        .filter((member) => departedIds.has(member.id))
+        .map((member) => member.name.trim().toLocaleLowerCase()),
+    );
+    setDraftSavings(
+      prepareNextMonthSavings(
+        savingRows.filter((record) => !departedNames.has(record.member.trim().toLocaleLowerCase())),
+      ),
+    );
+    setDraftLoans(
+      prepareNextMonthLoans(
+        loanRows.filter((record) => !departedNames.has(record.member.trim().toLocaleLowerCase())),
+      ),
+    );
     setEditingKind(kind);
   };
 

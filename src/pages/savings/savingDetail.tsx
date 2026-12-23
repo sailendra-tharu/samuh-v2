@@ -297,9 +297,6 @@ function SavingDetailPage() {
       </div>
 
       <div className="space-y-3">
-        <Text as="h2" size="lg" weight="semibold" className="px-2 text-slate-900">
-          Previous uploaded savings
-        </Text>
         <DataTable
           data={previousSavings}
           columns={createPreviousSavingColumns((record) => {
