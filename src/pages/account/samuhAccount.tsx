@@ -33,10 +33,6 @@ function formatAmount(value: number) {
   return new Intl.NumberFormat("en-NP", { maximumFractionDigits: 2 }).format(value);
 }
 
-function normalizeName(name: string) {
-  return name.trim().replace(/\s+/g, " ").toLocaleLowerCase();
-}
-
 function SamuhAccountPage() {
   const { savingRows, previousSavingRows } = useSavings();
   const [transactions] = useState<FundTransaction[]>(readFundTransactions);

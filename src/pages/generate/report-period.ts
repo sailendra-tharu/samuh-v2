@@ -20,6 +20,7 @@ export function prepareNextMonthSavings(records: Saving[]): Saving[] {
     return {
       ...record,
       date: `${nextMonth}-01`,
+      newMember: 0,
       fine: 0,
       finePaid: record.finePaid + movedFine,
     };

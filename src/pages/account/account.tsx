@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from "react";
-import { AtSign, BadgeCheck, CircleUserRound, Save, ShieldCheck, TrendingUp, Wallet } from "lucide-react";
+import { AtSign, BadgeCheck, CircleUserRound, Save, TrendingUp, Wallet } from "lucide-react";
 
 import { Button } from "@/components/button";
 import DashboardStatCard from "@/components/dashboardStatCard";
