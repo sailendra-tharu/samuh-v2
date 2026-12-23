@@ -64,7 +64,6 @@ function AccountPage() {
                 onChange={(event) => setDisplayName(event.target.value)}
                 placeholder="Enter your name"
                 autoComplete="name"
-                required
               />
             </label>
             <label className="block space-y-2 text-sm font-medium text-slate-700">
@@ -75,7 +74,6 @@ function AccountPage() {
                 onChange={(event) => setAccountEmail(event.target.value)}
                 placeholder="you@example.com"
                 autoComplete="email"
-                required
               />
             </label>
             <div className="flex flex-col gap-3 rounded-xl border border-emerald-100 bg-emerald-50/70 p-4 text-sm text-emerald-900 sm:flex-row sm:items-center">

@@ -19,17 +19,16 @@ function formatDate(value: string) {
 }
 
 const historyFields: FormField[] = [
-  { name: "member", label: "Member", required: true },
-  { name: "date", label: "Date", type: "date", required: true },
-  { name: "term", label: "Term", required: true },
+  { name: "member", label: "Member" },
+  { name: "date", label: "Date", type: "date" },
+  { name: "term", label: "Term" },
   {
     name: "status",
     label: "Status",
     type: "select",
-    required: true,
     options: ["Active", "Paid", "Overdue"].map((value) => ({ label: value, value })),
   },
-  { name: "description", label: "Description", type: "textarea", required: true },
+  { name: "description", label: "Description", type: "textarea" },
   ...[
     "renewal",
     "renewalPaid",
@@ -44,7 +43,6 @@ const historyFields: FormField[] = [
     name,
     label: name.replace(/([A-Z])/g, " $1"),
     type: "number" as const,
-    required: true,
   })),
 ];
 

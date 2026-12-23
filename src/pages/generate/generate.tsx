@@ -115,7 +115,27 @@ function GeneratePage() {
         if (rowIndex !== index) return record;
         const currentValue = record[field];
         const nextValue = typeof currentValue === "number" ? Number(value) || 0 : value;
-        return { ...record, [field]: nextValue } as Loan;
+        if (field !== "emi" || typeof nextValue !== "number") {
+          return { ...record, [field]: nextValue } as Loan;
+        }
+
+        const previousEmi = record.emi;
+        const remainingPrincipal = Math.max(
+          record.remainingPrincipal + previousEmi - nextValue,
+          0,
+        );
+        const interest =
+          remainingPrincipal <= 50_000
+            ? remainingPrincipal * 0.0075
+            : 50_000 * 0.0075 + (remainingPrincipal - 50_000) * 0.01;
+
+        return {
+          ...record,
+          emi: nextValue,
+          paidPrincipal: Math.max(record.paidPrincipal - previousEmi + nextValue, 0),
+          remainingPrincipal,
+          interest: Math.round(interest * 100) / 100,
+        };
       }),
     );
   };

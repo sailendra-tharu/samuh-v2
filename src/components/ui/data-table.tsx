@@ -158,7 +158,7 @@ function DataTable<T>({
       if (field === "serial" || field === "actions" || field === "id") continue;
       template[field] =
         field === "newMember"
-          ? false
+          ? 0
           : /^(fine|finePaid|renewal|renewalPaid|principal|interest|emi|paidPrincipal|remainingPrincipal|payment)$/i.test(
                 field,
               )

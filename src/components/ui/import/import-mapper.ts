@@ -79,7 +79,12 @@ export function mapPdfRecords<T>(
   makeGeneratedId: (rowIndex: number) => string,
 ): T[] {
   return records.map((record, rowIndex) => {
-    const parsed: ImportTemplate = { ...template };
+    const parsed: ImportTemplate = Object.fromEntries(
+      Object.entries(template).map(([field, value]) => [
+        field,
+        typeof value === "number" ? 0 : value,
+      ]),
+    );
     for (const [field, rawValue] of Object.entries(record)) {
       if (field === "id" && !rawValue) continue;
       const currentValue = template[field];

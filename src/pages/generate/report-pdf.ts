@@ -38,7 +38,7 @@ export function generateSavingsPdf(records: Saving[]): Blob {
       saving.date,
       saving.member,
       saving.group,
-      saving.newMember ? "Yes" : "No",
+      formatAmount(saving.newMember),
       saving.description,
       formatAmount(saving.fine),
       formatAmount(saving.finePaid),

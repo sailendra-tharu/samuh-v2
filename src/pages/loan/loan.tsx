@@ -14,26 +14,25 @@ import { useLoans } from "@/context/loancontext";
 import { displayDateValue } from "@/lib/date";
 
 const loanFields: FormField[] = [
-  { name: "member", label: "Member", required: true },
-  { name: "date", label: "Date", type: "date", required: true },
-  { name: "term", label: "Term", required: true },
+  { name: "member", label: "Member" },
+  { name: "date", label: "Date", type: "date" },
+  { name: "term", label: "Term (years)", placeholder: "e.g. 1" },
   {
     name: "status",
     label: "Status",
     type: "select",
-    required: true,
     options: ["Active", "Paid", "Overdue"].map((value) => ({ label: value, value })),
   },
-  { name: "description", label: "Description", type: "textarea", required: true },
-  { name: "principal", label: "Principal amount", type: "number", required: true },
-  { name: "renewal", label: "Renewal", type: "number", required: true },
-  { name: "renewalPaid", label: "Renewal paid", type: "number", required: true },
-  { name: "fine", label: "Fine", type: "number", required: true },
-  { name: "finePaid", label: "Fine paid", type: "number", required: true },
-  { name: "interest", label: "Interest", type: "number", required: true },
-  { name: "emi", label: "EMI", type: "number", required: true },
-  { name: "paidPrincipal", label: "Paid principal", type: "number", required: true },
-  { name: "remainingPrincipal", label: "Remaining principal", type: "number", required: true },
+  { name: "description", label: "Description", type: "textarea" },
+  { name: "principal", label: "Principal amount", type: "number" },
+  { name: "renewal", label: "Renewal", type: "number" },
+  { name: "renewalPaid", label: "Renewal paid", type: "number" },
+  { name: "fine", label: "Fine", type: "number" },
+  { name: "finePaid", label: "Fine paid", type: "number" },
+  { name: "interest", label: "Interest", type: "number" },
+  { name: "emi", label: "EMI", type: "number" },
+  { name: "paidPrincipal", label: "Paid principal", type: "number" },
+  { name: "remainingPrincipal", label: "Remaining principal", type: "number" },
 ];
 
 const createColumns = (
@@ -168,6 +167,14 @@ const createColumns = (
   },
 ];
 
+const getTermInMonths = (term: string) => {
+  const normalizedTerm = term.trim().toLowerCase();
+  const termValue = Number.parseFloat(normalizedTerm);
+  if (!Number.isFinite(termValue) || termValue <= 0) return 0;
+  if (/\b(month|months|mo|mos)\b/.test(normalizedTerm)) return termValue;
+  return termValue * 12;
+};
+
 function LoanPage() {
   const navigate = useNavigate();
   const { showToast } = useToast();
@@ -175,6 +182,40 @@ function LoanPage() {
   const [editingLoan, setEditingLoan] = useState<Loan | null>(null);
   const [deletingLoan, setDeletingLoan] = useState<Loan | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
+  const updateLoanCalculations = (name: string, _value: string, form: HTMLFormElement) => {
+    if (name !== "principal" && name !== "term" && name !== "paidPrincipal") return;
+
+    const principalField = form.elements.namedItem("principal");
+    const termField = form.elements.namedItem("term");
+    const interestField = form.elements.namedItem("interest");
+    const emiField = form.elements.namedItem("emi");
+    const paidPrincipalField = form.elements.namedItem("paidPrincipal");
+    const remainingPrincipalField = form.elements.namedItem("remainingPrincipal");
+    if (
+      !(principalField instanceof HTMLInputElement) ||
+      !(termField instanceof HTMLInputElement) ||
+      !(interestField instanceof HTMLInputElement) ||
+      !(emiField instanceof HTMLInputElement) ||
+      !(paidPrincipalField instanceof HTMLInputElement) ||
+      !(remainingPrincipalField instanceof HTMLInputElement)
+    ) {
+      return;
+    }
+
+    const principal = Number(principalField.value) || 0;
+    const paidPrincipal = Number(paidPrincipalField.value) || 0;
+    const termMonths = getTermInMonths(termField.value);
+    const interest =
+      principal <= 50_000
+        ? principal * 0.0075
+        : 50_000 * 0.0075 + (principal - 50_000) * 0.01;
+
+    interestField.value = String(Math.round(interest));
+    emiField.value =
+      principal > 0 && termMonths > 0 ? (principal / termMonths).toFixed(2) : "";
+    remainingPrincipalField.value =
+      principal > 0 ? String(Math.max(principal - paidPrincipal, 0)) : "";
+  };
   const archivePreviousLoans = (previousRows: Loan[], newRows: Loan[]) => {
     if (previousRows.length === 0) return;
 
@@ -292,6 +333,7 @@ function LoanPage() {
         initialValues={editingLoan ?? undefined}
         submitLabel={editingLoan ? "Save changes" : "Add loan"}
         onSubmit={saveLoan}
+        onFieldChange={editingLoan ? undefined : updateLoanCalculations}
       />
       <DeleteConfirmModal
         open={deletingLoan !== null}

@@ -26,7 +26,7 @@ function DeleteConfirmModal({ open, onOpenChange, itemName, onConfirm }: DeleteC
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="!max-w-xl !gap-5 !px-6 !py-7 sm:!px-8 sm:!py-8"
+        className="!max-w-md !gap-4 !px-5 !py-5 sm:!px-6 sm:!py-6"
       >
         <DialogClose
           aria-label="Close dialog"
@@ -34,30 +34,30 @@ function DeleteConfirmModal({ open, onOpenChange, itemName, onConfirm }: DeleteC
         >
           <X className="size-6" aria-hidden="true" />
         </DialogClose>
-        <div className="mx-auto grid size-16 place-items-center rounded-full bg-red-100 text-red-600">
-          <AlertTriangle className="size-8" strokeWidth={1.8} aria-hidden="true" />
+        <div className="mx-auto grid size-12 place-items-center rounded-full bg-red-100 text-red-600">
+          <AlertTriangle className="size-6" strokeWidth={1.8} aria-hidden="true" />
         </div>
         <DialogHeader className="items-center gap-2 text-center">
-          <DialogTitle className="!p-0 text-2xl font-semibold text-slate-950">
+          <DialogTitle className="!p-0 text-xl font-semibold text-slate-950">
             Delete record
           </DialogTitle>
-          <DialogDescription className="max-w-lg text-base leading-6 text-slate-500">
+          <DialogDescription className="max-w-sm text-sm leading-5 text-slate-500">
             Are you sure you&apos;d like to delete {itemName}? This cannot be undone.
           </DialogDescription>
         </DialogHeader>
-        <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid w-full grid-cols-1 gap-2 sm:grid-cols-2">
           <Button
             type="button"
             variant="outline"
             onClick={() => onOpenChange(false)}
-            className="h-12 !rounded-xl border-2 border-slate-200 bg-white text-base font-medium text-slate-900 hover:bg-slate-50"
+            className="h-10 !rounded-xl border-2 border-slate-200 bg-white text-sm font-medium text-slate-900 hover:bg-slate-50"
           >
             Cancel
           </Button>
           <Button
             type="button"
             onClick={confirmDelete}
-            className="h-12 !rounded-xl !bg-red-600 text-base font-medium text-white hover:!bg-red-700"
+            className="h-10 !rounded-xl !bg-red-600 text-sm font-medium text-white hover:!bg-red-700"
           >
             Yes, delete it
           </Button>

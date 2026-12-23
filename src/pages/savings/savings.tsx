@@ -14,29 +14,23 @@ import { displayDateValue } from "@/lib/date";
 import type { Saving } from "@/data/savings";
 
 const savingFields: FormField[] = [
-  { name: "member", label: "Name", required: true },
-  { name: "group", label: "Group", required: true },
-  { name: "date", label: "Date", type: "date", required: true },
+  { name: "member", label: "Name" },
+  { name: "group", label: "Group" },
+  { name: "date", label: "Date", type: "date" },
   {
     name: "newMember",
-    label: "New member",
-    type: "select",
-    required: true,
-    options: [
-      { label: "Yes", value: "true" },
-      { label: "No", value: "false" },
-    ],
+    label: "New members",
+    type: "number",
   },
   {
     name: "description",
     label: "Description",
     type: "textarea",
-    required: true,
   },
-  { name: "fine", label: "Fine", type: "number", required: true },
-  { name: "finePaid", label: "Fine paid", type: "number", required: true },
-  { name: "payment", label: "Payment", type: "number", required: true },
-  { name: "interest", label: "Interest", type: "number", required: true },
+  { name: "fine", label: "Fine", type: "number" },
+  { name: "finePaid", label: "Fine paid", type: "number" },
+  { name: "payment", label: "Payment", type: "number" },
+  { name: "interest", label: "Interest", type: "number" },
 ];
 
 const createColumns = (
@@ -69,7 +63,7 @@ const createColumns = (
     accessorKey: "newMember",
     header: "New Member",
     meta: { className: "w-[130px] whitespace-nowrap" },
-    cell: ({ row }) => (row.original.newMember ? "Yes" : "No"),
+    cell: ({ row }) => row.original.newMember.toLocaleString(),
   },
   {
     accessorKey: "description",
@@ -186,7 +180,7 @@ function SavingsPage() {
   const saveSaving = (values: Record<string, string | number | boolean>) => {
     const savingValues = {
       ...values,
-      newMember: values.newMember === "true",
+      newMember: Number(values.newMember) || 0,
     };
 
     if (editingSaving) {
@@ -231,7 +225,7 @@ function SavingsPage() {
 
         <DashboardStatCard
           icon={UsersRound}
-          value={savingRows.filter((saving) => saving.newMember).length}
+          value={savingRows.reduce((total, saving) => total + saving.newMember, 0).toLocaleString()}
           label="New Member"
           iconContainerClassName="bg-sky-100 text-sky-700"
         />

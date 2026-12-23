@@ -60,16 +60,7 @@ export function SavingEditor({
           {fields.map(({ key, label }) => (
             <label key={key} className="space-y-1 text-xs font-medium text-slate-600">
               <span>{label}</span>
-              {key === "newMember" ? (
-                <Select
-                  value={String(record[key])}
-                  onChange={(event) => onChange(index, key, event.target.value)}
-                  className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/15"
-                >
-                  <option value="true">Yes</option>
-                  <option value="false">No</option>
-                </Select>
-              ) : key === "date" ? (
+              {key === "date" ? (
                 <DateInput
                   value={String(record[key])}
                   onChange={(value) => onChange(index, key, value)}

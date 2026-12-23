@@ -39,29 +39,23 @@ function memberMatches(a: string, b: string) {
 }
 
 const historyFields: FormField[] = [
-  { name: "member", label: "Name", required: true },
-  { name: "group", label: "Group", required: true },
-  { name: "date", label: "Date", type: "date", required: true },
+  { name: "member", label: "Name" },
+  { name: "group", label: "Group" },
+  { name: "date", label: "Date", type: "date" },
   {
     name: "newMember",
-    label: "New member",
-    type: "select",
-    required: true,
-    options: [
-      { label: "Yes", value: "true" },
-      { label: "No", value: "false" },
-    ],
+    label: "New members",
+    type: "number",
   },
   {
     name: "description",
     label: "Description",
     type: "textarea",
-    required: true,
   },
-  { name: "fine", label: "Fine", type: "number", required: true },
-  { name: "finePaid", label: "Fine paid", type: "number", required: true },
-  { name: "payment", label: "Payment", type: "number", required: true },
-  { name: "interest", label: "Interest", type: "number", required: true },
+  { name: "fine", label: "Fine", type: "number" },
+  { name: "finePaid", label: "Fine paid", type: "number" },
+  { name: "payment", label: "Payment", type: "number" },
+  { name: "interest", label: "Interest", type: "number" },
 ];
 
 const createPreviousSavingColumns = (
@@ -94,7 +88,7 @@ const createPreviousSavingColumns = (
     accessorKey: "newMember",
     header: "New Member",
     meta: { className: "w-[130px] whitespace-nowrap" },
-    cell: ({ row }) => (row.original.newMember ? "Yes" : "No"),
+    cell: ({ row }) => row.original.newMember.toLocaleString(),
   },
   {
     accessorKey: "description",
@@ -334,7 +328,7 @@ function SavingDetailPage() {
           const updatedSaving = {
             ...editingSaving,
             ...values,
-            newMember: values.newMember === "true",
+            newMember: Number(values.newMember) || 0,
             fine: Number(values.fine),
             finePaid: Number(values.finePaid),
             payment: Number(values.payment),

@@ -16,6 +16,7 @@ export type FormField = {
   name: string;
   label: string;
   type?: "text" | "email" | "tel" | "date" | "number" | "select" | "textarea";
+  placeholder?: string;
   required?: boolean;
   options?: { label: string; value: string }[];
 };
@@ -29,6 +30,7 @@ type FormModalProps = {
   initialValues?: Record<string, FormValue>;
   submitLabel: string;
   onSubmit: (values: Record<string, FormValue>) => void;
+  onFieldChange?: (name: string, value: string, form: HTMLFormElement) => void;
 };
 
 function FormModal({
@@ -40,6 +42,7 @@ function FormModal({
   initialValues,
   submitLabel,
   onSubmit,
+  onFieldChange,
 }: FormModalProps) {
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -56,17 +59,27 @@ function FormModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="!max-w-xl !gap-4 !p-5 sm:!p-6">
-        <DialogHeader className="-mx-5 -mt-5 rounded-t-2xl bg-emerald-600 px-5 py-4 text-white sm:-mx-6 sm:-mt-6 sm:px-6">
+      <DialogContent className="!max-h-[75vh] !max-w-lg !gap-3 !p-4 sm:!p-5">
+        <DialogHeader className="-mx-4 -mt-4 rounded-t-2xl bg-emerald-600 px-4 py-3 text-white sm:-mx-5 sm:-mt-5 sm:px-5">
           <DialogTitle className="!text-white">{title}</DialogTitle>
           <DialogDescription className="!text-white">{description}</DialogDescription>
         </DialogHeader>
         <form
           key={JSON.stringify(initialValues ?? {})}
           onSubmit={handleSubmit}
-          className="min-h-0 overflow-y-auto space-y-4"
+          onChange={(event) => {
+            const target = event.target;
+            if (
+              target instanceof HTMLInputElement ||
+              target instanceof HTMLTextAreaElement ||
+              target instanceof HTMLSelectElement
+            ) {
+              onFieldChange?.(target.name, target.value, event.currentTarget);
+            }
+          }}
+          className="hide-scrollbar min-h-0 space-y-3 overflow-y-auto"
         >
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             {fields.map((field) => (
               <label
                 key={field.name}
@@ -77,9 +90,8 @@ function FormModal({
                   <Select
                     name={field.name}
                     defaultValue={String(initialValues?.[field.name] ?? "")}
-                    required={field.required}
                   >
-                    <option value="" disabled>
+                    <option value="">
                       Select {field.label.toLowerCase()}
                     </option>
                     {field.options?.map((option) => (
@@ -92,15 +104,14 @@ function FormModal({
                   <textarea
                     name={field.name}
                     defaultValue={String(initialValues?.[field.name] ?? "")}
-                    required={field.required}
-                    className="min-h-24 w-full resize-y rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15"
+                    className="min-h-20 w-full resize-y rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15"
                   />
                 ) : (
                   <Input
                     name={field.name}
                     type={field.type ?? "text"}
                     defaultValue={String(initialValues?.[field.name] ?? "")}
-                    required={field.required}
+                    placeholder={field.placeholder}
                   />
                 )}
               </label>

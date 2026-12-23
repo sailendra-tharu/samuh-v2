@@ -52,15 +52,35 @@ function getHeaderField(labelText: string): string | undefined {
 }
 
 function parseHeaderBasedRows(rows: PdfRow[], tableHeader: PdfRow): ParsedPdfRecord[] {
-  const headerColumns = tableHeader.items
-    .map((item) => ({ key: getHeaderField(item.text), x: item.x }))
+  const firstDataRow = rows.find(
+    (row) => row.y < tableHeader.y && extractDateFromText(row.items.map((item) => item.text).join(" ")),
+  );
+  const headerItems = rows
+    .filter((row) => row.y <= tableHeader.y + 3 && (!firstDataRow || row.y > firstDataRow.y + 3))
+    .flatMap((row) => row.items)
+    .sort((a, b) => a.x - b.x || b.y - a.y);
+  const headerGroups: PdfTextItem[][] = [];
+  for (const item of headerItems) {
+    const lastGroup = headerGroups.at(-1);
+    const lastItem = lastGroup?.at(-1);
+    if (lastGroup && lastItem && Math.abs(lastItem.x - item.x) <= 8) {
+      lastGroup.push(item);
+    } else {
+      headerGroups.push([item]);
+    }
+  }
+  const headerColumns = headerGroups
+    .map((group) => ({
+      key: getHeaderField(group.slice().sort((a, b) => b.y - a.y).map((item) => item.text).join(" ")),
+      x: group.reduce((total, item) => total + item.x, 0) / group.length,
+    }))
     .sort((a, b) => a.x - b.x);
   if (headerColumns.length <= 1) return [];
 
   const records: ParsedPdfRecord[] = [];
   let currentRecord: ParsedPdfRecord | undefined;
   for (const row of rows) {
-    if (row.y >= tableHeader.y) continue;
+    if (firstDataRow ? row.y > firstDataRow.y + 3 : row.y >= tableHeader.y) continue;
     const record: ParsedPdfRecord = {};
     for (const item of row.items) {
       const columnIndex = headerColumns.reduce(
