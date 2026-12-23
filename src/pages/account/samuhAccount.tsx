@@ -54,22 +54,6 @@ function SamuhAccountPage() {
   );
   const emergencyFundBalance = samuhSavingShare + fundActivity;
 
-  const savingsBreaks = useMemo(
-    () =>
-      members
-        .map((member) => {
-          const unpaidRecords = allSavings.filter(
-            (saving) =>
-              normalizeName(saving.member) === normalizeName(member.name) &&
-              Number(saving.payment) <= 0 &&
-              saving.description.toLowerCase().includes("not paid"),
-          );
-          return { ...member, breakCount: unpaidRecords.length, unpaidRecords };
-        })
-        .filter((member) => member.breakCount > 0),
-    [allSavings],
-  );
-
   return (
     <section className="mx-auto w-full max-w-6xl space-y-6 text-left" aria-label="Samuh account">
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
