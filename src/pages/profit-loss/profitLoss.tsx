@@ -7,39 +7,18 @@ import DashboardStatCard from "@/components/dashboardStatCard";
 import FormModal, { type FormField } from "@/components/form-modal";
 import DeleteConfirmModal from "@/components/delete-confirm-modal";
 import { useToast } from "@/components/use-toast";
+import { usePagePermissions } from "@/lib/usePagePermissions";
 import { DataTable } from "@/components/ui/data-table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
+  LOSS_ENTRIES_KEY,
   PROFIT_ENTRIES_KEY,
+  readLossEntries,
   readProfitEntries,
   type ProfitEntry,
 } from "@/data/profitEntries";
 
 type Entry = ProfitEntry;
-
-const losses: Entry[] = [
-  {
-    id: "L-001",
-    date: "2025-11-08",
-    category: "Operating expense",
-    description: "Office supplies and stationery",
-    amount: 1200,
-  },
-  {
-    id: "L-002",
-    date: "2025-11-14",
-    category: "Administrative expense",
-    description: "Monthly administrative costs",
-    amount: 3500,
-  },
-  {
-    id: "L-003",
-    date: "2025-11-22",
-    category: "Maintenance",
-    description: "Office equipment maintenance",
-    amount: 1800,
-  },
-];
 
 const entryFields: FormField[] = [
   { name: "date", label: "Date", type: "date", required: true },
@@ -51,6 +30,8 @@ const entryFields: FormField[] = [
 const createColumns = (
   onEdit: (entry: Entry) => void,
   onDelete: (entry: Entry) => void,
+  canEdit: boolean,
+  canDelete: boolean,
 ): ColumnDef<Entry, unknown>[] => [
   {
     id: "serial",
@@ -93,7 +74,7 @@ const createColumns = (
     meta: { className: "w-[120px] whitespace-nowrap !px-0" },
     cell: ({ row }) => (
       <div className="flex items-center justify-center -space-x-2">
-        <Button
+        {canEdit && <Button
           type="button"
           variant="ghost"
           size="sm"
@@ -102,8 +83,8 @@ const createColumns = (
           onClick={() => onEdit(row.original)}
         >
           <Pencil className="!size-5" strokeWidth={2.25} aria-hidden="true" />
-        </Button>
-        <Button
+        </Button>}
+        {canDelete && <Button
           type="button"
           variant="ghost"
           size="sm"
@@ -112,7 +93,7 @@ const createColumns = (
           onClick={() => onDelete(row.original)}
         >
           <Trash2 className="!size-5" strokeWidth={2.25} aria-hidden="true" />
-        </Button>
+        </Button>}
       </div>
     ),
   },
@@ -120,8 +101,9 @@ const createColumns = (
 
 function ProfitLossPage() {
   const { showToast } = useToast();
+  const permissions = usePagePermissions("profit-loss");
   const [profitRows, setProfitRows] = useState<ProfitEntry[]>(readProfitEntries);
-  const [lossRows, setLossRows] = useState(losses);
+  const [lossRows, setLossRows] = useState<ProfitEntry[]>(readLossEntries);
   const [activeTab, setActiveTab] = useState<"profit" | "loss">("profit");
   const [editingEntry, setEditingEntry] = useState<Entry | null>(null);
   const [deletingEntry, setDeletingEntry] = useState<Entry | null>(null);
@@ -130,7 +112,11 @@ function ProfitLossPage() {
   useEffect(() => {
     localStorage.setItem(PROFIT_ENTRIES_KEY, JSON.stringify(profitRows));
   }, [profitRows]);
+  useEffect(() => {
+    localStorage.setItem(LOSS_ENTRIES_KEY, JSON.stringify(lossRows));
+  }, [lossRows]);
   const saveEntry = (values: Record<string, string | number | boolean>) => {
+    if (editingEntry ? !permissions.canEdit : !permissions.canAdd) return;
     const updateRows = activeTab === "profit" ? setProfitRows : setLossRows;
     if (editingEntry) {
       updateRows((rows) =>
@@ -178,6 +164,7 @@ function ProfitLossPage() {
               </div>
               <DataTable
                 data={entries}
+                showImport={permissions.canAdd || permissions.canEdit}
                 columns={createColumns(
                   (entry) => {
                     setActiveTab(tab);
@@ -188,12 +175,14 @@ function ProfitLossPage() {
                     setActiveTab(tab);
                     setDeletingEntry(entry);
                   },
+                  permissions.canEdit,
+                  permissions.canDelete,
                 )}
                 getRowId={(entry) => entry.id}
                 searchKeys={["id", "category", "description"]}
                 searchPlaceholder={`Search ${title.toLowerCase()}...`}
                 emptyMessage={`No ${title.toLowerCase()} entries found.`}
-                toolbarAction={
+                toolbarAction={permissions.canAdd ? (
                   <Button
                     onClick={() => {
                       setActiveTab(tab);
@@ -205,7 +194,7 @@ function ProfitLossPage() {
                     <Plus className="mr-2 size-4" aria-hidden="true" />
                     Add {title}
                   </Button>
-                }
+                ) : null}
                 tableClassName="min-w-[1020px] table-fixed"
               />
             </TabsContent>
@@ -229,7 +218,7 @@ function ProfitLossPage() {
         }}
         itemName={deletingEntry?.id ?? `this ${activeTab} entry`}
         onConfirm={() => {
-          if (!deletingEntry) return;
+          if (!deletingEntry || !permissions.canDelete) return;
           const updateRows = activeTab === "profit" ? setProfitRows : setLossRows;
           updateRows((rows) => rows.filter((entry) => entry.id !== deletingEntry.id));
           showToast(`${activeTab === "profit" ? "Profit" : "Loss"} entry deleted successfully.`);

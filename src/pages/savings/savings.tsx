@@ -12,6 +12,7 @@ import { DataTable } from "@/components/ui/data-table";
 import { useSavings } from "@/context/savingcontext";
 import { displayDateValue } from "@/lib/date";
 import type { Saving } from "@/data/savings";
+import { usePagePermissions } from "@/lib/usePagePermissions";
 
 const savingFields: FormField[] = [
   { name: "member", label: "Name" },
@@ -36,6 +37,8 @@ const savingFields: FormField[] = [
 const createColumns = (
   onEdit: (saving: Saving) => void,
   onDelete: (saving: Saving) => void,
+  canEdit: boolean,
+  canDelete: boolean,
 ): ColumnDef<Saving, unknown>[] => [
   {
     id: "serial",
@@ -108,7 +111,7 @@ const createColumns = (
     meta: { className: "w-[120px] whitespace-nowrap !px-0" },
     cell: ({ row }) => (
       <div className="flex items-center justify-center -space-x-2">
-        <Button
+        {canEdit && <Button
           type="button"
           variant="ghost"
           size="sm"
@@ -120,9 +123,9 @@ const createColumns = (
           }}
         >
           <Pencil className="!size-5" strokeWidth={2.25} aria-hidden="true" />
-        </Button>
+        </Button>}
 
-        <Button
+        {canDelete && <Button
           type="button"
           variant="ghost"
           size="sm"
@@ -134,7 +137,7 @@ const createColumns = (
           }}
         >
           <Trash2 className="!size-5" strokeWidth={2.25} aria-hidden="true" />
-        </Button>
+        </Button>}
       </div>
     ),
   },
@@ -143,6 +146,7 @@ const createColumns = (
 function SavingsPage() {
   const navigate = useNavigate();
   const { showToast } = useToast();
+  const permissions = usePagePermissions("savings");
 
   const { savingRows, setSavingRows, setPreviousSavingRows } = useSavings();
 
@@ -178,6 +182,7 @@ function SavingsPage() {
   };
 
   const saveSaving = (values: Record<string, string | number | boolean>) => {
+    if (editingSaving ? !permissions.canEdit : !permissions.canAdd) return;
     const savingValues = {
       ...values,
       newMember: Number(values.newMember) || 0,
@@ -233,18 +238,19 @@ function SavingsPage() {
 
       <DataTable
         data={savingRows}
+        showImport={permissions.canAdd || permissions.canEdit}
         onDataChange={setSavingRows}
         onImport={handleSavingsImport}
         columns={createColumns((saving) => {
           setEditingSaving(saving);
           setModalOpen(true);
-        }, setDeletingSaving)}
+        }, setDeletingSaving, permissions.canEdit, permissions.canDelete)}
         getRowId={(saving) => saving.id}
         searchKeys={["member", "group", "description"]}
         searchPlaceholder="Search savings..."
         emptyMessage="No savings records found."
         onRowClick={(saving) => navigate(`/savings/${saving.id}`)}
-        toolbarAction={
+        toolbarAction={permissions.canAdd ? (
           <div className="flex flex-wrap items-center justify-end gap-2">
             <Button
               type="button"
@@ -258,7 +264,7 @@ function SavingsPage() {
               Add Saving
             </Button>
           </div>
-        }
+        ) : null}
         tableClassName="min-w-[1490px] table-fixed"
       />
 
@@ -287,7 +293,7 @@ function SavingsPage() {
         }}
         itemName={deletingSaving?.member ?? "this saving record"}
         onConfirm={() => {
-          if (!deletingSaving) return;
+          if (!deletingSaving || !permissions.canDelete) return;
 
           setSavingRows((rows) => rows.filter((saving) => saving.id !== deletingSaving.id));
 

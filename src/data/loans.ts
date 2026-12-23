@@ -16,6 +16,7 @@ export type Loan = {
   emi: number;
   paidPrincipal: number;
   remainingPrincipal: number;
+  lastPaymentDate?: string;
   _historyBatch?: string;
 };
 

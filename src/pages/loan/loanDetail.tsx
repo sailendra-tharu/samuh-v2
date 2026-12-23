@@ -12,6 +12,7 @@ import DeleteConfirmModal from "@/components/delete-confirm-modal";
 import { useToast } from "@/components/use-toast";
 import { useLoans } from "@/context/loancontext";
 import { displayDateValue } from "@/lib/date";
+import { usePagePermissions } from "@/lib/usePagePermissions";
 import type { Loan } from "@/data/loans";
 
 function formatDate(value: string) {
@@ -21,6 +22,7 @@ function formatDate(value: string) {
 const historyFields: FormField[] = [
   { name: "member", label: "Member" },
   { name: "date", label: "Date", type: "date" },
+  { name: "lastPaymentDate", label: "Last payment date", type: "date" },
   { name: "term", label: "Term" },
   {
     name: "status",
@@ -49,6 +51,8 @@ const historyFields: FormField[] = [
 const createPreviousLoanColumns = (
   onEdit: (loan: Loan) => void,
   onDelete: (loan: Loan) => void,
+  canEdit: boolean,
+  canDelete: boolean,
 ): ColumnDef<Loan, unknown>[] => [
   {
     id: "serial",
@@ -150,26 +154,30 @@ const createPreviousLoanColumns = (
     meta: { className: "w-[120px] whitespace-nowrap !px-0" },
     cell: ({ row }) => (
       <div className="flex items-center justify-center -space-x-2">
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          aria-label={`Edit loan ${row.original.id}`}
-          onClick={() => onEdit(row.original)}
-          className="!size-10 p-0 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-900"
-        >
-          <Pencil className="!size-5" strokeWidth={2.25} aria-hidden="true" />
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          aria-label={`Delete loan ${row.original.id}`}
-          onClick={() => onDelete(row.original)}
-          className="!size-10 p-0 text-red-600 hover:bg-red-50 hover:text-red-700"
-        >
-          <Trash2 className="!size-5" strokeWidth={2.25} aria-hidden="true" />
-        </Button>
+        {canEdit && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-label={`Edit loan ${row.original.id}`}
+            onClick={() => onEdit(row.original)}
+            className="!size-10 p-0 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-900"
+          >
+            <Pencil className="!size-5" strokeWidth={2.25} aria-hidden="true" />
+          </Button>
+        )}
+        {canDelete && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-label={`Delete loan ${row.original.id}`}
+            onClick={() => onDelete(row.original)}
+            className="!size-10 p-0 text-red-600 hover:bg-red-50 hover:text-red-700"
+          >
+            <Trash2 className="!size-5" strokeWidth={2.25} aria-hidden="true" />
+          </Button>
+        )}
       </div>
     ),
   },
@@ -179,6 +187,7 @@ function LoanDetailPage() {
   const { loanId } = useParams();
   const navigate = useNavigate();
   const { showToast } = useToast();
+  const permissions = usePagePermissions("loans");
   const { loanRows, setLoanRows, previousLoanRows, setPreviousLoanRows } = useLoans();
   const [editingLoan, setEditingLoan] = useState<Loan | null>(null);
   const [deletingLoan, setDeletingLoan] = useState<Loan | null>(null);
@@ -252,6 +261,7 @@ function LoanDetailPage() {
     .toUpperCase();
 
   const updateLoan = (updatedLoan: Loan) => {
+    if (!permissions.canEdit) return;
     const isHistorical = previousLoanRows.some(
       (item) =>
         item.id === updatedLoan.id &&
@@ -271,6 +281,7 @@ function LoanDetailPage() {
   };
 
   const deleteLoan = (record: Loan) => {
+    if (!permissions.canDelete) return;
     const isHistorical = previousLoanRows.some(
       (item) =>
         item.id === record.id &&
@@ -313,16 +324,21 @@ function LoanDetailPage() {
 
       <DataTable
         data={previousLoans}
-        columns={createPreviousLoanColumns((record) => {
-          setEditingLoan(record);
-          setModalOpen(true);
-        }, setDeletingLoan)}
+        columns={createPreviousLoanColumns(
+          (record) => {
+            setEditingLoan(record);
+            setModalOpen(true);
+          },
+          setDeletingLoan,
+          permissions.canEdit,
+          permissions.canDelete,
+        )}
         getRowId={(record) => record.id}
         emptyMessage="No previous loans found for this member."
         tableClassName="min-w-[1900px] table-fixed"
         showImport={false}
       />
-      <FormModal
+      {permissions.canEdit && <FormModal
         open={modalOpen}
         onOpenChange={setModalOpen}
         title="Edit loan"
@@ -349,8 +365,8 @@ function LoanDetailPage() {
           setEditingLoan(null);
           setModalOpen(false);
         }}
-      />
-      <DeleteConfirmModal
+      />}
+      {permissions.canDelete && <DeleteConfirmModal
         open={deletingLoan !== null}
         onOpenChange={(open) => {
           if (!open) setDeletingLoan(null);
@@ -362,7 +378,7 @@ function LoanDetailPage() {
           showToast("Loan deleted successfully.");
           setDeletingLoan(null);
         }}
-      />
+      />}
     </section>
   );
 }

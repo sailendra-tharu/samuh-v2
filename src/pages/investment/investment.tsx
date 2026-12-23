@@ -7,6 +7,7 @@ import DashboardStatCard from "@/components/dashboardStatCard";
 import FormModal, { type FormField } from "@/components/form-modal";
 import DeleteConfirmModal from "@/components/delete-confirm-modal";
 import { useToast } from "@/components/use-toast";
+import { usePagePermissions } from "@/lib/usePagePermissions";
 import { DataTable } from "@/components/ui/data-table";
 
 type Investment = {
@@ -124,6 +125,8 @@ const investmentFields: FormField[] = [
 const createColumns = (
   onEdit: (investment: Investment) => void,
   onDelete: (investment: Investment) => void,
+  canEdit: boolean,
+  canDelete: boolean,
 ): ColumnDef<Investment, unknown>[] => [
   {
     id: "serial",
@@ -177,7 +180,7 @@ const createColumns = (
     meta: { className: "w-[120px] whitespace-nowrap !px-0" },
     cell: ({ row }) => (
       <div className="flex items-center justify-center -space-x-2">
-        <Button
+        {canEdit && <Button
           type="button"
           variant="ghost"
           size="sm"
@@ -186,8 +189,8 @@ const createColumns = (
           className="!size-10 p-0 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-900"
         >
           <Pencil className="!size-5" strokeWidth={2.25} aria-hidden="true" />
-        </Button>
-        <Button
+        </Button>}
+        {canDelete && <Button
           type="button"
           variant="ghost"
           size="sm"
@@ -196,7 +199,7 @@ const createColumns = (
           className="!size-10 p-0 text-red-600 hover:bg-red-50 hover:text-red-700"
         >
           <Trash2 className="!size-5" strokeWidth={2.25} aria-hidden="true" />
-        </Button>
+        </Button>}
       </div>
     ),
   },
@@ -204,6 +207,7 @@ const createColumns = (
 
 function InvestmentPage() {
   const { showToast } = useToast();
+  const permissions = usePagePermissions("investment");
   const [investmentRows, setInvestmentRows] = useState(investments);
   const [editingInvestment, setEditingInvestment] = useState<Investment | null>(null);
   const [deletingInvestment, setDeletingInvestment] = useState<Investment | null>(null);
@@ -215,6 +219,7 @@ function InvestmentPage() {
   );
   const investorCount = new Set(investmentRows.map((investment) => investment.investor)).size;
   const saveInvestment = (values: Record<string, string | number | boolean>) => {
+    if (editingInvestment ? !permissions.canEdit : !permissions.canAdd) return;
     if (editingInvestment) {
       setInvestmentRows((rows) =>
         rows.map((investment) =>
@@ -251,15 +256,16 @@ function InvestmentPage() {
       </div>
       <DataTable
         data={investmentRows}
+        showImport={permissions.canAdd || permissions.canEdit}
         columns={createColumns((investment) => {
           setEditingInvestment(investment);
           setModalOpen(true);
-        }, setDeletingInvestment)}
+        }, setDeletingInvestment, permissions.canEdit, permissions.canDelete)}
         getRowId={(investment) => investment.id}
         searchKeys={["id", "investor", "group", "description"]}
         searchPlaceholder="Search investments..."
         emptyMessage="No investment records found."
-        toolbarAction={
+        toolbarAction={permissions.canAdd ? (
           <div className="flex flex-wrap items-center justify-end gap-2">
             <Button
               onClick={() => {
@@ -272,7 +278,7 @@ function InvestmentPage() {
               Add Investment
             </Button>
           </div>
-        }
+        ) : null}
         tableClassName="min-w-[1250px] table-fixed"
       />
       <FormModal
@@ -292,7 +298,7 @@ function InvestmentPage() {
         }}
         itemName={deletingInvestment?.id ?? "this investment"}
         onConfirm={() => {
-          if (!deletingInvestment) return;
+          if (!deletingInvestment || !permissions.canDelete) return;
           setInvestmentRows((rows) =>
             rows.filter((investment) => investment.id !== deletingInvestment.id),
           );

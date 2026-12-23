@@ -12,6 +12,7 @@ import DeleteConfirmModal from "@/components/delete-confirm-modal";
 import { useToast } from "@/components/use-toast";
 import { useLoans } from "@/context/loancontext";
 import { displayDateValue } from "@/lib/date";
+import { usePagePermissions } from "@/lib/usePagePermissions";
 
 const loanFields: FormField[] = [
   { name: "member", label: "Member" },
@@ -33,11 +34,14 @@ const loanFields: FormField[] = [
   { name: "emi", label: "EMI", type: "number" },
   { name: "paidPrincipal", label: "Paid principal", type: "number" },
   { name: "remainingPrincipal", label: "Remaining principal", type: "number" },
+  { name: "lastPaymentDate", label: "Last payment date", type: "date" },
 ];
 
 const createColumns = (
   onEdit: (loan: Loan) => void,
   onDelete: (loan: Loan) => void,
+  canEdit: boolean,
+  canDelete: boolean,
 ): ColumnDef<Loan, unknown>[] => [
   {
     id: "serial",
@@ -139,7 +143,7 @@ const createColumns = (
     meta: { className: "w-[120px] whitespace-nowrap !px-0" },
     cell: ({ row }) => (
       <div className="flex items-center justify-center -space-x-2">
-        <Button
+        {canEdit && <Button
           type="button"
           variant="ghost"
           size="sm"
@@ -148,8 +152,8 @@ const createColumns = (
           onClick={() => onEdit(row.original)}
         >
           <Pencil className="!size-5" strokeWidth={2.25} aria-hidden="true" />
-        </Button>
-        <Button
+        </Button>}
+        {canDelete && <Button
           type="button"
           variant="ghost"
           size="sm"
@@ -161,7 +165,7 @@ const createColumns = (
           }}
         >
           <Trash2 className="!size-5" strokeWidth={2.25} aria-hidden="true" />
-        </Button>
+        </Button>}
       </div>
     ),
   },
@@ -178,6 +182,7 @@ const getTermInMonths = (term: string) => {
 function LoanPage() {
   const navigate = useNavigate();
   const { showToast } = useToast();
+  const permissions = usePagePermissions("loans");
   const { loanRows, setLoanRows, setPreviousLoanRows } = useLoans();
   const [editingLoan, setEditingLoan] = useState<Loan | null>(null);
   const [deletingLoan, setDeletingLoan] = useState<Loan | null>(null);
@@ -243,12 +248,14 @@ function LoanPage() {
 
   const saveLoan = (values: Record<string, string | number | boolean>) => {
     if (editingLoan) {
+      if (!permissions.canEdit) return;
       setLoanRows((rows) =>
         rows.map((loan) => (loan.id === editingLoan.id ? ({ ...loan, ...values } as Loan) : loan)),
       );
       showToast("Loan updated successfully.");
       return;
     }
+    if (!permissions.canAdd) return;
     setLoanRows((rows) => [
       ...rows,
       { ...values, id: `LN-${String(Date.now()).slice(-6)}` } as Loan,
@@ -297,18 +304,19 @@ function LoanPage() {
       </div>
       <DataTable
         data={loanRows}
+        showImport={permissions.canAdd || permissions.canEdit}
         onDataChange={setLoanRows}
         onImport={archivePreviousLoans}
         columns={createColumns((loan) => {
           setEditingLoan(loan);
           setModalOpen(true);
-        }, setDeletingLoan)}
+        }, setDeletingLoan, permissions.canEdit, permissions.canDelete)}
         getRowId={(loan) => loan.id}
         searchKeys={["id", "member", "term", "status", "description"]}
         searchPlaceholder="Search loans..."
         emptyMessage="No loan records found."
         onRowClick={(loan) => navigate(`/loans/${loan.id}`)}
-        toolbarAction={
+        toolbarAction={permissions.canAdd ? (
           <div className="flex flex-wrap items-center justify-end gap-2">
             <Button
               onClick={() => {
@@ -321,7 +329,7 @@ function LoanPage() {
               Add Loan
             </Button>
           </div>
-        }
+        ) : null}
         tableClassName="min-w-[1900px] table-fixed"
       />
       <FormModal
@@ -342,7 +350,7 @@ function LoanPage() {
         }}
         itemName={deletingLoan?.id ?? "this loan"}
         onConfirm={() => {
-          if (!deletingLoan) return;
+          if (!deletingLoan || !permissions.canDelete) return;
           setLoanRows((rows) => rows.filter((loan) => loan.id !== deletingLoan.id));
           showToast("Loan deleted successfully.");
           setDeletingLoan(null);

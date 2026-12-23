@@ -1,10 +1,10 @@
 /* eslint-disable react-refresh/only-export-components -- route modules export lazy page references and the router instance. */
 import { lazy } from "react";
-import { createBrowserRouter, Navigate } from "react-router";
+import { createBrowserRouter, Navigate, Outlet } from "react-router";
 
 import { SavingsProvider } from "@/context/savingcontext";
 import { LoanProvider } from "@/context/loancontext";
-import { PrivateRoutes, PublicRoutes } from "@/layout/protectedRoutes";
+import { PermissionRoute, PrivateRoutes, PublicRoutes } from "@/layout/protectedRoutes";
 
 const Login = lazy(() => import("@/pages/auth/login"));
 const Dashboard = lazy(() => import("@/pages/dashboard/dashboard"));
@@ -18,6 +18,8 @@ const Investment = lazy(() => import("@/pages/investment/investment"));
 const ProfitLoss = lazy(() => import("@/pages/profit-loss/profitLoss"));
 const Generate = lazy(() => import("@/pages/generate/generate"));
 const Account = lazy(() => import("@/pages/account/account"));
+const SamuhAccount = lazy(() => import("@/pages/account/samuhAccount.tsx"));
+const AccountSettings = lazy(() => import("@/pages/account/settings.tsx"));
 const AppLayout = lazy(() => import("@/layout/appLayout"));
 const NotFound = lazy(() => import("@/pages/not-found"));
 
@@ -49,47 +51,52 @@ export const router = createBrowserRouter([
         children: [
           {
             path: "/dashboard",
-            element: <Dashboard />,
+            element: <PermissionRoute module="dashboard"><Dashboard /></PermissionRoute>,
           },
           {
             path: "/members",
-            element: <Member />,
+            element: <PermissionRoute module="members"><Member /></PermissionRoute>,
           },
           {
             path: "/members/:memberId",
-            element: <MemberDetail />,
+            element: <PermissionRoute module="members"><MemberDetail /></PermissionRoute>,
           },
           {
             path: "/savings",
-            element: <Savings />,
+            element: <PermissionRoute module="savings"><Savings /></PermissionRoute>,
           },
           {
             path: "/savings/:savingId",
-            element: <SavingDetail />,
+            element: <PermissionRoute module="savings"><SavingDetail /></PermissionRoute>,
           },
           {
             path: "/loans",
-            element: <Loan />,
+            element: <PermissionRoute module="loans"><Loan /></PermissionRoute>,
           },
           {
             path: "/loans/:loanId",
-            element: <LoanDetail />,
+            element: <PermissionRoute module="loans"><LoanDetail /></PermissionRoute>,
           },
           {
             path: "/investment",
-            element: <Investment />,
+            element: <PermissionRoute module="investment"><Investment /></PermissionRoute>,
           },
           {
             path: "/profit-loss",
-            element: <ProfitLoss />,
+            element: <PermissionRoute module="profit-loss"><ProfitLoss /></PermissionRoute>,
           },
           {
             path: "/generate",
-            element: <Generate />,
+            element: <PermissionRoute module="generate"><Generate /></PermissionRoute>,
           },
           {
             path: "/account",
-            element: <Account />,
+            element: <PermissionRoute module="account"><Outlet /></PermissionRoute>,
+            children: [
+              { index: true, element: <Account /> },
+              { path: "samuh", element: <SamuhAccount /> },
+              { path: "settings", element: <AccountSettings /> },
+            ],
           },
         ],
       },

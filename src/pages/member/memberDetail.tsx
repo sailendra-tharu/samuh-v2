@@ -24,6 +24,7 @@ import { Input } from "@/components/ui/input";
 import { DateInput } from "@/components/ui/date-input";
 import { members, type Member } from "@/data/members";
 import { useToast } from "@/components/use-toast";
+import { usePagePermissions } from "@/lib/usePagePermissions";
 
 type DocumentKey = "citizenshipFront" | "citizenshipBack" | "birthCertificate";
 type MemberDocument = { title: string; optional?: boolean; url: string | null; isPdf: boolean };
@@ -45,6 +46,7 @@ function MemberDetailPage() {
   const { memberId } = useParams();
   const navigate = useNavigate();
   const { showToast } = useToast();
+  const permissions = usePagePermissions("members");
   const member = members.find((item) => item.id === memberId);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [documents, setDocuments] = useState<Record<DocumentKey, MemberDocument>>({
@@ -175,7 +177,7 @@ function MemberDetailPage() {
       </div>
 
       <div className="flex items-center gap-6 px-4 pb-1 sm:px-6">
-        <Button
+        {permissions.canEdit && <Button
           type="button"
           variant="ghost"
           onClick={() => photoInputRef.current?.click()}
@@ -194,8 +196,8 @@ function MemberDetailPage() {
           <span className="absolute inset-0 flex items-center justify-center bg-black/45 opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100">
             <Camera size={22} aria-hidden="true" />
           </span>
-        </Button>
-        <Input
+        </Button>}
+        {permissions.canEdit && <Input
           ref={photoInputRef}
           type="file"
           accept="image/*"
@@ -206,7 +208,7 @@ function MemberDetailPage() {
             if (file?.type.startsWith("image/")) setPhotoUrl(URL.createObjectURL(file));
             event.target.value = "";
           }}
-        />
+        />}
         <div className="min-w-0">
           <Text as="h1" size="3xl" weight="bold" className="truncate text-slate-900">
             {visibleMember.name}
@@ -227,7 +229,7 @@ function MemberDetailPage() {
               Member Information
             </Text>
           </div>
-          {isEditing ? (
+          {isEditing && permissions.canEdit ? (
             <div className="flex gap-2">
               <Button
                 type="button"
@@ -249,7 +251,7 @@ function MemberDetailPage() {
                 Save
               </Button>
             </div>
-          ) : (
+          ) : permissions.canEdit ? (
             <Button
               type="button"
               variant="outline"
@@ -259,7 +261,7 @@ function MemberDetailPage() {
               <Pencil size={16} aria-hidden="true" />
               Edit
             </Button>
-          )}
+          ) : null}
         </div>
         <div className="grid gap-x-8 px-5 pb-4 pt-2 sm:grid-cols-2 sm:px-6">
           {details.map(({ label, value, icon: Icon, field }) => (
@@ -322,7 +324,7 @@ function MemberDetailPage() {
                   onClick={() =>
                     document.url
                       ? setPreviewDocument(document)
-                      : documentInputRefs.current[key]?.click()
+                      : permissions.canEdit && documentInputRefs.current[key]?.click()
                   }
                   className="!grid h-28 w-full place-items-center overflow-hidden !rounded-lg !border !border-slate-100 !bg-white !p-0 text-emerald-700 hover:!bg-slate-50 focus-visible:!ring-2 focus-visible:!ring-emerald-500"
                   aria-label={
@@ -351,7 +353,7 @@ function MemberDetailPage() {
                     </div>
                   )}
                 </Button>
-                <Input
+                {permissions.canEdit && <Input
                   ref={(element) => {
                     documentInputRefs.current[key] = element;
                   }}
@@ -363,7 +365,7 @@ function MemberDetailPage() {
                     setDocumentFile(key, event.target.files?.[0]);
                     event.target.value = "";
                   }}
-                />
+                />}
                 <div className="mt-2 flex flex-wrap items-center justify-between gap-1">
                   {document.url ? (
                     <Button
@@ -378,7 +380,7 @@ function MemberDetailPage() {
                   ) : (
                     <span className="px-2.5 text-xs text-slate-400">No file selected</span>
                   )}
-                  <Button
+                  {permissions.canEdit && <Button
                     type="button"
                     variant="outline"
                     onClick={() => documentInputRefs.current[key]?.click()}
@@ -386,8 +388,8 @@ function MemberDetailPage() {
                   >
                     <RefreshCw size={14} />
                     {document.url ? "Replace" : "Upload"}
-                  </Button>
-                  {document.url && (
+                  </Button>}
+                  {permissions.canDelete && document.url && (
                     <Button
                       type="button"
                       variant="outline"

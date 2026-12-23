@@ -10,6 +10,7 @@ import DeleteConfirmModal from "@/components/delete-confirm-modal";
 import { useToast } from "@/components/use-toast";
 import { DataTable } from "@/components/ui/data-table";
 import { members, type Member } from "@/data/members";
+import { usePagePermissions } from "@/lib/usePagePermissions";
 
 const memberFields: FormField[] = [
   { name: "name", label: "Full name", required: true },
@@ -33,6 +34,8 @@ const memberFields: FormField[] = [
 const createMemberColumns = (
   onEdit: (member: Member) => void,
   onDelete: (member: Member) => void,
+  canEdit: boolean,
+  canDelete: boolean,
 ): ColumnDef<Member, unknown>[] => [
   {
     id: "serialNumber",
@@ -69,7 +72,7 @@ const createMemberColumns = (
     meta: { className: "!px-0" },
     cell: ({ row }) => (
       <div className="flex items-center justify-center -space-x-2">
-        <Button
+        {canEdit && <Button
           type="button"
           variant="ghost"
           size="sm"
@@ -78,8 +81,8 @@ const createMemberColumns = (
           onClick={() => onEdit(row.original)}
         >
           <Pencil className="!size-5" strokeWidth={2.25} aria-hidden="true" />
-        </Button>
-        <Button
+        </Button>}
+        {canDelete && <Button
           type="button"
           variant="ghost"
           size="sm"
@@ -88,7 +91,7 @@ const createMemberColumns = (
           onClick={() => onDelete(row.original)}
         >
           <Trash2 className="!size-5" strokeWidth={2.25} aria-hidden="true" />
-        </Button>
+        </Button>}
       </div>
     ),
   },
@@ -97,6 +100,7 @@ const createMemberColumns = (
 function MemberPage() {
   const navigate = useNavigate();
   const { showToast } = useToast();
+  const permissions = usePagePermissions("members");
   const [memberRows, setMemberRows] = useState(members);
   const [editingMember, setEditingMember] = useState<Member | null>(null);
   const [deletingMember, setDeletingMember] = useState<Member | null>(null);
@@ -107,6 +111,7 @@ function MemberPage() {
   };
   const saveMember = (values: Record<string, string | number | boolean>) => {
     if (editingMember) {
+      if (!permissions.canEdit) return;
       setMemberRows((rows) =>
         rows.map((member) =>
           member.id === editingMember.id ? ({ ...member, ...values } as Member) : member,
@@ -115,6 +120,7 @@ function MemberPage() {
       showToast("Member updated successfully.");
       return;
     }
+    if (!permissions.canAdd) return;
     const nextId = `M-${String(Date.now()).slice(-6)}`;
     setMemberRows((rows) => [
       ...rows,
@@ -145,16 +151,17 @@ function MemberPage() {
       </div>
       <DataTable
         data={memberRows}
+        showImport={permissions.canAdd || permissions.canEdit}
         columns={createMemberColumns((member) => {
           setEditingMember(member);
           setModalOpen(true);
-        }, setDeletingMember)}
+        }, setDeletingMember, permissions.canEdit, permissions.canDelete)}
         getRowId={(member) => member.id}
         searchKeys={["id", "name", "email", "phone", "group"]}
         searchPlaceholder="Search members..."
         emptyMessage="No members found."
         onRowClick={(member) => navigate(`/members/${member.id}`)}
-        toolbarAction={
+        toolbarAction={permissions.canAdd ? (
           <div className="flex flex-wrap items-center justify-end gap-2">
             <Button
               onClick={openAddModal}
@@ -164,7 +171,7 @@ function MemberPage() {
               Add Member
             </Button>
           </div>
-        }
+        ) : null}
         tableClassName="min-w-[1050px]"
       />
       <FormModal
@@ -184,7 +191,7 @@ function MemberPage() {
         }}
         itemName={deletingMember?.name ?? "this member"}
         onConfirm={() => {
-          if (!deletingMember) return;
+          if (!deletingMember || !permissions.canDelete) return;
           setMemberRows((rows) => rows.filter((member) => member.id !== deletingMember.id));
           showToast("Member deleted successfully.");
           setDeletingMember(null);

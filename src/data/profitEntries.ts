@@ -7,6 +7,7 @@ export type ProfitEntry = {
 };
 
 export const PROFIT_ENTRIES_KEY = "samuh-profit-entries";
+export const LOSS_ENTRIES_KEY = "samuh-loss-entries";
 
 export const initialProfitEntries: ProfitEntry[] = [
   {
@@ -39,13 +40,37 @@ export const initialProfitEntries: ProfitEntry[] = [
   },
 ];
 
-export function readProfitEntries(): ProfitEntry[] {
+export const initialLossEntries: ProfitEntry[] = [
+  {
+    id: "L-001",
+    date: "2025-11-08",
+    category: "Operating expense",
+    description: "Office supplies and stationery",
+    amount: 1200,
+  },
+  {
+    id: "L-002",
+    date: "2025-11-14",
+    category: "Administrative expense",
+    description: "Monthly administrative costs",
+    amount: 3500,
+  },
+  {
+    id: "L-003",
+    date: "2025-11-22",
+    category: "Maintenance",
+    description: "Office equipment maintenance",
+    amount: 1800,
+  },
+];
+
+function readEntries(key: string, fallback: ProfitEntry[]): ProfitEntry[] {
   try {
-    const stored = localStorage.getItem(PROFIT_ENTRIES_KEY);
-    if (!stored) return initialProfitEntries;
+    const stored = localStorage.getItem(key);
+    if (!stored) return fallback;
 
     const parsed: unknown = JSON.parse(stored);
-    if (!Array.isArray(parsed)) return initialProfitEntries;
+    if (!Array.isArray(parsed)) return fallback;
 
     return parsed.filter(
       (entry): entry is ProfitEntry =>
@@ -58,6 +83,14 @@ export function readProfitEntries(): ProfitEntry[] {
         typeof entry.amount === "number",
     );
   } catch {
-    return initialProfitEntries;
+    return fallback;
   }
+}
+
+export function readProfitEntries(): ProfitEntry[] {
+  return readEntries(PROFIT_ENTRIES_KEY, initialProfitEntries);
+}
+
+export function readLossEntries(): ProfitEntry[] {
+  return readEntries(LOSS_ENTRIES_KEY, initialLossEntries);
 }

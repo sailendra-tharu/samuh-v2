@@ -13,6 +13,7 @@ import { useToast } from "@/components/use-toast";
 import { useSavings } from "@/context/savingcontext";
 import type { Saving } from "@/data/savings";
 import { displayDateValue } from "@/lib/date";
+import { usePagePermissions } from "@/lib/usePagePermissions";
 
 function formatDate(value: string) {
   return displayDateValue(value);
@@ -61,6 +62,8 @@ const historyFields: FormField[] = [
 const createPreviousSavingColumns = (
   onEdit: (saving: Saving) => void,
   onDelete: (saving: Saving) => void,
+  canEdit: boolean,
+  canDelete: boolean,
 ): ColumnDef<Saving, unknown>[] => [
   {
     id: "serial",
@@ -133,7 +136,7 @@ const createPreviousSavingColumns = (
     meta: { className: "w-[120px] whitespace-nowrap !px-0" },
     cell: ({ row }) => (
       <div className="flex items-center justify-center -space-x-2">
-        <Button
+        {canEdit && <Button
           type="button"
           variant="ghost"
           size="sm"
@@ -142,9 +145,9 @@ const createPreviousSavingColumns = (
           className="!size-10 p-0 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-900"
         >
           <Pencil className="!size-5" strokeWidth={2.25} aria-hidden="true" />
-        </Button>
+        </Button>}
 
-        <Button
+        {canDelete && <Button
           type="button"
           variant="ghost"
           size="sm"
@@ -153,7 +156,7 @@ const createPreviousSavingColumns = (
           className="!size-10 p-0 text-red-600 hover:bg-red-50 hover:text-red-700"
         >
           <Trash2 className="!size-5" strokeWidth={2.25} aria-hidden="true" />
-        </Button>
+        </Button>}
       </div>
     ),
   },
@@ -163,6 +166,7 @@ function SavingDetailPage() {
   const { savingId } = useParams();
   const navigate = useNavigate();
   const { showToast } = useToast();
+  const permissions = usePagePermissions("savings");
 
   const { savingRows, setSavingRows, previousSavingRows, setPreviousSavingRows } = useSavings();
 
@@ -214,6 +218,7 @@ function SavingDetailPage() {
     .toUpperCase();
 
   const updateSaving = (updatedSaving: Saving) => {
+    if (!permissions.canEdit) return;
     const isHistorical = previousSavingRows.some(
       (item) =>
         item.id === updatedSaving.id &&
@@ -241,6 +246,7 @@ function SavingDetailPage() {
   };
 
   const deleteSaving = (record: Saving) => {
+    if (!permissions.canDelete) return;
     const isHistorical = previousSavingRows.some(
       (item) =>
         item.id === record.id &&
@@ -299,7 +305,7 @@ function SavingDetailPage() {
           columns={createPreviousSavingColumns((record) => {
             setEditingSaving(record);
             setModalOpen(true);
-          }, setDeletingSaving)}
+          }, setDeletingSaving, permissions.canEdit, permissions.canDelete)}
           getRowId={(record) => record.id}
           emptyMessage="No previous savings records found for this member."
           tableClassName="min-w-[1490px] table-fixed"
@@ -307,7 +313,7 @@ function SavingDetailPage() {
         />
       </div>
 
-      <FormModal
+      {permissions.canEdit && <FormModal
         open={modalOpen}
         onOpenChange={setModalOpen}
         title="Edit saving"
@@ -341,9 +347,9 @@ function SavingDetailPage() {
           setEditingSaving(null);
           setModalOpen(false);
         }}
-      />
+      />}
 
-      <DeleteConfirmModal
+      {permissions.canDelete && <DeleteConfirmModal
         open={deletingSaving !== null}
         onOpenChange={(open) => {
           if (!open) setDeletingSaving(null);
@@ -357,7 +363,7 @@ function SavingDetailPage() {
           showToast("Saving record deleted successfully.");
           setDeletingSaving(null);
         }}
-      />
+      />}
     </section>
   );
 }

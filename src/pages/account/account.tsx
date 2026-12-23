@@ -1,12 +1,18 @@
-import { useState, type FormEvent } from "react";
-import { AtSign, BadgeCheck, CircleUserRound, Save, ShieldCheck } from "lucide-react";
+import { useMemo, useState, type FormEvent } from "react";
+import { AtSign, BadgeCheck, CircleUserRound, Save, ShieldCheck, TrendingUp, Wallet } from "lucide-react";
 
 import { Button } from "@/components/button";
+import DashboardStatCard from "@/components/dashboardStatCard";
 import Text from "@/components/text";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/use-toast";
 import { useAuth } from "@/provider/useAuth";
+import { readLossEntries, readProfitEntries } from "@/data/profitEntries";
+
+function formatCurrency(value: number) {
+  return new Intl.NumberFormat("en-NP", { maximumFractionDigits: 2 }).format(value);
+}
 
 function AccountPage() {
   const { user, updateUser } = useAuth();
@@ -15,6 +21,25 @@ function AccountPage() {
   const name = typeof user?.name === "string" ? user.name : "";
   const [displayName, setDisplayName] = useState(name);
   const [accountEmail, setAccountEmail] = useState(email);
+  const selectedYear = new Date().getFullYear();
+  const profitEntries = useMemo(() => readProfitEntries(), []);
+  const lossEntries = useMemo(() => readLossEntries(), []);
+
+  const annualProfit = profitEntries
+    .filter((entry) => Number(entry.date.slice(0, 4)) === selectedYear)
+    .reduce((total, entry) => total + entry.amount, 0);
+  const annualLoss = lossEntries
+    .filter((entry) => Number(entry.date.slice(0, 4)) === selectedYear)
+    .reduce((total, entry) => total + entry.amount, 0);
+  const annualNetProfit = Math.max(0, annualProfit - annualLoss);
+  const currentMonth = new Date().toISOString().slice(0, 7);
+  const monthlyProfit = profitEntries
+    .filter((entry) => entry.date.startsWith(currentMonth))
+    .reduce((total, entry) => total + entry.amount, 0);
+  const monthlyLoss = lossEntries
+    .filter((entry) => entry.date.startsWith(currentMonth))
+    .reduce((total, entry) => total + entry.amount, 0);
+  const monthlyNetProfit = monthlyProfit - monthlyLoss;
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -25,15 +50,21 @@ function AccountPage() {
   const accountLabel = displayName.trim() || accountEmail.split("@")[0] || "Admin";
 
   return (
-    <section className="mx-auto w-full max-w-4xl space-y-6 text-left" aria-label="Account">
-      <div>
-        <Text as="h2" size="2xl" weight="bold" className="text-heading">
-          Account settings
-        </Text>
-        <Text className="mt-1 text-slate-500">
-          Manage your profile information and review your sign-in details.
-        </Text>
-      </div>
+    <section className="mx-auto w-full space-y-6 text-left" aria-label="Account">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <DashboardStatCard
+            icon={TrendingUp}
+            value={`Rs. ${formatCurrency(annualNetProfit)}`}
+            label="Total profit"
+            iconContainerClassName="bg-emerald-100 text-emerald-700"
+          />
+          <DashboardStatCard
+            icon={Wallet}
+            value={`Rs. ${formatCurrency(monthlyNetProfit)}`}
+            label="Monthly profit"
+            iconContainerClassName="bg-sky-100 text-sky-700"
+          />
+        </div>
 
       <Card className="overflow-hidden rounded-2xl border border-slate-200 bg-white !p-0 shadow-sm">
         <div className="flex items-center gap-4 bg-gradient-to-r from-emerald-700 to-emerald-600 px-6 py-7 text-white sm:px-8">
@@ -76,10 +107,6 @@ function AccountPage() {
                 autoComplete="email"
               />
             </label>
-            <div className="flex flex-col gap-3 rounded-xl border border-emerald-100 bg-emerald-50/70 p-4 text-sm text-emerald-900 sm:flex-row sm:items-center">
-              <ShieldCheck className="size-5 shrink-0" aria-hidden="true" />
-              <p>Password and authentication are managed by the sign-in provider. This page does not change your password.</p>
-            </div>
             <div className="flex justify-end border-t border-slate-100 pt-4">
               <Button type="submit" className="gap-2 !bg-emerald-600 text-white hover:!bg-emerald-700">
                 <Save size={16} aria-hidden="true" /> Save profile

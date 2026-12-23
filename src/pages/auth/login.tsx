@@ -13,6 +13,7 @@ import { userSchema, type User } from "@/schema/auth";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ControllerField } from "@/components/controller";
 import { useAuth } from "@/provider/useAuth";
+import { getRoleForEmail } from "@/lib/permissions";
 
 function Login() {
   const [showPassword, setShowPassword] = useState(false);
@@ -33,6 +34,7 @@ function Login() {
 
   const onSubmit = (data: User) => {
     // Temporary local sign-in until the authentication API is available.
+    getRoleForEmail(data.email);
     login({ email: data.email }, "temporary-local-session");
     navigate("/dashboard", { replace: true });
   };
