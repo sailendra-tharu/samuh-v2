@@ -20,9 +20,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
     return null;
   });
 
-  const login = useCallback((userData: AuthUser, token: string) => {
+  const login = useCallback((userData: AuthUser, token?: string) => {
     localStorage.setItem("user", JSON.stringify(userData));
-    localStorage.setItem("token", token);
+    if (token) {
+      localStorage.setItem("token", token);
+    } else {
+      localStorage.removeItem("token");
+    }
     setUser(userData);
   }, []);
 

@@ -1,3 +1,4 @@
+
 export const permissionModules = [
   { key: "dashboard", label: "Dashboard" },
   { key: "members", label: "Members" },
@@ -9,26 +10,61 @@ export const permissionModules = [
   { key: "account", label: "Account" },
 ] as const;
 
-export type PermissionModule = (typeof permissionModules)[number]["key"];
-export type PermissionAction = "view" | "add" | "edit" | "delete";
-export type ModulePermissions = Record<PermissionAction, boolean>;
-export type UserPermissions = Record<PermissionModule, ModulePermissions>;
-export type ManagedUserPermission = { email: string; permissions: UserPermissions };
+// Fixed administrator email
+const ADMIN_EMAIL = "support.hamrosamuh@gmail.com";
 
-type PermissionConfig = { adminEmail: string; users: ManagedUserPermission[] };
+export type PermissionModule =
+  (typeof permissionModules)[number]["key"];
+
+export type PermissionAction = "view" | "add" | "edit" | "delete";
+
+export type ModulePermissions = Record<PermissionAction, boolean>;
+
+export type UserPermissions = Record<PermissionModule, ModulePermissions>;
+
+export type ManagedUserPermission = {
+  email: string;
+  permissions: UserPermissions;
+};
+
+type PermissionConfig = {
+  adminEmail: string;
+  users: ManagedUserPermission[];
+};
 
 const STORAGE_KEY = "samuh-user-permissions";
-const actions: PermissionAction[] = ["view", "add", "edit", "delete"];
 
+const actions: PermissionAction[] = [
+  "view",
+  "add",
+  "edit",
+  "delete",
+];
+
+// Normalize email
+function normalizeEmail(email: string): string {
+  return email.trim().toLowerCase();
+}
+
+// Create empty permissions for all modules
 export function createEmptyPermissions(): UserPermissions {
   return Object.fromEntries(
-    permissionModules.map(({ key }) => [key, Object.fromEntries(actions.map((action) => [action, false]))]),
+    permissionModules.map(({ key }) => [
+      key,
+      Object.fromEntries(
+        actions.map((action) => [action, false])
+      ),
+    ])
   ) as UserPermissions;
 }
 
+// Read permission configuration
 function readConfig(): PermissionConfig {
   try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
+    const parsed: unknown = JSON.parse(
+      localStorage.getItem(STORAGE_KEY) ?? "null"
+    );
+
     if (
       parsed &&
       typeof parsed === "object" &&
@@ -40,49 +76,86 @@ function readConfig(): PermissionConfig {
       return parsed as PermissionConfig;
     }
   } catch {
-    // Ignore malformed local settings and use a clean default.
+    // Ignore malformed local settings
   }
-  return { adminEmail: "", users: [] };
+
+  return {
+    adminEmail: ADMIN_EMAIL,
+    users: [],
+  };
 }
 
-function writeConfig(config: PermissionConfig) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+// Save permission configuration
+function writeConfig(config: PermissionConfig): void {
+  localStorage.setItem(
+    STORAGE_KEY,
+    JSON.stringify(config)
+  );
 }
 
-export function getRoleForEmail(email: string): "admin" | "member" {
-  const normalizedEmail = email.trim().toLowerCase();
-  const config = readConfig();
-  if (!config.adminEmail && normalizedEmail) {
-    config.adminEmail = normalizedEmail;
-    writeConfig(config);
-  }
-  return config.adminEmail === normalizedEmail ? "admin" : "member";
+// Get user role
+export function getRoleForEmail(
+  email: string
+): "admin" | "member" {
+  return normalizeEmail(email) === normalizeEmail(ADMIN_EMAIL)
+    ? "admin"
+    : "member";
 }
 
+// Get all managed users
 export function getManagedUsers(): ManagedUserPermission[] {
   return readConfig().users;
 }
 
-export function saveManagedUsers(users: ManagedUserPermission[]) {
+// Save managed users
+export function saveManagedUsers(
+  users: ManagedUserPermission[]
+): void {
   const config = readConfig();
-  writeConfig({ ...config, users });
+
+  writeConfig({
+    ...config,
+    adminEmail: ADMIN_EMAIL,
+    users: users.filter(
+      (user) =>
+        normalizeEmail(user.email) !== normalizeEmail(ADMIN_EMAIL)
+    ),
+  });
 }
 
+// Check module and action permission
 export function canAccess(
   user: Record<string, unknown> | null,
   module: PermissionModule,
-  action: PermissionAction = "view",
+  action: PermissionAction = "view"
 ): boolean {
-  if (!user) return false;
-  const email = typeof user.email === "string" ? user.email.trim().toLowerCase() : "";
+  if (!user || typeof user.email !== "string") {
+    return false;
+  }
+
+  const email = normalizeEmail(user.email);
+
+  // Admin has full access to everything
+  if (email === normalizeEmail(ADMIN_EMAIL)) {
+    return true;
+  }
+
   const config = readConfig();
-  if (email && config.adminEmail === email) return true;
-  const assignedUser = config.users.find((entry) => entry.email.toLowerCase() === email);
-  return assignedUser?.permissions[module]?.[action] ?? false;
+
+  const assignedUser = config.users.find(
+    (entry) => normalizeEmail(entry.email) === email
+  );
+
+  return assignedUser?.permissions?.[module]?.[action] ?? false;
 }
 
-export function isAdministrator(user: Record<string, unknown> | null): boolean {
-  if (!user || typeof user.email !== "string") return false;
-  const config = readConfig();
-  return config.adminEmail === user.email.trim().toLowerCase();
+// Check whether user is administrator
+export function isAdministrator(
+  user: Record<string, unknown> | null
+): boolean {
+  if (!user || typeof user.email !== "string") {
+    return false;
+  }
+
+  return normalizeEmail(user.email) === normalizeEmail(ADMIN_EMAIL);
 }

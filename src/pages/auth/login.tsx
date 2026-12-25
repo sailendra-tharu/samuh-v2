@@ -1,24 +1,25 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Mail, Lock, Eye, EyeOff } from "lucide-react";
-import { useNavigate } from "react-router";
 
 import logo from "@/assets/logo.webp";
 import loginBackground from "@/assets/login.webp";
+
 import Text from "@/components/text";
 import { Button } from "@/components/button";
 import { loginCards } from "@/data/logincard";
 import LoginCard from "@/components/logincard";
+
+import { useLogin } from "@/hook/login";
+import { useToast } from "@/components/use-toast";
 import { userSchema, type User } from "@/schema/auth";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ControllerField } from "@/components/controller";
-import { useAuth } from "@/provider/useAuth";
-import { getRoleForEmail } from "@/lib/permissions";
 
 function Login() {
   const [showPassword, setShowPassword] = useState(false);
-  const navigate = useNavigate();
-  const { login } = useAuth();
+  const loginMutation = useLogin();
+  const { showToast } = useToast();
 
   const {
     control,
@@ -32,11 +33,15 @@ function Login() {
     },
   });
 
-  const onSubmit = (data: User) => {
-    // Temporary local sign-in until the authentication API is available.
-    getRoleForEmail(data.email);
-    login({ email: data.email }, "temporary-local-session");
-    navigate("/dashboard", { replace: true });
+  const onSubmit = async (data: User) => {
+    try {
+      await loginMutation.mutateAsync(data);
+    } catch (error) {
+      showToast(
+        error instanceof Error ? error.message : "Login failed",
+        "error",
+      );
+    }
   };
 
   return (
