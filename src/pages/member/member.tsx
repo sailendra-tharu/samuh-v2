@@ -24,7 +24,16 @@ const memberFields: FormField[] = [
   { name: "phone", label: "Phone", type: "tel", required: true },
   { name: "dob", label: "Date of birth", type: "date", required: true },
   { name: "joined", label: "Join date", type: "date", required: true },
-  { name: "group", label: "Group", required: true },
+  {
+    name: "group",
+    label: "Group",
+    type: "select",
+    required: true,
+    options: [
+      { label: "Primary", value: "Primary" },
+      { label: "Secondary", value: "Secondary" },
+    ],
+  },
 ];
 
 function MemberPage() {
