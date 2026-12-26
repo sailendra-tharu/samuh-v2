@@ -12,7 +12,7 @@ import LoginCard from "@/components/logincard";
 
 import { useLogin } from "@/hook/login";
 import { useToast } from "@/components/use-toast";
-import { userSchema, type User } from "@/schema/auth";
+import { LoginSchema, type User } from "@/schema/auth";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ControllerField } from "@/components/controller";
 
@@ -26,7 +26,7 @@ function Login() {
     handleSubmit,
     formState: { isSubmitting },
   } = useForm<User>({
-    resolver: zodResolver(userSchema),
+    resolver: zodResolver(LoginSchema),
     defaultValues: {
       email: "",
       password: "",
