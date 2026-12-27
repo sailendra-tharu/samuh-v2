@@ -13,6 +13,7 @@ import { useToast } from "@/components/use-toast";
 import { useSavings } from "@/context/savingcontext";
 import type { Saving } from "@/data/savings";
 import { displayDateValue } from "@/lib/date";
+import { useDeleteSaving, useGetSavings, useUpdateSaving } from "@/hook/savings";
 import { usePagePermissions } from "@/lib/usePagePermissions";
 
 function formatDate(value: string) {
@@ -168,14 +169,17 @@ function SavingDetailPage() {
   const { showToast } = useToast();
   const permissions = usePagePermissions("savings");
 
-  const { savingRows, setSavingRows, previousSavingRows, setPreviousSavingRows } = useSavings();
+  const { previousSavingRows, setPreviousSavingRows } = useSavings();
+  const savingsQuery = useGetSavings();
+  const updateSavingMutation = useUpdateSaving();
+  const deleteSavingMutation = useDeleteSaving();
 
   const [editingSaving, setEditingSaving] = useState<Saving | null>(null);
   const [deletingSaving, setDeletingSaving] = useState<Saving | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
 
   // Find the selected current saving record.
-  const saving = savingRows.find((item) => item.id === savingId);
+  const saving = savingsQuery.data?.find((item) => item.id === savingId);
   const previousSavings = useMemo(() => {
     if (!saving) return [];
 
@@ -186,8 +190,13 @@ function SavingDetailPage() {
   }, [saving, previousSavingRows]);
 
   if (!saving) {
+    const message = savingsQuery.isLoading
+      ? "Loading saving record..."
+      : savingsQuery.isError
+        ? savingsQuery.error.message || "Unable to load savings."
+        : "This savings record may have been removed or the link is invalid.";
     return (
-      <section className="space-y-5" aria-label="Saving not found">
+      <section className="space-y-5" aria-label="Saving details">
         <Button
           type="button"
           variant="outline"
@@ -200,11 +209,16 @@ function SavingDetailPage() {
 
         <Card className="p-8 text-center">
           <Text as="h2" size="xl" weight="semibold" className="text-heading">
-            Saving not found
+            {savingsQuery.isLoading ? "Loading saving" : "Saving not found"}
           </Text>
           <Text className="mt-2 text-slate-500">
-            This savings record may have been removed or the link is invalid.
+            {message}
           </Text>
+          {savingsQuery.isError && (
+            <Button type="button" variant="outline" className="mt-4" onClick={() => savingsQuery.refetch()}>
+              Try again
+            </Button>
+          )}
         </Card>
       </section>
     );
@@ -221,26 +235,48 @@ function SavingDetailPage() {
     if (!permissions.canEdit) return;
     const isHistorical = previousSavingRows.some(
       (item) =>
-        item.id === updatedSaving.id &&
-        item.member === updatedSaving.member &&
-        item._historyBatch === updatedSaving._historyBatch,
+        item.id === editingSaving?.id &&
+        item.member === editingSaving.member &&
+        item._historyBatch === editingSaving._historyBatch,
     );
 
     if (isHistorical) {
       setPreviousSavingRows((rows) =>
         rows.map((row) =>
-          row.id === updatedSaving.id &&
-          row.member === updatedSaving.member &&
-          row._historyBatch === updatedSaving._historyBatch
+          row.id === editingSaving?.id &&
+          row.member === editingSaving.member &&
+          row._historyBatch === editingSaving._historyBatch
             ? updatedSaving
             : row,
         ),
       );
+      showToast("Saving record updated successfully.");
+      setEditingSaving(null);
+      setModalOpen(false);
     } else {
-      setSavingRows((rows) =>
-        rows.map((row) =>
-          row.id === updatedSaving.id && row.member === updatedSaving.member ? updatedSaving : row,
-        ),
+      updateSavingMutation.mutate(
+        {
+          id: updatedSaving.id,
+          savingData: {
+            member: updatedSaving.member,
+            group: updatedSaving.group,
+            date: updatedSaving.date,
+            newMember: updatedSaving.newMember,
+            description: updatedSaving.description,
+            fine: updatedSaving.fine,
+            finePaid: updatedSaving.finePaid,
+            payment: updatedSaving.payment,
+            interest: updatedSaving.interest,
+          },
+        },
+        {
+          onSuccess: () => {
+            showToast("Saving record updated successfully.");
+            setEditingSaving(null);
+            setModalOpen(false);
+          },
+          onError: (error) => showToast(error.message || "Unable to update saving record.", "error"),
+        },
       );
     }
   };
@@ -265,10 +301,16 @@ function SavingDetailPage() {
             ),
         ),
       );
+      showToast("Saving record deleted successfully.");
+      setDeletingSaving(null);
     } else {
-      setSavingRows((rows) =>
-        rows.filter((item) => !(item.id === record.id && item.member === record.member)),
-      );
+      deleteSavingMutation.mutate(record.id, {
+        onSuccess: () => {
+          showToast("Saving record deleted successfully.");
+          setDeletingSaving(null);
+        },
+        onError: (error) => showToast(error.message || "Unable to delete saving record.", "error"),
+      });
     }
   };
 
@@ -339,10 +381,6 @@ function SavingDetailPage() {
           } as Saving;
 
           updateSaving(updatedSaving);
-
-          showToast("Saving record updated successfully.");
-          setEditingSaving(null);
-          setModalOpen(false);
         }}
       />}
 
@@ -356,9 +394,6 @@ function SavingDetailPage() {
           if (!deletingSaving) return;
 
           deleteSaving(deletingSaving);
-
-          showToast("Saving record deleted successfully.");
-          setDeletingSaving(null);
         }}
       />}
     </section>

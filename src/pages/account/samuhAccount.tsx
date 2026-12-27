@@ -8,6 +8,7 @@ import {
 
 import DashboardStatCard from "@/components/dashboardStatCard";
 import { useSavings } from "@/context/savingcontext";
+import { useGetSavings } from "@/hook/savings";
 import { members } from "@/data/members";
 import { readDepartedMemberIds, writeDepartedMemberIds } from "@/lib/departedMembers";
 
@@ -36,7 +37,8 @@ function formatAmount(value: number) {
 }
 
 function SamuhAccountPage() {
-  const { savingRows, previousSavingRows } = useSavings();
+  const { previousSavingRows } = useSavings();
+  const { data: savingRows = [] } = useGetSavings();
   const [transactions] = useState<FundTransaction[]>(readFundTransactions);
   const [departedMemberIds, setDepartedMemberIds] = useState<string[]>(readDepartedMemberIds);
   const [memberSearch, setMemberSearch] = useState("");

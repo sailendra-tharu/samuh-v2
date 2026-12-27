@@ -7,7 +7,7 @@ import { Card } from "@/components/ui/card";
 import type { Loan } from "@/data/loans";
 import type { Saving } from "@/data/savings";
 import { useLoans } from "@/context/loancontext";
-import { useSavings } from "@/context/savingcontext";
+import { useGetSavings } from "@/hook/savings";
 import { members } from "@/data/members";
 import { readDepartedMemberIds } from "@/lib/departedMembers";
 import {
@@ -31,7 +31,7 @@ type GeneratedReport = {
 };
 
 function GeneratePage() {
-  const { savingRows } = useSavings();
+  const { data: savingRows = [] } = useGetSavings();
   const { loanRows } = useLoans();
   const [isGenerating, setIsGenerating] = useState(false);
   const [message, setMessage] = useState("");

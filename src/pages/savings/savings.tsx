@@ -9,9 +9,15 @@ import FormModal, { type FormField } from "@/components/form-modal";
 import DeleteConfirmModal from "@/components/delete-confirm-modal";
 import { useToast } from "@/components/use-toast";
 import { DataTable } from "@/components/ui/data-table";
-import { useSavings } from "@/context/savingcontext";
 import { displayDateValue } from "@/lib/date";
 import type { Saving } from "@/data/savings";
+import {
+  useCreateSaving,
+  useDeleteSaving,
+  useGetSavings,
+  useUpdateSaving,
+} from "@/hook/savings";
+import type { SavingPayload } from "@/api/savings";
 import { usePagePermissions } from "@/lib/usePagePermissions";
 
 const savingFields: FormField[] = [
@@ -33,6 +39,20 @@ const savingFields: FormField[] = [
   { name: "payment", label: "Payment", type: "number" },
   { name: "interest", label: "Interest", type: "number" },
 ];
+
+function toSavingPayload(values: Record<string, string | number | boolean>): SavingPayload {
+  return {
+    member: String(values.member ?? ""),
+    group: String(values.group ?? ""),
+    date: String(values.date ?? ""),
+    newMember: Number(values.newMember) || 0,
+    description: String(values.description ?? ""),
+    fine: Number(values.fine) || 0,
+    finePaid: Number(values.finePaid) || 0,
+    payment: Number(values.payment) || 0,
+    interest: Number(values.interest) || 0,
+  };
+}
 
 const createColumns = (
   onEdit: (saving: Saving) => void,
@@ -148,67 +168,42 @@ function SavingsPage() {
   const { showToast } = useToast();
   const permissions = usePagePermissions("savings");
 
-  const { savingRows, setSavingRows, setPreviousSavingRows } = useSavings();
+  const savingsQuery = useGetSavings();
+  const createSavingMutation = useCreateSaving();
+  const updateSavingMutation = useUpdateSaving();
+  const deleteSavingMutation = useDeleteSaving();
+  const savingRows = savingsQuery.data ?? [];
 
   const [editingSaving, setEditingSaving] = useState<Saving | null>(null);
   const [deletingSaving, setDeletingSaving] = useState<Saving | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
 
-  // Preserve the currently displayed records before replacing them
-  // with records imported from a new file.
-  const handleSavingsImport = (previousCurrentRows: Saving[], newRows: Saving[]) => {
-    if (previousCurrentRows.length === 0) return;
-
-    const batchId = `sav-import-${Date.now()}`;
-    const archivedRows = previousCurrentRows.map((record) =>
-      record._historyBatch ? record : { ...record, _historyBatch: batchId },
-    );
-
-    setPreviousSavingRows((previous) => {
-      const combined = [...previous, ...archivedRows];
-      return Array.from(
-        new Map(
-          combined.map((record) => [
-            record._historyBatch
-              ? `${record._historyBatch}|${record.id}|${record.member}|${record.date}|${record.description}`
-              : `${record.id}|${record.member}|${record.date}|${record.description}`,
-            record,
-          ]),
-        ).values(),
-      );
-    });
-
-    void newRows;
-  };
-
   const saveSaving = (values: Record<string, string | number | boolean>) => {
     if (editingSaving ? !permissions.canEdit : !permissions.canAdd) return;
-    const savingValues = {
-      ...values,
-      newMember: Number(values.newMember) || 0,
-    };
+    const savingData = toSavingPayload(values);
 
     if (editingSaving) {
-      setSavingRows((rows) =>
-        rows.map((saving) =>
-          saving.id === editingSaving.id ? ({ ...saving, ...savingValues } as Saving) : saving,
-        ),
+      updateSavingMutation.mutate(
+        { id: editingSaving.id, savingData },
+        {
+          onSuccess: () => {
+            showToast("Saving record updated successfully.");
+            setEditingSaving(null);
+            setModalOpen(false);
+          },
+          onError: (error) => showToast(error.message || "Unable to update saving record.", "error"),
+        },
       );
-
-      showToast("Saving record updated successfully.");
-      setEditingSaving(null);
       return;
     }
 
-    setSavingRows((rows) => [
-      ...rows,
-      {
-        ...savingValues,
-        id: `SAV-${String(Date.now()).slice(-6)}`,
-      } as Saving,
-    ]);
-
-    showToast("Saving record added successfully.");
+    createSavingMutation.mutate(savingData, {
+      onSuccess: () => {
+        showToast("Saving record added successfully.");
+        setModalOpen(false);
+      },
+      onError: (error) => showToast(error.message || "Unable to add saving record.", "error"),
+    });
   };
   return (
     <section className="space-y-6 text-left" aria-label="Savings">
@@ -239,8 +234,27 @@ function SavingsPage() {
       <DataTable
         data={savingRows}
         showImport={permissions.canAdd || permissions.canEdit}
-        onDataChange={setSavingRows}
-        onImport={handleSavingsImport}
+        onDataChange={(rows) => {
+          void Promise.all(
+            rows.map((row) =>
+              createSavingMutation.mutateAsync({
+                member: row.member,
+                group: row.group,
+                date: row.date,
+                newMember: Number(row.newMember) || 0,
+                description: row.description,
+                fine: Number(row.fine) || 0,
+                finePaid: Number(row.finePaid) || 0,
+                payment: Number(row.payment) || 0,
+                interest: Number(row.interest) || 0,
+              }),
+            ),
+          )
+            .then(() => showToast("Savings imported successfully."))
+            .catch((error: Error) =>
+              showToast(error.message || "Unable to import savings.", "error"),
+            );
+        }}
         columns={createColumns((saving) => {
           setEditingSaving(saving);
           setModalOpen(true);
@@ -248,7 +262,7 @@ function SavingsPage() {
         getRowId={(saving) => saving.id}
         searchKeys={["member", "group", "description"]}
         searchPlaceholder="Search savings..."
-        emptyMessage="No savings records found."
+        emptyMessage={savingsQuery.isLoading ? "Loading savings..." : "No savings records found."}
         onRowClick={(saving) => navigate(`/savings/${saving.id}`)}
         toolbarAction={permissions.canAdd ? (
           <div className="flex flex-wrap items-center justify-end gap-2">
@@ -294,13 +308,23 @@ function SavingsPage() {
         itemName={deletingSaving?.member ?? "this saving record"}
         onConfirm={() => {
           if (!deletingSaving || !permissions.canDelete) return;
-
-          setSavingRows((rows) => rows.filter((saving) => saving.id !== deletingSaving.id));
-
-          showToast("Saving record deleted successfully.");
-          setDeletingSaving(null);
+          deleteSavingMutation.mutate(deletingSaving.id, {
+            onSuccess: () => {
+              showToast("Saving record deleted successfully.");
+              setDeletingSaving(null);
+            },
+            onError: (error) => showToast(error.message || "Unable to delete saving record.", "error"),
+          });
         }}
       />
+      {savingsQuery.isError && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+          <span>{savingsQuery.error.message || "Unable to load savings."}</span>
+          <Button type="button" variant="outline" onClick={() => savingsQuery.refetch()}>
+            Try again
+          </Button>
+        </div>
+      )}
     </section>
   );
 }
