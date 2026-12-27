@@ -1,4 +1,3 @@
-import { useState } from "react";
 import {
   Banknote,
   ChartNoAxesCombined,
@@ -17,16 +16,71 @@ import { ChartBarMultiple } from "@/pages/dashboard/barcharts";
 import DashboardMetricsLineChart from "@/pages/dashboard/financialLineChart";
 import { ChartPieSavingsLoans } from "@/pages/dashboard/piecharts";
 import TopContributorsCard from "@/pages/dashboard/topContributorsCard";
-import { readProfitEntries } from "@/data/profitEntries";
+import { readLossEntries, readProfitEntries } from "@/data/profitEntries";
+import { useGetMembers } from "@/hook/members";
+import { useGetSavings } from "@/hook/savings";
+import { useGetLoans } from "@/hook/loans";
 
 function Dashboard() {
-  const [profitEntries] = useState(readProfitEntries);
+  const membersQuery = useGetMembers();
+  const savingsQuery = useGetSavings();
+  const loansQuery = useGetLoans();
+  const profitEntries = readProfitEntries();
+  const lossEntries = readLossEntries();
+  const members = membersQuery.data ?? [];
+  const savings = savingsQuery.data ?? [];
+  const loans = loansQuery.data ?? [];
   const today = new Date();
   const currentMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
   const currentMonthProfit = profitEntries
     .filter((entry) => entry.date.slice(0, 7) === currentMonth)
     .reduce((total, entry) => total + entry.amount, 0);
   const totalProfit = profitEntries.reduce((total, entry) => total + entry.amount, 0);
+  const totalSavings = savings.reduce((total, saving) => total + saving.payment, 0);
+  const savingsFinesPaid = savings.reduce((total, saving) => total + saving.finePaid, 0);
+  const totalLoanIssued = loans.reduce((total, loan) => total + loan.principal, 0);
+  const outstandingBalance = loans.reduce((total, loan) => total + loan.remainingPrincipal, 0);
+  const loanRepayments = loans.reduce(
+    (total, loan) => total + loan.paidPrincipal + loan.renewalPaid + loan.finePaid,
+    0,
+  );
+  const totalCollection = totalSavings + savingsFinesPaid + loanRepayments;
+  const totalLoss = lossEntries.reduce((total, entry) => total + entry.amount, 0);
+  const chartMonths = Array.from({ length: 6 }, (_, index) => {
+    const date = new Date(today.getFullYear(), today.getMonth() - (5 - index), 1);
+    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+    return {
+      key,
+      month: date.toLocaleDateString("en", { month: "short" }),
+      savings: savings
+        .filter((saving) => saving.date.slice(0, 7) === key)
+        .reduce((total, saving) => total + saving.payment, 0),
+      loans: loans
+        .filter((loan) => loan.date.slice(0, 7) === key)
+        .reduce((total, loan) => total + loan.principal, 0),
+      collection: savings
+        .filter((saving) => saving.date.slice(0, 7) === key)
+        .reduce((total, saving) => total + saving.payment + saving.finePaid, 0) +
+        loans
+          .filter((loan) => loan.date.slice(0, 7) === key)
+          .reduce((total, loan) => total + loan.paidPrincipal + loan.renewalPaid + loan.finePaid, 0),
+      profit: profitEntries
+        .filter((entry) => entry.date.slice(0, 7) === key)
+        .reduce((total, entry) => total + entry.amount, 0),
+    };
+  });
+  const contributors = members
+    .map((member) => {
+      const memberSavings = savings.filter((saving) => saving.memberId === member.id);
+      return {
+        name: member.name,
+        contributions: memberSavings.length,
+        total: memberSavings.reduce((sum, saving) => sum + saving.payment, 0),
+      };
+    })
+    .filter((contributor) => contributor.contributions > 0)
+    .sort((a, b) => b.total - a.total)
+    .slice(0, 5);
 
   return (
     <>
@@ -76,53 +130,58 @@ function Dashboard() {
       </section>
       <section className="min-h-full py-6">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
-          <DashboardStatCard icon={UsersRound} value={12} label="Total members" />
-          <DashboardStatCard icon={HandCoins} value={2000} label="Total collection" />
+          <DashboardStatCard icon={UsersRound} value={members.length} label="Total members" />
+          <DashboardStatCard icon={HandCoins} value={totalCollection.toLocaleString()} label="Total collection" />
           <DashboardStatCard
             icon={ChartNoAxesCombined}
             value={totalProfit.toLocaleString()}
             label="Total profit"
           />
-          <DashboardStatCard icon={WalletCards} value={1000} label="Total savings" />
-          <DashboardStatCard icon={Wallet} value={1500} label="Net collection" />
+          <DashboardStatCard icon={WalletCards} value={totalSavings.toLocaleString()} label="Total savings" />
+          <DashboardStatCard icon={Wallet} value={(totalCollection - totalLoss).toLocaleString()} label="Net collection" />
           <DashboardStatCard
             icon={ReceiptText}
-            value={500}
+            value={outstandingBalance.toLocaleString()}
             label="Outstanding balance"
             iconContainerClassName="bg-red-50 text-red-700"
           />
           <DashboardStatCard
             icon={Banknote}
-            value={1000}
+            value={totalLoanIssued.toLocaleString()}
             label="Total loan issued"
             iconContainerClassName="bg-red-50 text-red-700"
           />
           <DashboardStatCard
             icon={HandCoins}
-            value={8}
+            value={loans.filter((loan) => loan.status === "Active").length}
             label="Active Loan"
             iconContainerClassName="bg-red-50 text-red-700"
           />
           <DashboardStatCard
             icon={Landmark}
-            value={3000}
+            value="—"
             label="Investment funds"
             iconContainerClassName="bg-red-50 text-red-700"
           />
           <DashboardStatCard
             icon={TrendingDown}
-            value={0}
+            value={totalLoss.toLocaleString()}
             label="Loss"
             iconContainerClassName="bg-red-50 text-red-700"
           />
         </div>
         <div className="mt-6 grid items-stretch gap-4 lg:grid-cols-2">
-          <ChartBarMultiple />
-          <ChartPieSavingsLoans />
+          <ChartBarMultiple data={chartMonths} />
+          <ChartPieSavingsLoans
+            paid={loans.reduce((total, loan) => total + loan.paidPrincipal, 0)}
+            outstanding={outstandingBalance}
+            totalIssued={totalLoanIssued}
+            activeLoans={loans.filter((loan) => loan.status === "Active").length}
+          />
         </div>
         <div className="mt-6 grid items-stretch gap-4 lg:grid-cols-2">
-          <DashboardMetricsLineChart />
-          <TopContributorsCard />
+          <DashboardMetricsLineChart data={chartMonths} />
+          <TopContributorsCard contributors={contributors} />
         </div>
       </section>
     </>

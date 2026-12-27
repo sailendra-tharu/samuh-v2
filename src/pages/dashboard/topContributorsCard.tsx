@@ -4,33 +4,9 @@ import { Link } from "react-router";
 import Text from "@/components/text";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-const contributors = [
-  {
-    name: "Arbind Prasad Adhikari",
-    contributions: 14,
-    amount: "Rs 35,000",
-    initials: "AR",
-    tone: "amber",
-  },
-  { name: "Amit Das Tharu", contributions: 14, amount: "Rs 35,000", initials: "AM", tone: "mint" },
-  {
-    name: "Sailendra Das Tharu",
-    contributions: 14,
-    amount: "Rs 35,000",
-    initials: "SA",
-    tone: "mint",
-  },
-  { name: "Shreekani Devi", contributions: 14, amount: "Rs 35,000", initials: "SH", tone: "mint" },
-  {
-    name: "Ramesh Chaudhary",
-    contributions: 14,
-    amount: "Rs 34,000",
-    initials: "RA",
-    tone: "mint",
-  },
-] as const;
+type Contributor = { name: string; contributions: number; total: number };
 
-function TopContributorsCard() {
+function TopContributorsCard({ contributors }: { contributors: Contributor[] }) {
   return (
     <Card className="h-full gap-0 rounded-2xl border border-slate-200 bg-white py-0 antialiased shadow-[0_4px_16px_rgba(15,23,42,0.04)]">
       <CardHeader className="grid grid-cols-[1fr_auto] items-start px-5 pt-5 pb-3 text-left sm:px-6 sm:pt-6">
@@ -49,17 +25,18 @@ function TopContributorsCard() {
 
       <CardContent className="px-5 pb-4 sm:px-6">
         <ul className="divide-y divide-slate-100">
-          {contributors.map((contributor) => (
+          {contributors.length === 0 ? (
+            <li className="py-6 text-center text-sm text-slate-500">No savings contributions yet.</li>
+          ) : contributors.map((contributor) => (
             <li key={contributor.name} className="flex min-w-0 items-center gap-3 py-3">
-              <span
-                className={`grid size-9 shrink-0 place-items-center rounded-xl text-xs font-semibold ${
-                  contributor.tone === "amber"
-                    ? "bg-amber-100 text-amber-700"
-                    : "bg-emerald-100 text-emerald-700"
-                }`}
-              >
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-emerald-100 text-xs font-semibold text-emerald-700">
                 <Text as="span" size="xs" weight="semibold" className="text-inherit">
-                  {contributor.initials}
+                  {contributor.name
+                    .split(" ")
+                    .map((part) => part[0])
+                    .join("")
+                    .slice(0, 2)
+                    .toUpperCase()}
                 </Text>
               </span>
               <div className="min-w-0 flex-1 text-left">
@@ -79,7 +56,7 @@ function TopContributorsCard() {
                 weight="semibold"
                 className="shrink-0 whitespace-nowrap text-right text-emerald-700"
               >
-                {contributor.amount}
+                Rs {contributor.total.toLocaleString()}
               </Text>
             </li>
           ))}

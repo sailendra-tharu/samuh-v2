@@ -1,5 +1,4 @@
-import type { ColumnDef } from "@tanstack/react-table";
-import { Banknote, HandCoins, Pencil, Plus, ReceiptText, Trash2, Wallet } from "lucide-react";
+import { Banknote, HandCoins, Plus, ReceiptText, Wallet } from "lucide-react";
 import { useNavigate } from "react-router";
 import { useState } from "react";
 
@@ -10,7 +9,6 @@ import { type Loan } from "@/data/loans";
 import FormModal, { type FormField } from "@/components/form-modal";
 import DeleteConfirmModal from "@/components/delete-confirm-modal";
 import { useToast } from "@/components/use-toast";
-import { displayDateValue } from "@/lib/date";
 import { useCreateLoan, useDeleteLoan, useGetLoans, useUpdateLoan } from "@/hook/loans";
 import { useGetMembers } from "@/hook/members";
 import type { LoanPayload } from "@/api/loans";
@@ -71,142 +69,6 @@ function toLoanPayload(
     remaining_principal: Number(values.remainingPrincipal) || 0,
   };
 }
-
-const createColumns = (
-  onEdit: (loan: Loan) => void,
-  onDelete: (loan: Loan) => void,
-  canEdit: boolean,
-  canDelete: boolean,
-): ColumnDef<Loan, unknown>[] => [
-  {
-    id: "serial",
-    header: "SN",
-    meta: { className: "w-[72px] whitespace-nowrap" },
-    cell: ({ row }) => row.index + 1,
-  },
-  {
-    accessorKey: "date",
-    header: "Date",
-    meta: { className: "w-[140px] whitespace-nowrap text-gray-700" },
-    cell: ({ row }) => displayDateValue(row.original.date),
-  },
-  { accessorKey: "member", header: "Name", meta: { className: "w-[170px] whitespace-nowrap" } },
-  { accessorKey: "term", header: "Term", meta: { className: "w-[110px] whitespace-nowrap" } },
-  {
-    accessorKey: "status",
-    header: "Status",
-    meta: { className: "w-[110px] whitespace-nowrap" },
-    cell: ({ row }) => {
-      const styles = {
-        Active: "bg-emerald-100 text-emerald-800",
-        Paid: "bg-sky-100 text-sky-800",
-        Overdue: "bg-amber-100 text-amber-800",
-      };
-      return (
-        <span
-          className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${styles[row.original.status]}`}
-        >
-          {row.original.status}
-        </span>
-      );
-    },
-  },
-  {
-    accessorKey: "renewal",
-    header: "Renewal",
-    meta: { className: "w-[100px] whitespace-nowrap text-right tabular-nums" },
-  },
-  {
-    accessorKey: "renewalPaid",
-    header: "Renewal Paid",
-    meta: { className: "w-[130px] whitespace-nowrap text-right tabular-nums" },
-  },
-  {
-    accessorKey: "description",
-    header: "Description",
-    meta: { className: "w-[220px] whitespace-nowrap text-gray-700" },
-  },
-  {
-    accessorKey: "principal",
-    header: "Principal Amount",
-    meta: {
-      className: "w-[160px] whitespace-nowrap text-right font-medium tabular-nums text-heading",
-    },
-    cell: ({ row }) => row.original.principal.toLocaleString(),
-  },
-  {
-    accessorKey: "fine",
-    header: "Fine",
-    meta: { className: "w-[130px] whitespace-nowrap text-right tabular-nums text-gray-700" },
-    cell: ({ row }) => row.original.fine.toLocaleString(),
-  },
-  {
-    accessorKey: "finePaid",
-    header: "Fine paid",
-    meta: { className: "w-[130px] whitespace-nowrap text-right tabular-nums text-gray-700" },
-    cell: ({ row }) => row.original.finePaid.toLocaleString(),
-  },
-  {
-    accessorKey: "interest",
-    header: "Interest",
-    meta: { className: "w-[140px] whitespace-nowrap text-right tabular-nums text-gray-700" },
-    cell: ({ row }) => row.original.interest.toLocaleString(),
-  },
-  {
-    accessorKey: "emi",
-    header: "EMI",
-    meta: { className: "w-[130px] whitespace-nowrap text-right tabular-nums text-gray-700" },
-    cell: ({ row }) => row.original.emi.toLocaleString(),
-  },
-  {
-    accessorKey: "paidPrincipal",
-    header: "Paid Principal",
-    meta: { className: "w-[150px] whitespace-nowrap text-right tabular-nums text-gray-700" },
-    cell: ({ row }) => row.original.paidPrincipal.toLocaleString(),
-  },
-  {
-    accessorKey: "remainingPrincipal",
-    header: "Remaining Principal",
-    meta: {
-      className: "w-[180px] whitespace-nowrap text-right font-medium tabular-nums text-heading",
-    },
-    cell: ({ row }) => row.original.remainingPrincipal.toLocaleString(),
-  },
-  {
-    id: "actions",
-    header: () => <div className="text-center">Action</div>,
-    meta: { className: "w-[120px] whitespace-nowrap !px-0" },
-    cell: ({ row }) => (
-      <div className="flex items-center justify-center -space-x-2">
-        {canEdit && <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          aria-label={`Edit loan ${row.original.id}`}
-          className="!size-10 p-0 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-900"
-          onClick={() => onEdit(row.original)}
-        >
-          <Pencil className="!size-5" strokeWidth={2.25} aria-hidden="true" />
-        </Button>}
-        {canDelete && <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          aria-label={`Delete loan ${row.original.id}`}
-          className="!size-10 p-0 text-red-600 hover:bg-red-50 hover:text-red-700"
-          onClick={(event) => {
-            event.stopPropagation();
-            onDelete(row.original);
-          }}
-        >
-          <Trash2 className="!size-5" strokeWidth={2.25} aria-hidden="true" />
-        </Button>}
-      </div>
-    ),
-  },
-];
-
-void createColumns;
 
 const getTermInMonths = (term: string) => {
   const normalizedTerm = term.trim().toLowerCase();

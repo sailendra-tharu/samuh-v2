@@ -11,14 +11,7 @@ import {
 
 export const description = "Savings and loans by month";
 
-const chartData = [
-  { month: "January", savings: 186, loans: 80 },
-  { month: "February", savings: 305, loans: 200 },
-  { month: "March", savings: 237, loans: 120 },
-  { month: "April", savings: 73, loans: 190 },
-  { month: "May", savings: 209, loans: 130 },
-  { month: "June", savings: 214, loans: 140 },
-];
+type MonthlyData = { key: string; month: string; savings: number; loans: number };
 
 const chartConfig = {
   savings: {
@@ -31,7 +24,7 @@ const chartConfig = {
   },
 } satisfies ChartConfig;
 
-export function ChartBarMultiple() {
+export function ChartBarMultiple({ data }: { data: MonthlyData[] }) {
   return (
     <Card className="h-full gap-0">
       <CardHeader className="pb-2">
@@ -42,13 +35,13 @@ export function ChartBarMultiple() {
         </CardTitle>
         <CardDescription>
           <Text as="span" size="sm" className="text-muted-foreground">
-            January - June 2024
+            Savings collected and loans issued by month
           </Text>
         </CardDescription>
       </CardHeader>
       <CardContent className="flex-1 pb-4">
         <ChartContainer config={chartConfig} className="h-[260px] min-h-[260px] w-full aspect-auto">
-          <BarChart accessibilityLayer data={chartData}>
+          <BarChart accessibilityLayer data={data}>
             <CartesianGrid vertical={false} />
             <XAxis
               dataKey="month"

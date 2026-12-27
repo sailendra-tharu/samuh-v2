@@ -9,14 +9,13 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart";
 
-const chartData = [
-  { month: "Jan", collection: 18500, profit: 4200, savings: 12000 },
-  { month: "Feb", collection: 22300, profit: 5100, savings: 14800 },
-  { month: "Mar", collection: 19800, profit: 4600, savings: 13200 },
-  { month: "Apr", collection: 26700, profit: 6300, savings: 17600 },
-  { month: "May", collection: 24100, profit: 5700, savings: 15900 },
-  { month: "Jun", collection: 31200, profit: 7800, savings: 21100 },
-];
+type MonthlyData = {
+  key: string;
+  month: string;
+  collection: number;
+  profit: number;
+  savings: number;
+};
 
 const chartConfig = {
   collection: {
@@ -33,7 +32,7 @@ const chartConfig = {
   },
 } satisfies ChartConfig;
 
-function DashboardMetricsLineChart() {
+function DashboardMetricsLineChart({ data }: { data: MonthlyData[] }) {
   return (
     <Card className="h-full gap-0">
       <CardHeader className="pb-2">
@@ -50,7 +49,7 @@ function DashboardMetricsLineChart() {
       </CardHeader>
       <CardContent className="flex-1 pb-4">
         <ChartContainer config={chartConfig} className="h-[260px] min-h-[260px] w-full aspect-auto">
-          <LineChart accessibilityLayer data={chartData} margin={{ left: 12, right: 12, top: 12 }}>
+          <LineChart accessibilityLayer data={data} margin={{ left: 12, right: 12, top: 12 }}>
             <CartesianGrid vertical={false} />
             <XAxis dataKey="month" tickLine={false} tickMargin={10} axisLine={false} />
             <YAxis

@@ -17,11 +17,6 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart";
 
-const chartData = [
-  { name: "paid", value: 201323, fill: "var(--color-paid)" },
-  { name: "outstanding", value: 335917, fill: "var(--color-outstanding)" },
-];
-
 const chartConfig = {
   paid: {
     label: "Paid principal",
@@ -33,7 +28,24 @@ const chartConfig = {
   },
 } satisfies ChartConfig;
 
-export function ChartPieSavingsLoans() {
+export function ChartPieSavingsLoans({
+  paid,
+  outstanding,
+  totalIssued,
+  activeLoans,
+}: {
+  paid: number;
+  outstanding: number;
+  totalIssued: number;
+  activeLoans: number;
+}) {
+  const chartData = [
+    { name: "paid", value: paid, fill: "var(--color-paid)" },
+    { name: "outstanding", value: outstanding, fill: "var(--color-outstanding)" },
+  ];
+  const collectedPercentage = totalIssued > 0
+    ? Math.round((paid / totalIssued) * 100)
+    : 0;
   return (
     <Card className="h-full gap-0">
       <CardHeader className="relative pb-2">
@@ -81,7 +93,7 @@ export function ChartPieSavingsLoans() {
 
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
               <Text as="span" size="2xl" weight="semibold" className="text-heading">
-                37%
+                {collectedPercentage}%
               </Text>
               <Text
                 as="span"
@@ -108,7 +120,7 @@ export function ChartPieSavingsLoans() {
                 weight="semibold"
                 className="whitespace-nowrap text-heading"
               >
-                Rs 2,01,323
+                Rs {paid.toLocaleString()}
               </Text>
             </div>
             <div className="flex items-center justify-between gap-4">
@@ -124,7 +136,7 @@ export function ChartPieSavingsLoans() {
                 weight="semibold"
                 className="whitespace-nowrap text-heading"
               >
-                Rs 3,35,917
+                Rs {outstanding.toLocaleString()}
               </Text>
             </div>
           </div>
@@ -137,7 +149,7 @@ export function ChartPieSavingsLoans() {
             Total issued
           </Text>
           <Text size="sm" weight="semibold" className="mt-1 text-heading">
-            Rs 4,68,250
+            Rs {totalIssued.toLocaleString()}
           </Text>
         </div>
         <div>
@@ -145,7 +157,7 @@ export function ChartPieSavingsLoans() {
             Active loans
           </Text>
           <Text size="sm" weight="semibold" className="mt-1 text-heading">
-            8
+            {activeLoans}
           </Text>
         </div>
       </CardFooter>

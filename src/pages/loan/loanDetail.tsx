@@ -1,5 +1,4 @@
-import type { ColumnDef } from "@tanstack/react-table";
-import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 
@@ -10,17 +9,12 @@ import { DataTable } from "@/components/ui/data-table";
 import FormModal, { type FormField } from "@/components/form-modal";
 import DeleteConfirmModal from "@/components/delete-confirm-modal";
 import { useToast } from "@/components/use-toast";
-import { displayDateValue } from "@/lib/date";
 import { useDeleteLoan, useGetLoans, useUpdateLoan } from "@/hook/loans";
 import { useGetMembers } from "@/hook/members";
 import type { LoanPayload } from "@/api/loans";
 import { usePagePermissions } from "@/lib/usePagePermissions";
 import type { Loan } from "@/data/loans";
-import { createPreviousLoanColumns as createPreviousLoanColumnsFromModule } from "@/pages/loan/usecolumns";
-
-function formatDate(value: string) {
-  return displayDateValue(value);
-}
+import { createPreviousLoanColumns } from "@/pages/loan/usecolumns";
 
 const historyFields: FormField[] = [
   { name: "member", label: "Member" },
@@ -49,143 +43,6 @@ const historyFields: FormField[] = [
     type: "number" as const,
   })),
 ];
-
-const createPreviousLoanColumns = (
-  onEdit: (loan: Loan) => void,
-  onDelete: (loan: Loan) => void,
-  canEdit: boolean,
-  canDelete: boolean,
-): ColumnDef<Loan, unknown>[] => [
-  {
-    id: "serial",
-    header: "SN",
-    meta: { className: "w-[72px] whitespace-nowrap" },
-    cell: ({ row }) => row.index + 1,
-  },
-  {
-    accessorKey: "date",
-    header: "Date",
-    meta: { className: "w-[140px] whitespace-nowrap text-gray-700" },
-    cell: ({ row }) => formatDate(row.original.date),
-  },
-  { accessorKey: "member", header: "Name", meta: { className: "w-[170px] whitespace-nowrap" } },
-  { accessorKey: "term", header: "Term", meta: { className: "w-[110px] whitespace-nowrap" } },
-  {
-    accessorKey: "status",
-    header: "Status",
-    meta: { className: "w-[110px] whitespace-nowrap" },
-    cell: ({ row }) => {
-      const styles = {
-        Active: "bg-emerald-100 text-emerald-800",
-        Paid: "bg-sky-100 text-sky-800",
-        Overdue: "bg-amber-100 text-amber-800",
-      };
-      return (
-        <span
-          className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${styles[row.original.status]}`}
-        >
-          {row.original.status}
-        </span>
-      );
-    },
-  },
-  {
-    accessorKey: "renewal",
-    header: "Renewal",
-    meta: { className: "w-[100px] whitespace-nowrap text-right tabular-nums" },
-  },
-  {
-    accessorKey: "renewalPaid",
-    header: "Renewal Paid",
-    meta: { className: "w-[130px] whitespace-nowrap text-right tabular-nums" },
-  },
-  {
-    accessorKey: "description",
-    header: "Description",
-    meta: { className: "w-[220px] whitespace-nowrap text-gray-700" },
-  },
-  {
-    accessorKey: "principal",
-    header: "Principal Amount",
-    meta: {
-      className: "w-[160px] whitespace-nowrap text-right font-medium tabular-nums text-heading",
-    },
-    cell: ({ row }) => row.original.principal.toLocaleString(),
-  },
-  {
-    accessorKey: "fine",
-    header: "Fine",
-    meta: { className: "w-[130px] whitespace-nowrap text-right tabular-nums text-gray-700" },
-    cell: ({ row }) => row.original.fine.toLocaleString(),
-  },
-  {
-    accessorKey: "finePaid",
-    header: "Fine paid",
-    meta: { className: "w-[130px] whitespace-nowrap text-right tabular-nums text-gray-700" },
-    cell: ({ row }) => row.original.finePaid.toLocaleString(),
-  },
-  {
-    accessorKey: "interest",
-    header: "Interest",
-    meta: { className: "w-[140px] whitespace-nowrap text-right tabular-nums text-gray-700" },
-    cell: ({ row }) => row.original.interest.toLocaleString(),
-  },
-  {
-    accessorKey: "emi",
-    header: "EMI",
-    meta: { className: "w-[130px] whitespace-nowrap text-right tabular-nums text-gray-700" },
-    cell: ({ row }) => row.original.emi.toLocaleString(),
-  },
-  {
-    accessorKey: "paidPrincipal",
-    header: "Paid Principal",
-    meta: { className: "w-[150px] whitespace-nowrap text-right tabular-nums text-gray-700" },
-    cell: ({ row }) => row.original.paidPrincipal.toLocaleString(),
-  },
-  {
-    accessorKey: "remainingPrincipal",
-    header: "Remaining Principal",
-    meta: {
-      className: "w-[180px] whitespace-nowrap text-right font-medium tabular-nums text-heading",
-    },
-    cell: ({ row }) => row.original.remainingPrincipal.toLocaleString(),
-  },
-  {
-    id: "actions",
-    header: () => <div className="text-center">Action</div>,
-    meta: { className: "w-[120px] whitespace-nowrap !px-0" },
-    cell: ({ row }) => (
-      <div className="flex items-center justify-center -space-x-2">
-        {canEdit && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            aria-label={`Edit loan ${row.original.id}`}
-            onClick={() => onEdit(row.original)}
-            className="!size-10 p-0 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-900"
-          >
-            <Pencil className="!size-5" strokeWidth={2.25} aria-hidden="true" />
-          </Button>
-        )}
-        {canDelete && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            aria-label={`Delete loan ${row.original.id}`}
-            onClick={() => onDelete(row.original)}
-            className="!size-10 p-0 text-red-600 hover:bg-red-50 hover:text-red-700"
-          >
-            <Trash2 className="!size-5" strokeWidth={2.25} aria-hidden="true" />
-          </Button>
-        )}
-      </div>
-    ),
-  },
-];
-
-void createPreviousLoanColumns;
 
 function LoanDetailPage() {
   const { loanId } = useParams();
@@ -337,7 +194,7 @@ function LoanDetailPage() {
 
       <DataTable
         data={previousLoans}
-        columns={createPreviousLoanColumnsFromModule(
+        columns={createPreviousLoanColumns(
           (record) => {
             setEditingLoan(record);
             setModalOpen(true);
