@@ -1,5 +1,6 @@
 export type Saving = {
   id: string;
+  memberId?: number;
   member: string;
   group: string;
   newMember: number;

@@ -14,6 +14,7 @@ import { useSavings } from "@/context/savingcontext";
 import type { Saving } from "@/data/savings";
 import { displayDateValue } from "@/lib/date";
 import { useDeleteSaving, useGetSavings, useUpdateSaving } from "@/hook/savings";
+import { useGetMembers } from "@/hook/members";
 import { usePagePermissions } from "@/lib/usePagePermissions";
 
 function formatDate(value: string) {
@@ -22,6 +23,21 @@ function formatDate(value: string) {
 
 function normalizeMember(member: string) {
   return member.trim().replace(/\s+/g, " ").toLocaleLowerCase();
+}
+
+function savingFingerprint(record: Saving) {
+  const memberKey = record.memberId ?? normalizeMember(record.member);
+  const dateKey = record.date.slice(0, 10);
+  return [
+    memberKey,
+    dateKey,
+    record.newMember,
+    record.description.trim().toLocaleLowerCase(),
+    record.fine,
+    record.finePaid,
+    record.payment,
+    record.interest,
+  ].join("|");
 }
 
 function memberMatches(a: string, b: string) {
@@ -171,6 +187,7 @@ function SavingDetailPage() {
 
   const { previousSavingRows, setPreviousSavingRows } = useSavings();
   const savingsQuery = useGetSavings();
+  const membersQuery = useGetMembers();
   const updateSavingMutation = useUpdateSaving();
   const deleteSavingMutation = useDeleteSaving();
 
@@ -179,15 +196,50 @@ function SavingDetailPage() {
   const [modalOpen, setModalOpen] = useState(false);
 
   // Find the selected current saving record.
-  const saving = savingsQuery.data?.find((item) => item.id === savingId);
+  const savingRecord = savingsQuery.data?.find((item) => item.id === savingId);
+  const savingMember = membersQuery.data?.find((item) => item.id === savingRecord?.memberId);
+  const saving = savingRecord
+    ? {
+        ...savingRecord,
+        member: savingMember?.name ?? savingRecord.member,
+        group: savingMember?.group ?? savingRecord.group,
+      }
+    : undefined;
   const previousSavings = useMemo(() => {
     if (!saving) return [];
 
     const selectedMember = normalizeMember(saving.member);
-    return previousSavingRows
-      .filter((record) => memberMatches(record.member, selectedMember))
-      .sort((a, b) => b.date.localeCompare(a.date));
-  }, [saving, previousSavingRows]);
+    const members = membersQuery.data ?? [];
+    const apiHistory = (savingsQuery.data ?? [])
+      .filter((record) => record.id !== saving.id)
+      .map((record) => {
+        const member = members.find((item) => item.id === record.memberId);
+        return member
+          ? { ...record, member: member.name, group: member.group }
+          : record;
+      });
+    const combined = [...previousSavingRows, ...apiHistory].filter((record) =>
+      {
+        const sameMember =
+          record.memberId !== undefined && saving.memberId !== undefined
+            ? record.memberId === saving.memberId
+            : memberMatches(record.member, selectedMember);
+        return sameMember && record.date.slice(0, 10) < saving.date.slice(0, 10);
+      },
+    );
+    const uniqueRecords = new Map<string, Saving>();
+    const selectedFingerprint = savingFingerprint(saving);
+
+    for (const record of combined) {
+      const key = savingFingerprint(record);
+      if (key === selectedFingerprint) continue;
+      if (!uniqueRecords.has(key)) uniqueRecords.set(key, record);
+    }
+
+    return Array.from(uniqueRecords.values()).sort(
+      (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
+    );
+  }, [saving, previousSavingRows, savingsQuery.data, membersQuery.data]);
 
   if (!saving) {
     const message = savingsQuery.isLoading
@@ -258,13 +310,12 @@ function SavingDetailPage() {
         {
           id: updatedSaving.id,
           savingData: {
-            member: updatedSaving.member,
-            group: updatedSaving.group,
+            member_id: updatedSaving.memberId ?? 0,
             date: updatedSaving.date,
-            newMember: updatedSaving.newMember,
+            new_member: updatedSaving.newMember,
             description: updatedSaving.description,
             fine: updatedSaving.fine,
-            finePaid: updatedSaving.finePaid,
+            fine_paid: updatedSaving.finePaid,
             payment: updatedSaving.payment,
             interest: updatedSaving.interest,
           },

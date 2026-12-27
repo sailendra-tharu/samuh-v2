@@ -1,7 +1,16 @@
 import { apiClient } from '@/lib/apiClient';
 import type { Saving } from '@/data/savings';
 
-export type SavingPayload = Omit<Saving, 'id' | '_historyBatch'>;
+export type SavingPayload = {
+  member_id: number;
+  date: string;
+  new_member: number;
+  description: string;
+  fine: number;
+  fine_paid: number;
+  payment: number;
+  interest: number;
+};
 export type SavingResponse = { message?: string; data?: Saving; saving?: Saving };
 export type SavingDeleteResponse = { message?: string };
 
@@ -29,13 +38,14 @@ export const getSavings = async (): Promise<Saving[]> => {
     return {
       ...saving,
       id: String(saving.id ?? ''),
-      member: String(saving.member ?? ''),
+      memberId: Number(saving.member_id ?? saving.memberId) || undefined,
+      member: String(saving.member_name ?? saving.member ?? ''),
       group: String(saving.group ?? ''),
-      newMember: Number(saving.newMember) || 0,
+      newMember: Number(saving.new_member ?? saving.newMember) || 0,
       date: String(saving.date ?? ''),
       description: String(saving.description ?? ''),
       fine: Number(saving.fine) || 0,
-      finePaid: Number(saving.finePaid) || 0,
+      finePaid: Number(saving.fine_paid ?? saving.finePaid) || 0,
       payment: Number(saving.payment) || 0,
       interest: Number(saving.interest) || 0,
     } as Saving;

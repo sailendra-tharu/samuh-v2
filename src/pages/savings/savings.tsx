@@ -17,18 +17,19 @@ import {
   useGetSavings,
   useUpdateSaving,
 } from "@/hook/savings";
+import { useGetMembers } from "@/hook/members";
 import type { SavingPayload } from "@/api/savings";
 import { usePagePermissions } from "@/lib/usePagePermissions";
 
 const savingFields: FormField[] = [
-  { name: "member", label: "Name" },
-  { name: "group", label: "Group" },
+  { name: "member", label: "Name", type: "select", required: true },
   { name: "date", label: "Date", type: "date" },
   {
     name: "newMember",
     label: "New members",
     type: "number",
   },
+  { name: "payment", label: "Payment", type: "number" },
   {
     name: "description",
     label: "Description",
@@ -36,19 +37,17 @@ const savingFields: FormField[] = [
   },
   { name: "fine", label: "Fine", type: "number" },
   { name: "finePaid", label: "Fine paid", type: "number" },
-  { name: "payment", label: "Payment", type: "number" },
   { name: "interest", label: "Interest", type: "number" },
 ];
 
 function toSavingPayload(values: Record<string, string | number | boolean>): SavingPayload {
   return {
-    member: String(values.member ?? ""),
-    group: String(values.group ?? ""),
+    member_id: Number(values.member),
     date: String(values.date ?? ""),
-    newMember: Number(values.newMember) || 0,
+    new_member: Number(values.newMember) || 0,
     description: String(values.description ?? ""),
     fine: Number(values.fine) || 0,
-    finePaid: Number(values.finePaid) || 0,
+    fine_paid: Number(values.finePaid) || 0,
     payment: Number(values.payment) || 0,
     interest: Number(values.interest) || 0,
   };
@@ -169,10 +168,31 @@ function SavingsPage() {
   const permissions = usePagePermissions("savings");
 
   const savingsQuery = useGetSavings();
+  const membersQuery = useGetMembers();
   const createSavingMutation = useCreateSaving();
   const updateSavingMutation = useUpdateSaving();
   const deleteSavingMutation = useDeleteSaving();
-  const savingRows = savingsQuery.data ?? [];
+  const memberRecords = membersQuery.data ?? [];
+  const memberSavings = (savingsQuery.data ?? []).map((saving) => {
+    const member = memberRecords.find((record) => record.id === saving.memberId);
+    return member
+      ? { ...saving, member: member.name, group: member.group }
+      : saving;
+  });
+  const savingRows = Array.from(
+    memberSavings.reduce((latestByMember, saving) => {
+      const memberKey = saving.memberId ?? saving.member.trim().toLocaleLowerCase();
+      const existing = latestByMember.get(memberKey);
+      const savingDate = new Date(saving.date).getTime();
+      const existingDate = existing ? new Date(existing.date).getTime() : Number.NEGATIVE_INFINITY;
+
+      if (!existing || savingDate >= existingDate) {
+        latestByMember.set(memberKey, saving);
+      }
+
+      return latestByMember;
+    }, new Map<number | string, Saving>()).values(),
+  ).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
   const [editingSaving, setEditingSaving] = useState<Saving | null>(null);
   const [deletingSaving, setDeletingSaving] = useState<Saving | null>(null);
@@ -181,6 +201,10 @@ function SavingsPage() {
   const saveSaving = (values: Record<string, string | number | boolean>) => {
     if (editingSaving ? !permissions.canEdit : !permissions.canAdd) return;
     const savingData = toSavingPayload(values);
+    if (!Number.isInteger(savingData.member_id) || savingData.member_id <= 0) {
+      showToast("Select a valid member.", "error");
+      return;
+    }
 
     if (editingSaving) {
       updateSavingMutation.mutate(
@@ -235,20 +259,28 @@ function SavingsPage() {
         data={savingRows}
         showImport={permissions.canAdd || permissions.canEdit}
         onDataChange={(rows) => {
+          const payloads = rows.map((row) => {
+            const matchedMember = memberRecords.find(
+              (member) => member.name.toLocaleLowerCase() === row.member.toLocaleLowerCase(),
+            );
+            return {
+              member_id: row.memberId ?? matchedMember?.id ?? 0,
+              date: row.date,
+              new_member: Number(row.newMember) || 0,
+              description: row.description,
+              fine: Number(row.fine) || 0,
+              fine_paid: Number(row.finePaid) || 0,
+              payment: Number(row.payment) || 0,
+              interest: Number(row.interest) || 0,
+            } satisfies SavingPayload;
+          });
+          if (payloads.some((payload) => payload.member_id <= 0)) {
+            showToast("Import contains a member that could not be matched.", "error");
+            return;
+          }
+
           void Promise.all(
-            rows.map((row) =>
-              createSavingMutation.mutateAsync({
-                member: row.member,
-                group: row.group,
-                date: row.date,
-                newMember: Number(row.newMember) || 0,
-                description: row.description,
-                fine: Number(row.fine) || 0,
-                finePaid: Number(row.finePaid) || 0,
-                payment: Number(row.payment) || 0,
-                interest: Number(row.interest) || 0,
-              }),
-            ),
+            payloads.map((payload) => createSavingMutation.mutateAsync(payload)),
           )
             .then(() => showToast("Savings imported successfully."))
             .catch((error: Error) =>
@@ -287,11 +319,24 @@ function SavingsPage() {
         onOpenChange={setModalOpen}
         title={editingSaving ? "Edit saving" : "Add saving"}
         description="Enter the savings record details below."
-        fields={savingFields}
+        fields={savingFields
+          .filter((field) => editingSaving || field.name !== "interest")
+          .map((field) =>
+          field.name === "member"
+            ? {
+                ...field,
+                options: memberRecords.map((member) => ({
+                  label: member.name,
+                  value: String(member.id),
+                })),
+              }
+            : field,
+          )}
         initialValues={
           editingSaving
             ? {
                 ...editingSaving,
+                member: String(editingSaving.memberId ?? ""),
                 newMember: String(editingSaving.newMember),
               }
             : undefined
