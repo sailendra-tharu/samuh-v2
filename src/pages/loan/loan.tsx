@@ -15,6 +15,7 @@ import { useCreateLoan, useDeleteLoan, useGetLoans, useUpdateLoan } from "@/hook
 import { useGetMembers } from "@/hook/members";
 import type { LoanPayload } from "@/api/loans";
 import { usePagePermissions } from "@/lib/usePagePermissions";
+import { createLoanColumns } from "@/pages/loan/usecolumns";
 
 const loanFields: FormField[] = [
   { name: "member", label: "Member", type: "select", required: true },
@@ -205,6 +206,8 @@ const createColumns = (
   },
 ];
 
+void createColumns;
+
 const getTermInMonths = (term: string) => {
   const normalizedTerm = term.trim().toLowerCase();
   const termValue = Number.parseFloat(normalizedTerm);
@@ -375,7 +378,7 @@ function LoanPage() {
             .then(() => showToast("Loans imported successfully."))
             .catch((error: Error) => showToast(error.message || "Unable to import loans.", "error"));
         }}
-        columns={createColumns((loan) => {
+        columns={createLoanColumns((loan) => {
           setEditingLoan(loan);
           setModalOpen(true);
         }, setDeletingLoan, permissions.canEdit, permissions.canDelete)}

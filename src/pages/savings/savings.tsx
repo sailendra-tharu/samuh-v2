@@ -1,5 +1,4 @@
-import type { ColumnDef } from "@tanstack/react-table";
-import { HandCoins, Pencil, Plus, Trash2, UsersRound, WalletCards } from "lucide-react";
+import { HandCoins, Plus, UsersRound, WalletCards } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 
@@ -9,8 +8,7 @@ import FormModal, { type FormField } from "@/components/form-modal";
 import DeleteConfirmModal from "@/components/delete-confirm-modal";
 import { useToast } from "@/components/use-toast";
 import { DataTable } from "@/components/ui/data-table";
-import { displayDateValue } from "@/lib/date";
-import type { Saving } from "@/data/savings";
+import type { SavingPayload } from "@/api/savings";
 import {
   useCreateSaving,
   useDeleteSaving,
@@ -18,8 +16,9 @@ import {
   useUpdateSaving,
 } from "@/hook/savings";
 import { useGetMembers } from "@/hook/members";
-import type { SavingPayload } from "@/api/savings";
 import { usePagePermissions } from "@/lib/usePagePermissions";
+import { createSavingColumns } from "@/pages/savings/usecolumns";
+import type { Saving } from "@/data/savings";
 
 const savingFields: FormField[] = [
   { name: "member", label: "Name", type: "select", required: true },
@@ -52,115 +51,6 @@ function toSavingPayload(values: Record<string, string | number | boolean>): Sav
     interest: Number(values.interest) || 0,
   };
 }
-
-const createColumns = (
-  onEdit: (saving: Saving) => void,
-  onDelete: (saving: Saving) => void,
-  canEdit: boolean,
-  canDelete: boolean,
-): ColumnDef<Saving, unknown>[] => [
-  {
-    id: "serial",
-    header: "SN",
-    meta: { className: "w-[72px] whitespace-nowrap" },
-    cell: ({ row }) => row.index + 1,
-  },
-  {
-    accessorKey: "date",
-    header: "Date",
-    meta: { className: "w-[140px] whitespace-nowrap text-gray-700" },
-    cell: ({ row }) => displayDateValue(row.original.date),
-  },
-  {
-    accessorKey: "member",
-    header: "Name",
-    meta: { className: "w-[170px] whitespace-nowrap" },
-  },
-  {
-    accessorKey: "group",
-    header: "Group",
-    meta: { className: "w-[160px] whitespace-nowrap text-gray-700" },
-  },
-  {
-    accessorKey: "newMember",
-    header: "New Member",
-    meta: { className: "w-[130px] whitespace-nowrap" },
-    cell: ({ row }) => row.original.newMember.toLocaleString(),
-  },
-  {
-    accessorKey: "description",
-    header: "Description",
-    meta: { className: "w-[260px] whitespace-nowrap text-gray-700" },
-  },
-  {
-    accessorKey: "fine",
-    header: "Fine",
-    meta: {
-      className: "w-[140px] whitespace-nowrap text-right tabular-nums text-gray-700",
-    },
-    cell: ({ row }) => row.original.fine.toLocaleString(),
-  },
-  {
-    accessorKey: "finePaid",
-    header: "Fine paid",
-    meta: {
-      className: "w-[140px] whitespace-nowrap text-right tabular-nums text-gray-700",
-    },
-    cell: ({ row }) => row.original.finePaid.toLocaleString(),
-  },
-  {
-    accessorKey: "payment",
-    header: "Payment",
-    meta: {
-      className: "w-[150px] whitespace-nowrap text-right tabular-nums text-gray-700",
-    },
-    cell: ({ row }) => row.original.payment.toLocaleString(),
-  },
-  {
-    accessorKey: "interest",
-    header: "Interest",
-    meta: {
-      className: "w-[150px] whitespace-nowrap text-right tabular-nums text-gray-700",
-    },
-    cell: ({ row }) => row.original.interest.toLocaleString(),
-  },
-  {
-    id: "actions",
-    header: () => <div className="text-center">Action</div>,
-    meta: { className: "w-[120px] whitespace-nowrap !px-0" },
-    cell: ({ row }) => (
-      <div className="flex items-center justify-center -space-x-2">
-        {canEdit && <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          aria-label={`Edit savings for ${row.original.member}`}
-          className="!size-10 p-0 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-900"
-          onClick={(event) => {
-            event.stopPropagation();
-            onEdit(row.original);
-          }}
-        >
-          <Pencil className="!size-5" strokeWidth={2.25} aria-hidden="true" />
-        </Button>}
-
-        {canDelete && <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          aria-label={`Delete savings for ${row.original.member}`}
-          className="!size-10 p-0 text-red-600 hover:bg-red-50 hover:text-red-700"
-          onClick={(event) => {
-            event.stopPropagation();
-            onDelete(row.original);
-          }}
-        >
-          <Trash2 className="!size-5" strokeWidth={2.25} aria-hidden="true" />
-        </Button>}
-      </div>
-    ),
-  },
-];
 
 function SavingsPage() {
   const navigate = useNavigate();
@@ -287,7 +177,7 @@ function SavingsPage() {
               showToast(error.message || "Unable to import savings.", "error"),
             );
         }}
-        columns={createColumns((saving) => {
+        columns={createSavingColumns((saving) => {
           setEditingSaving(saving);
           setModalOpen(true);
         }, setDeletingSaving, permissions.canEdit, permissions.canDelete)}

@@ -16,6 +16,7 @@ import { useGetMembers } from "@/hook/members";
 import type { LoanPayload } from "@/api/loans";
 import { usePagePermissions } from "@/lib/usePagePermissions";
 import type { Loan } from "@/data/loans";
+import { createPreviousLoanColumns as createPreviousLoanColumnsFromModule } from "@/pages/loan/usecolumns";
 
 function formatDate(value: string) {
   return displayDateValue(value);
@@ -184,6 +185,8 @@ const createPreviousLoanColumns = (
   },
 ];
 
+void createPreviousLoanColumns;
+
 function LoanDetailPage() {
   const { loanId } = useParams();
   const navigate = useNavigate();
@@ -334,7 +337,7 @@ function LoanDetailPage() {
 
       <DataTable
         data={previousLoans}
-        columns={createPreviousLoanColumns(
+        columns={createPreviousLoanColumnsFromModule(
           (record) => {
             setEditingLoan(record);
             setModalOpen(true);
