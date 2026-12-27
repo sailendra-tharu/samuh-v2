@@ -10,19 +10,25 @@ import { type Loan } from "@/data/loans";
 import FormModal, { type FormField } from "@/components/form-modal";
 import DeleteConfirmModal from "@/components/delete-confirm-modal";
 import { useToast } from "@/components/use-toast";
-import { useLoans } from "@/context/loancontext";
 import { displayDateValue } from "@/lib/date";
+import { useCreateLoan, useDeleteLoan, useGetLoans, useUpdateLoan } from "@/hook/loans";
+import { useGetMembers } from "@/hook/members";
+import type { LoanPayload } from "@/api/loans";
 import { usePagePermissions } from "@/lib/usePagePermissions";
 
 const loanFields: FormField[] = [
-  { name: "member", label: "Member" },
+  { name: "member", label: "Member", type: "select", required: true },
   { name: "date", label: "Date", type: "date" },
   { name: "term", label: "Term (years)", placeholder: "e.g. 1" },
   {
     name: "status",
     label: "Status",
     type: "select",
-    options: ["Active", "Paid", "Overdue"].map((value) => ({ label: value, value })),
+    options: [
+      { label: "Active", value: "active" },
+      { label: "Paid", value: "completed" },
+      { label: "Overdue", value: "defaulted" },
+    ],
   },
   { name: "description", label: "Description", type: "textarea" },
   { name: "principal", label: "Principal amount", type: "number" },
@@ -34,8 +40,36 @@ const loanFields: FormField[] = [
   { name: "emi", label: "EMI", type: "number" },
   { name: "paidPrincipal", label: "Paid principal", type: "number" },
   { name: "remainingPrincipal", label: "Remaining principal", type: "number" },
-  { name: "lastPaymentDate", label: "Last payment date", type: "date" },
 ];
+
+function toLoanPayload(
+  values: Record<string, string | number | boolean>,
+  memberId: number,
+): LoanPayload {
+  const rawTerm = String(values.term ?? "").trim().toLowerCase();
+  const termValue = Number.parseFloat(rawTerm);
+  const term = /\b(month|months|mo|mos)\b/.test(rawTerm)
+    ? Math.round((termValue / 12) * 100) / 100
+    : Math.round(termValue);
+  const rawStatus = String(values.status ?? "active").toLowerCase();
+
+  return {
+    member_id: memberId,
+    date: String(values.date ?? ""),
+    term,
+    status: rawStatus === "paid" ? "completed" : rawStatus === "overdue" ? "defaulted" : rawStatus as LoanPayload["status"],
+    renewal: Number(values.renewal) || 0,
+    renewal_paid: Number(values.renewalPaid) || 0,
+    description: String(values.description ?? ""),
+    principal_amount: Number(values.principal) || 0,
+    fine: Number(values.fine) || 0,
+    fine_paid: Number(values.finePaid) || 0,
+    interest: Number(values.interest) || 0,
+    emi: Number.parseFloat(String(values.emi ?? "")) || 0,
+    paid_principal: Number(values.paidPrincipal) || 0,
+    remaining_principal: Number(values.remainingPrincipal) || 0,
+  };
+}
 
 const createColumns = (
   onEdit: (loan: Loan) => void,
@@ -183,7 +217,30 @@ function LoanPage() {
   const navigate = useNavigate();
   const { showToast } = useToast();
   const permissions = usePagePermissions("loans");
-  const { loanRows, setLoanRows, setPreviousLoanRows } = useLoans();
+  const loansQuery = useGetLoans();
+  const membersQuery = useGetMembers();
+  const createLoanMutation = useCreateLoan();
+  const updateLoanMutation = useUpdateLoan();
+  const deleteLoanMutation = useDeleteLoan();
+  const memberRecords = membersQuery.data ?? [];
+  const memberLoans = (loansQuery.data ?? []).map((loan) => {
+    const member = memberRecords.find((record) => record.id === loan.memberId);
+    return member ? { ...loan, member: member.name } : loan;
+  });
+  const loanRows = Array.from(
+    memberLoans.reduce((latestByMember, loan) => {
+      const memberKey = loan.memberId ?? loan.member.trim().toLocaleLowerCase();
+      const existing = latestByMember.get(memberKey);
+      const loanDate = new Date(loan.date).getTime();
+      const existingDate = existing ? new Date(existing.date).getTime() : Number.NEGATIVE_INFINITY;
+
+      if (!existing || loanDate >= existingDate) {
+        latestByMember.set(memberKey, loan);
+      }
+
+      return latestByMember;
+    }, new Map<number | string, Loan>()).values(),
+  ).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   const [editingLoan, setEditingLoan] = useState<Loan | null>(null);
   const [deletingLoan, setDeletingLoan] = useState<Loan | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
@@ -221,46 +278,37 @@ function LoanPage() {
     remainingPrincipalField.value =
       principal > 0 ? String(Math.max(principal - paidPrincipal, 0)) : "";
   };
-  const archivePreviousLoans = (previousRows: Loan[], newRows: Loan[]) => {
-    if (previousRows.length === 0) return;
-
-    const batchId = `ln-import-${Date.now()}`;
-    const archivedRows = previousRows.map((record) =>
-      record._historyBatch ? record : { ...record, _historyBatch: batchId },
-    );
-
-    setPreviousLoanRows((history) => {
-      const combined = [...history, ...archivedRows];
-      return Array.from(
-        new Map(
-          combined.map((record) => [
-            record._historyBatch
-              ? `${record._historyBatch}|${record.id}|${record.member}|${record.date}|${record.description}`
-              : `${record.id}|${record.member}|${record.date}|${record.description}`,
-            record,
-          ]),
-        ).values(),
-      );
-    });
-
-    void newRows;
-  };
-
   const saveLoan = (values: Record<string, string | number | boolean>) => {
+    const memberId = Number(values.member);
+    const memberExists = memberRecords.some((member) => member.id === memberId);
+    if (!Number.isInteger(memberId) || memberId <= 0 || !memberExists) {
+      showToast("Select a valid member.", "error");
+      return;
+    }
+    const loanData = toLoanPayload(values, memberId);
     if (editingLoan) {
       if (!permissions.canEdit) return;
-      setLoanRows((rows) =>
-        rows.map((loan) => (loan.id === editingLoan.id ? ({ ...loan, ...values } as Loan) : loan)),
+      updateLoanMutation.mutate(
+        { id: editingLoan.id, loanData },
+        {
+          onSuccess: () => {
+            showToast("Loan updated successfully.");
+            setEditingLoan(null);
+            setModalOpen(false);
+          },
+          onError: (error) => showToast(error.message || "Unable to update loan.", "error"),
+        },
       );
-      showToast("Loan updated successfully.");
       return;
     }
     if (!permissions.canAdd) return;
-    setLoanRows((rows) => [
-      ...rows,
-      { ...values, id: `LN-${String(Date.now()).slice(-6)}` } as Loan,
-    ]);
-    showToast("Loan added successfully.");
+    createLoanMutation.mutate(loanData, {
+      onSuccess: () => {
+        showToast("Loan added successfully.");
+        setModalOpen(false);
+      },
+      onError: (error) => showToast(error.message || "Unable to add loan.", "error"),
+    });
   };
 
   return (
@@ -305,8 +353,28 @@ function LoanPage() {
       <DataTable
         data={loanRows}
         showImport={permissions.canAdd || permissions.canEdit}
-        onDataChange={setLoanRows}
-        onImport={archivePreviousLoans}
+        onDataChange={(rows) => {
+          const payloads = rows.map((row) => {
+            const matchedMember = memberRecords.find(
+              (member) => member.name.toLocaleLowerCase() === row.member.toLocaleLowerCase(),
+            );
+            return {
+              row,
+              memberId: row.memberId ?? matchedMember?.id ?? 0,
+            };
+          });
+          if (payloads.some(({ memberId }) => memberId <= 0)) {
+            showToast("Import contains a member that could not be matched.", "error");
+            return;
+          }
+          void Promise.all(
+            payloads.map(({ row, memberId }) =>
+              createLoanMutation.mutateAsync(toLoanPayload(row as unknown as Record<string, string | number | boolean>, memberId)),
+            ),
+          )
+            .then(() => showToast("Loans imported successfully."))
+            .catch((error: Error) => showToast(error.message || "Unable to import loans.", "error"));
+        }}
         columns={createColumns((loan) => {
           setEditingLoan(loan);
           setModalOpen(true);
@@ -314,9 +382,9 @@ function LoanPage() {
         getRowId={(loan) => loan.id}
         searchKeys={["id", "member", "term", "status", "description"]}
         searchPlaceholder="Search loans..."
-        emptyMessage="No loan records found."
+        emptyMessage={loansQuery.isLoading ? "Loading loans..." : "No loan records found."}
         onRowClick={(loan) => navigate(`/loans/${loan.id}`)}
-        toolbarAction={permissions.canAdd ? (
+        toolbarAction={permissions.canAdd && memberRecords.length > 0 ? (
           <div className="flex flex-wrap items-center justify-end gap-2">
             <Button
               onClick={() => {
@@ -332,13 +400,36 @@ function LoanPage() {
         ) : null}
         tableClassName="min-w-[1900px] table-fixed"
       />
+      {permissions.canAdd && !membersQuery.isLoading && memberRecords.length === 0 && (
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800" role="status">
+          Add a member before creating a loan.
+        </p>
+      )}
       <FormModal
         open={modalOpen}
         onOpenChange={setModalOpen}
         title={editingLoan ? "Edit loan" : "Add loan"}
         description="Enter the loan details below."
-        fields={loanFields}
-        initialValues={editingLoan ?? undefined}
+        fields={loanFields.map((field) =>
+          field.name === "member"
+            ? {
+                ...field,
+                options: memberRecords.map((member) => ({ label: member.name, value: String(member.id) })),
+              }
+            : field,
+        )}
+        initialValues={editingLoan
+          ? {
+              ...editingLoan,
+              member: String(editingLoan.memberId ?? ""),
+              status: editingLoan.status === "Paid"
+                ? "completed"
+                : editingLoan.status === "Overdue"
+                  ? "defaulted"
+                  : "active",
+              term: String(Number.parseFloat(editingLoan.term) || ""),
+            }
+          : undefined}
         submitLabel={editingLoan ? "Save changes" : "Add loan"}
         onSubmit={saveLoan}
         onFieldChange={editingLoan ? undefined : updateLoanCalculations}
@@ -351,11 +442,23 @@ function LoanPage() {
         itemName={deletingLoan?.id ?? "this loan"}
         onConfirm={() => {
           if (!deletingLoan || !permissions.canDelete) return;
-          setLoanRows((rows) => rows.filter((loan) => loan.id !== deletingLoan.id));
-          showToast("Loan deleted successfully.");
-          setDeletingLoan(null);
+          deleteLoanMutation.mutate(deletingLoan.id, {
+            onSuccess: () => {
+              showToast("Loan deleted successfully.");
+              setDeletingLoan(null);
+            },
+            onError: (error) => showToast(error.message || "Unable to delete loan.", "error"),
+          });
         }}
       />
+      {loansQuery.isError && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+          <span>{loansQuery.error.message || "Unable to load loans."}</span>
+          <Button type="button" variant="outline" onClick={() => loansQuery.refetch()}>
+            Try again
+          </Button>
+        </div>
+      )}
     </section>
   );
 }

@@ -6,8 +6,9 @@ import Text from "@/components/text";
 import { Card } from "@/components/ui/card";
 import type { Loan } from "@/data/loans";
 import type { Saving } from "@/data/savings";
-import { useLoans } from "@/context/loancontext";
 import { useGetSavings } from "@/hook/savings";
+import { useGetLoans } from "@/hook/loans";
+import { useGetMembers } from "@/hook/members";
 import { members } from "@/data/members";
 import { readDepartedMemberIds } from "@/lib/departedMembers";
 import {
@@ -32,7 +33,12 @@ type GeneratedReport = {
 
 function GeneratePage() {
   const { data: savingRows = [] } = useGetSavings();
-  const { loanRows } = useLoans();
+  const loansQuery = useGetLoans();
+  const membersQuery = useGetMembers();
+  const loanRows = (loansQuery.data ?? []).map((loan) => {
+    const member = membersQuery.data?.find((record) => record.id === loan.memberId);
+    return member ? { ...loan, member: member.name } : loan;
+  });
   const [isGenerating, setIsGenerating] = useState(false);
   const [message, setMessage] = useState("");
   const [reports, setReports] = useState<GeneratedReport[]>([]);

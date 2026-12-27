@@ -2,6 +2,7 @@ export type LoanStatus = "Active" | "Paid" | "Overdue";
 
 export type Loan = {
   id: string;
+  memberId?: number;
   member: string;
   date: string;
   term: string;

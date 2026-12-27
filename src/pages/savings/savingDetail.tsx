@@ -10,12 +10,11 @@ import { DataTable } from "@/components/ui/data-table";
 import FormModal, { type FormField } from "@/components/form-modal";
 import DeleteConfirmModal from "@/components/delete-confirm-modal";
 import { useToast } from "@/components/use-toast";
-import { useSavings } from "@/context/savingcontext";
-import type { Saving } from "@/data/savings";
-import { displayDateValue } from "@/lib/date";
-import { useDeleteSaving, useGetSavings, useUpdateSaving } from "@/hook/savings";
+import { useGetSavings, useUpdateSaving, useDeleteSaving } from "@/hook/savings";
 import { useGetMembers } from "@/hook/members";
 import { usePagePermissions } from "@/lib/usePagePermissions";
+import { displayDateValue } from "@/lib/date";
+import type { Saving } from "@/data/savings";
 
 function formatDate(value: string) {
   return displayDateValue(value);
@@ -185,7 +184,6 @@ function SavingDetailPage() {
   const { showToast } = useToast();
   const permissions = usePagePermissions("savings");
 
-  const { previousSavingRows, setPreviousSavingRows } = useSavings();
   const savingsQuery = useGetSavings();
   const membersQuery = useGetMembers();
   const updateSavingMutation = useUpdateSaving();
@@ -218,7 +216,7 @@ function SavingDetailPage() {
           ? { ...record, member: member.name, group: member.group }
           : record;
       });
-    const combined = [...previousSavingRows, ...apiHistory].filter((record) =>
+    const combined = [...apiHistory].filter((record) =>
       {
         const sameMember =
           record.memberId !== undefined && saving.memberId !== undefined
@@ -239,7 +237,7 @@ function SavingDetailPage() {
     return Array.from(uniqueRecords.values()).sort(
       (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
     );
-  }, [saving, previousSavingRows, savingsQuery.data, membersQuery.data]);
+  }, [saving, savingsQuery.data, membersQuery.data]);
 
   if (!saving) {
     const message = savingsQuery.isLoading
@@ -285,84 +283,42 @@ function SavingDetailPage() {
 
   const updateSaving = (updatedSaving: Saving) => {
     if (!permissions.canEdit) return;
-    const isHistorical = previousSavingRows.some(
-      (item) =>
-        item.id === editingSaving?.id &&
-        item.member === editingSaving.member &&
-        item._historyBatch === editingSaving._historyBatch,
-    );
 
-    if (isHistorical) {
-      setPreviousSavingRows((rows) =>
-        rows.map((row) =>
-          row.id === editingSaving?.id &&
-          row.member === editingSaving.member &&
-          row._historyBatch === editingSaving._historyBatch
-            ? updatedSaving
-            : row,
-        ),
-      );
-      showToast("Saving record updated successfully.");
-      setEditingSaving(null);
-      setModalOpen(false);
-    } else {
-      updateSavingMutation.mutate(
-        {
-          id: updatedSaving.id,
-          savingData: {
-            member_id: updatedSaving.memberId ?? 0,
-            date: updatedSaving.date,
-            new_member: updatedSaving.newMember,
-            description: updatedSaving.description,
-            fine: updatedSaving.fine,
-            fine_paid: updatedSaving.finePaid,
-            payment: updatedSaving.payment,
-            interest: updatedSaving.interest,
-          },
+    updateSavingMutation.mutate(
+      {
+        id: updatedSaving.id,
+        savingData: {
+          member_id: updatedSaving.memberId ?? 0,
+          date: updatedSaving.date,
+          new_member: updatedSaving.newMember,
+          description: updatedSaving.description,
+          fine: updatedSaving.fine,
+          fine_paid: updatedSaving.finePaid,
+          payment: updatedSaving.payment,
+          interest: updatedSaving.interest,
         },
-        {
-          onSuccess: () => {
-            showToast("Saving record updated successfully.");
-            setEditingSaving(null);
-            setModalOpen(false);
-          },
-          onError: (error) => showToast(error.message || "Unable to update saving record.", "error"),
+      },
+      {
+        onSuccess: () => {
+          showToast("Saving record updated successfully.");
+          setEditingSaving(null);
+          setModalOpen(false);
         },
-      );
-    }
+        onError: (error) => showToast(error.message || "Unable to update saving record.", "error"),
+      },
+    );
   };
 
   const deleteSaving = (record: Saving) => {
     if (!permissions.canDelete) return;
-    const isHistorical = previousSavingRows.some(
-      (item) =>
-        item.id === record.id &&
-        item.member === record.member &&
-        item._historyBatch === record._historyBatch,
-    );
 
-    if (isHistorical) {
-      setPreviousSavingRows((rows) =>
-        rows.filter(
-          (item) =>
-            !(
-              item.id === record.id &&
-              item.member === record.member &&
-              item._historyBatch === record._historyBatch
-            ),
-        ),
-      );
-      showToast("Saving record deleted successfully.");
-      setDeletingSaving(null);
-    } else {
-      deleteSavingMutation.mutate(record.id, {
-        onSuccess: () => {
-          showToast("Saving record deleted successfully.");
-          setDeletingSaving(null);
-        },
-        onError: (error) => showToast(error.message || "Unable to delete saving record.", "error"),
-      });
-    }
+    deleteSavingMutation.mutate(record.id, {
+      onSuccess: () => {
+        showToast("Saving record deleted successfully.");
+        setDeletingSaving(null);
+      },
+      onError: (error) => showToast(error.message || "Unable to delete saving record.", "error"),
+    });
   };
 
   return (

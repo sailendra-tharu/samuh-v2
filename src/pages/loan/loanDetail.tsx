@@ -10,8 +10,10 @@ import { DataTable } from "@/components/ui/data-table";
 import FormModal, { type FormField } from "@/components/form-modal";
 import DeleteConfirmModal from "@/components/delete-confirm-modal";
 import { useToast } from "@/components/use-toast";
-import { useLoans } from "@/context/loancontext";
 import { displayDateValue } from "@/lib/date";
+import { useDeleteLoan, useGetLoans, useUpdateLoan } from "@/hook/loans";
+import { useGetMembers } from "@/hook/members";
+import type { LoanPayload } from "@/api/loans";
 import { usePagePermissions } from "@/lib/usePagePermissions";
 import type { Loan } from "@/data/loans";
 
@@ -22,7 +24,6 @@ function formatDate(value: string) {
 const historyFields: FormField[] = [
   { name: "member", label: "Member" },
   { name: "date", label: "Date", type: "date" },
-  { name: "lastPaymentDate", label: "Last payment date", type: "date" },
   { name: "term", label: "Term" },
   {
     name: "status",
@@ -188,46 +189,34 @@ function LoanDetailPage() {
   const navigate = useNavigate();
   const { showToast } = useToast();
   const permissions = usePagePermissions("loans");
-  const { loanRows, setLoanRows, previousLoanRows, setPreviousLoanRows } = useLoans();
+  const loansQuery = useGetLoans();
+  const membersQuery = useGetMembers();
+  const updateLoanMutation = useUpdateLoan();
+  const deleteLoanMutation = useDeleteLoan();
   const [editingLoan, setEditingLoan] = useState<Loan | null>(null);
   const [deletingLoan, setDeletingLoan] = useState<Loan | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
-  const loan = loanRows.find((item) => item.id === loanId);
+  const loanRecord = loansQuery.data?.find((item) => item.id === loanId);
+  const loanMember = membersQuery.data?.find((item) => item.id === loanRecord?.memberId);
+  const loan = loanRecord
+    ? { ...loanRecord, member: loanMember?.name ?? loanRecord.member }
+    : undefined;
   const previousLoans = useMemo(() => {
     if (!loan) return [];
-    const normalizeMember = (member: string) =>
-      member.trim().replace(/\s+/g, " ").toLocaleLowerCase();
-    const memberMatches = (a: string, b: string) => {
-      const left = normalizeMember(a);
-      const right = normalizeMember(b);
-      if (!left || !right) return false;
-      if (left === right || left.includes(right) || right.includes(left)) return true;
-      const leftWords = left.split(" ");
-      const rightWords = right.split(" ");
-      return (
-        leftWords[0] === rightWords[0] ||
-        (leftWords.length > 1 &&
-          rightWords.length > 1 &&
-          leftWords[leftWords.length - 1] === rightWords[rightWords.length - 1])
-      );
-    };
-    const member = normalizeMember(loan.member);
-    const rows = [
-      ...previousLoanRows.filter((item) => memberMatches(item.member, member)),
-      ...loanRows.filter(
-        (item) =>
-          memberMatches(item.member, member) && item.id !== loan.id && item.date < loan.date,
-      ),
-    ];
-    return Array.from(
-      new Map(
-        rows.map((item) => [
-          `${item._historyBatch ?? "current"}|${item.id}|${item.member}|${item.date}|${item.description}|${item.principal}|${item.remainingPrincipal}`,
-          item,
-        ]),
-      ).values(),
-    ).sort((a, b) => b.date.localeCompare(a.date));
-  }, [loan, loanRows, previousLoanRows]);
+    return (loansQuery.data ?? [])
+      .filter((item) =>
+        item.id !== loan.id &&
+        (loan.memberId !== undefined && item.memberId !== undefined
+          ? item.memberId === loan.memberId
+          : item.member.trim().toLocaleLowerCase() === loan.member.trim().toLocaleLowerCase()) &&
+        item.date.slice(0, 10) < loan.date.slice(0, 10),
+      )
+      .map((item) => {
+        const member = membersQuery.data?.find((record) => record.id === item.memberId);
+        return member ? { ...item, member: member.name } : item;
+      })
+      .sort((a, b) => b.date.localeCompare(a.date));
+  }, [loan, loansQuery.data, membersQuery.data]);
 
   if (!loan) {
     return (
@@ -243,11 +232,18 @@ function LoanDetailPage() {
         </Button>
         <Card className="p-8 text-center">
           <Text as="h2" size="xl" weight="semibold" className="text-heading">
-            Loan not found
+            {loansQuery.isLoading ? "Loading loan" : "Loan not found"}
           </Text>
           <Text className="mt-2 text-slate-500">
-            This loan record may have been removed or the link is invalid.
+            {loansQuery.isLoading
+              ? "Loading loan record..."
+              : loansQuery.error?.message || "This loan record may have been removed or the link is invalid."}
           </Text>
+          {loansQuery.isError && (
+            <Button type="button" variant="outline" className="mt-4" onClick={() => loansQuery.refetch()}>
+              Try again
+            </Button>
+          )}
         </Card>
       </section>
     );
@@ -262,41 +258,55 @@ function LoanDetailPage() {
 
   const updateLoan = (updatedLoan: Loan) => {
     if (!permissions.canEdit) return;
-    const isHistorical = previousLoanRows.some(
-      (item) =>
-        item.id === updatedLoan.id &&
-        item.member === updatedLoan.member &&
-        item._historyBatch === updatedLoan._historyBatch,
+    const memberId = membersQuery.data?.find(
+      (member) => member.name.toLocaleLowerCase() === updatedLoan.member.trim().toLocaleLowerCase(),
+    )?.id ?? updatedLoan.memberId;
+    if (!memberId) {
+      showToast("Select a valid member.", "error");
+      return;
+    }
+    const loanData: LoanPayload = {
+      member_id: memberId,
+      date: updatedLoan.date,
+      term: Math.round(Number.parseFloat(updatedLoan.term)),
+      status: updatedLoan.status === "Paid"
+        ? "completed"
+        : updatedLoan.status === "Overdue"
+          ? "defaulted"
+          : "active",
+      renewal: updatedLoan.renewal,
+      renewal_paid: updatedLoan.renewalPaid,
+      description: updatedLoan.description,
+      principal_amount: updatedLoan.principal,
+      fine: updatedLoan.fine,
+      fine_paid: updatedLoan.finePaid,
+      interest: updatedLoan.interest,
+      emi: updatedLoan.emi,
+      paid_principal: updatedLoan.paidPrincipal,
+      remaining_principal: updatedLoan.remainingPrincipal,
+    };
+    updateLoanMutation.mutate(
+      { id: updatedLoan.id, loanData },
+      {
+        onSuccess: () => {
+          showToast("Loan updated successfully.");
+          setEditingLoan(null);
+          setModalOpen(false);
+        },
+        onError: (error) => showToast(error.message || "Unable to update loan.", "error"),
+      },
     );
-    const updateRows = (rows: Loan[]) =>
-      rows.map((row) =>
-        row.id === updatedLoan.id &&
-        row.member === updatedLoan.member &&
-        row._historyBatch === updatedLoan._historyBatch
-          ? updatedLoan
-          : row,
-      );
-    if (isHistorical) setPreviousLoanRows(updateRows);
-    else setLoanRows(updateRows);
   };
 
   const deleteLoan = (record: Loan) => {
     if (!permissions.canDelete) return;
-    const isHistorical = previousLoanRows.some(
-      (item) =>
-        item.id === record.id &&
-        item.member === record.member &&
-        item._historyBatch === record._historyBatch,
-    );
-    const removeRows = (rows: Loan[]) =>
-      rows.filter(
-        (item) =>
-          item.id !== record.id ||
-          item.member !== record.member ||
-          item._historyBatch !== record._historyBatch,
-      );
-    if (isHistorical) setPreviousLoanRows(removeRows);
-    else setLoanRows(removeRows);
+    deleteLoanMutation.mutate(record.id, {
+      onSuccess: () => {
+        showToast("Loan deleted successfully.");
+        setDeletingLoan(null);
+      },
+      onError: (error) => showToast(error.message || "Unable to delete loan.", "error"),
+    });
   };
 
   return (
@@ -361,9 +371,6 @@ function LoanDetailPage() {
             paidPrincipal: Number(values.paidPrincipal),
             remainingPrincipal: Number(values.remainingPrincipal),
           } as Loan);
-          showToast("Loan updated successfully.");
-          setEditingLoan(null);
-          setModalOpen(false);
         }}
       />}
       {permissions.canDelete && <DeleteConfirmModal
@@ -375,8 +382,6 @@ function LoanDetailPage() {
         onConfirm={() => {
           if (!deletingLoan) return;
           deleteLoan(deletingLoan);
-          showToast("Loan deleted successfully.");
-          setDeletingLoan(null);
         }}
       />}
     </section>
