@@ -9,7 +9,6 @@ import type { Saving } from "@/data/savings";
 import { useGetSavings } from "@/hook/savings";
 import { useGetLoans } from "@/hook/loans";
 import { useGetMembers } from "@/hook/members";
-import { members } from "@/data/members";
 import { readDepartedMemberIds } from "@/lib/departedMembers";
 import {
   LoanEditor,
@@ -59,8 +58,8 @@ function GeneratePage() {
 
     try {
       const departedNames = new Set(
-        members
-          .filter((member) => readDepartedMemberIds().includes(member.id))
+        memberRecords
+          .filter((member) => readDepartedMemberIds().includes(String(member.id)))
           .map((member) => member.name.trim().toLocaleLowerCase()),
       );
       const activeSavings = savingRows.filter(
@@ -109,8 +108,8 @@ function GeneratePage() {
   const beginEditing = (kind: GeneratedReport["kind"]) => {
     const departedIds = new Set(readDepartedMemberIds());
     const departedNames = new Set(
-      members
-        .filter((member) => departedIds.has(member.id))
+      memberRecords
+        .filter((member) => departedIds.has(String(member.id)))
         .map((member) => member.name.trim().toLocaleLowerCase()),
     );
     setDraftSavings(

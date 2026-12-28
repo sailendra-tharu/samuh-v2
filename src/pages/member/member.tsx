@@ -1,6 +1,6 @@
 
 import { UsersRound } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate } from "react-router";
@@ -120,7 +120,7 @@ function MemberPage() {
     setIsModalOpen(true);
   };
 
-  const openEditModal = (member: MemberDisplay) => {
+  const openEditModal = useCallback((member: MemberDisplay) => {
     setEditingMember(member);
 
     reset({
@@ -133,7 +133,7 @@ function MemberPage() {
     });
 
     setIsModalOpen(true);
-  };
+  }, [reset]);
 
   const handleSaveMember = (values: MemberFormValues) => {
     const memberData = {

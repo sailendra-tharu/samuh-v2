@@ -9,7 +9,7 @@ import {
 import DashboardStatCard from "@/components/dashboardStatCard";
 import { useSavings } from "@/context/savingcontext";
 import { useGetSavings } from "@/hook/savings";
-import { members } from "@/data/members";
+import { useGetMembers } from "@/hook/members";
 import { readDepartedMemberIds, writeDepartedMemberIds } from "@/lib/departedMembers";
 
 type FundTransaction = {
@@ -39,6 +39,7 @@ function formatAmount(value: number) {
 function SamuhAccountPage() {
   const { previousSavingRows } = useSavings();
   const { data: savingRows = [] } = useGetSavings();
+  const { data: memberRecords = [] } = useGetMembers();
   const [transactions] = useState<FundTransaction[]>(readFundTransactions);
   const [departedMemberIds, setDepartedMemberIds] = useState<string[]>(readDepartedMemberIds);
   const [memberSearch, setMemberSearch] = useState("");
@@ -56,10 +57,10 @@ function SamuhAccountPage() {
   );
   const emergencyFundBalance = samuhSavingShare + fundActivity;
   const normalizedSearch = memberSearch.trim().toLocaleLowerCase();
-  const filteredMembers = members.filter((member) => {
+  const filteredMembers = memberRecords.filter((member) => {
     if (!normalizedSearch) return true;
     return [member.name, member.email, member.phone, member.id, member.group]
-      .some((value) => value.toLocaleLowerCase().includes(normalizedSearch));
+      .some((value) => String(value ?? "").toLocaleLowerCase().includes(normalizedSearch));
   });
 
   const toggleDepartedMember = (memberId: string, isDeparted: boolean) => {
@@ -114,9 +115,10 @@ function SamuhAccountPage() {
         </div>
         <ul className="divide-y divide-slate-100">
           {filteredMembers.map((member) => {
-             const isDeparted = departedMemberIds.includes(member.id);
+             const memberId = String(member.id);
+             const isDeparted = departedMemberIds.includes(memberId);
              return (
-              <li key={member.id} className="flex items-center justify-between gap-4 py-3">
+              <li key={memberId} className="flex items-center justify-between gap-4 py-3">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-slate-800">{member.name}</p>
                   <p className="text-xs text-slate-500">{member.group}</p>
@@ -125,7 +127,7 @@ function SamuhAccountPage() {
                   <input
                     type="checkbox"
                     checked={isDeparted}
-                    onChange={(event) => toggleDepartedMember(member.id, event.target.checked)}
+                    onChange={(event) => toggleDepartedMember(memberId, event.target.checked)}
                     className="size-4 accent-emerald-600"
                     aria-label={`${member.name} has left Samuh`}
                   />
