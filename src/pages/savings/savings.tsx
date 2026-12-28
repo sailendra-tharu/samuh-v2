@@ -1,13 +1,18 @@
-import { HandCoins, Plus, UsersRound, WalletCards } from "lucide-react";
+import { HandCoins, UsersRound, WalletCards } from "lucide-react";
 import { useState } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import { useNavigate } from "react-router";
 
 import { Button } from "@/components/button";
 import DashboardStatCard from "@/components/dashboardStatCard";
-import FormModal, { type FormField } from "@/components/form-modal";
+import FormModal from "@/components/form-modal";
 import DeleteConfirmModal from "@/components/delete-confirm-modal";
 import { useToast } from "@/components/use-toast";
 import { DataTable } from "@/components/ui/data-table";
+import { Select } from "@/components/ui/select";
+import { ControllerField } from "@/components/controller";
 import type { SavingPayload } from "@/api/savings";
 import {
   useCreateSaving,
@@ -20,26 +25,31 @@ import { usePagePermissions } from "@/lib/usePagePermissions";
 import { createSavingColumns } from "@/pages/savings/usecolumns";
 import type { Saving } from "@/data/savings";
 
-const savingFields: FormField[] = [
-  { name: "member", label: "Name", type: "select", required: true },
-  { name: "date", label: "Date", type: "date" },
-  {
-    name: "newMember",
-    label: "New members",
-    type: "number",
-  },
-  { name: "payment", label: "Payment", type: "number" },
-  {
-    name: "description",
-    label: "Description",
-    type: "textarea",
-  },
-  { name: "fine", label: "Fine", type: "number" },
-  { name: "finePaid", label: "Fine paid", type: "number" },
-  { name: "interest", label: "Interest", type: "number" },
-];
+const SavingFormSchema = z.object({
+  member: z.string().min(1, "Member is required"),
+  date: z.string().optional(),
+  newMember: z.string(),
+  payment: z.string(),
+  description: z.string().optional(),
+  fine: z.string(),
+  finePaid: z.string(),
+  interest: z.string().optional(),
+});
 
-function toSavingPayload(values: Record<string, string | number | boolean>): SavingPayload {
+type SavingFormValues = z.infer<typeof SavingFormSchema>;
+
+const savingDefaults: SavingFormValues = {
+  member: "",
+  date: "",
+  newMember: "0",
+  payment: "0",
+  description: "",
+  fine: "0",
+  finePaid: "0",
+  interest: "0",
+};
+
+function toSavingPayload(values: SavingFormValues): SavingPayload {
   return {
     member_id: Number(values.member),
     date: String(values.date ?? ""),
@@ -55,15 +65,26 @@ function toSavingPayload(values: Record<string, string | number | boolean>): Sav
 function SavingsPage() {
   const navigate = useNavigate();
   const { showToast } = useToast();
-  const permissions = usePagePermissions("savings");
+  const { canAdd, canEdit, canDelete } = usePagePermissions("savings");
 
-  const savingsQuery = useGetSavings();
-  const membersQuery = useGetMembers();
-  const createSavingMutation = useCreateSaving();
-  const updateSavingMutation = useUpdateSaving();
-  const deleteSavingMutation = useDeleteSaving();
-  const memberRecords = membersQuery.data ?? [];
-  const memberSavings = (savingsQuery.data ?? []).map((saving) => {
+  const {
+    data: savingsData = [],
+    isLoading: isSavingsLoading,
+    isError: isSavingsError,
+    error: savingsError,
+    refetch: refetchSavings,
+  } = useGetSavings();
+  const {
+    data: memberRecords = [],
+    isLoading: isMembersLoading,
+    isError: isMembersError,
+    error: membersError,
+    refetch: refetchMembers,
+  } = useGetMembers();
+  const { mutate: createSaving, mutateAsync: createSavingAsync } = useCreateSaving();
+  const { mutate: updateSaving } = useUpdateSaving();
+  const { mutate: deleteSaving } = useDeleteSaving();
+  const memberSavings = savingsData.map((saving) => {
     const member = memberRecords.find((record) => record.id === saving.memberId);
     return member
       ? { ...saving, member: member.name, group: member.group }
@@ -87,9 +108,54 @@ function SavingsPage() {
   const [editingSaving, setEditingSaving] = useState<Saving | null>(null);
   const [deletingSaving, setDeletingSaving] = useState<Saving | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
+  const { control, handleSubmit, reset } = useForm<SavingFormValues>({
+    resolver: zodResolver(SavingFormSchema),
+    defaultValues: savingDefaults,
+    mode: "onChange",
+  });
 
-  const saveSaving = (values: Record<string, string | number | boolean>) => {
-    if (editingSaving ? !permissions.canEdit : !permissions.canAdd) return;
+  const handleCloseModal = () => {
+    setModalOpen(false);
+    setEditingSaving(null);
+    reset(savingDefaults);
+  };
+
+  const openAddModal = () => {
+    setEditingSaving(null);
+    reset(savingDefaults);
+    setModalOpen(true);
+  };
+
+  const openEditModal = (saving: Saving) => {
+    setEditingSaving(saving);
+    reset({
+      member: String(saving.memberId ?? ""),
+      date: saving.date,
+      newMember: String(saving.newMember),
+      payment: String(saving.payment),
+      description: saving.description,
+      fine: String(saving.fine),
+      finePaid: String(saving.finePaid),
+      interest: String(saving.interest),
+    });
+    setModalOpen(true);
+  };
+
+  const handleDelete = () => {
+    if (!deletingSaving || !canDelete) return;
+
+    deleteSaving(deletingSaving.id, {
+      onSuccess: () => {
+        showToast("Saving record deleted successfully.");
+        setDeletingSaving(null);
+      },
+      onError: (error) =>
+        showToast(error.message || "Unable to delete saving record.", "error"),
+    });
+  };
+
+  const saveSaving = (values: SavingFormValues) => {
+    if (editingSaving ? !canEdit : !canAdd) return;
     const savingData = toSavingPayload(values);
     if (!Number.isInteger(savingData.member_id) || savingData.member_id <= 0) {
       showToast("Select a valid member.", "error");
@@ -97,13 +163,13 @@ function SavingsPage() {
     }
 
     if (editingSaving) {
-      updateSavingMutation.mutate(
+      updateSaving(
         { id: editingSaving.id, savingData },
         {
           onSuccess: () => {
             showToast("Saving record updated successfully.");
             setEditingSaving(null);
-            setModalOpen(false);
+            handleCloseModal();
           },
           onError: (error) => showToast(error.message || "Unable to update saving record.", "error"),
         },
@@ -111,14 +177,32 @@ function SavingsPage() {
       return;
     }
 
-    createSavingMutation.mutate(savingData, {
+    createSaving(savingData, {
       onSuccess: () => {
         showToast("Saving record added successfully.");
-        setModalOpen(false);
+        handleCloseModal();
       },
       onError: (error) => showToast(error.message || "Unable to add saving record.", "error"),
     });
   };
+
+  const savingColumns = createSavingColumns(
+    openEditModal,
+    setDeletingSaving,
+    canEdit,
+    canDelete,
+  );
+  const isLoading = isSavingsLoading || isMembersLoading;
+  const error = isSavingsError
+    ? savingsError.message || "Unable to load savings."
+    : isMembersError
+      ? membersError.message || "Unable to load members."
+      : null;
+  const refetch = () => {
+    void refetchSavings();
+    void refetchMembers();
+  };
+
   return (
     <section className="space-y-6 text-left" aria-label="Savings">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -147,7 +231,7 @@ function SavingsPage() {
 
       <DataTable
         data={savingRows}
-        showImport={permissions.canAdd || permissions.canEdit}
+        showImport={canAdd || canEdit}
         onDataChange={(rows) => {
           const payloads = rows.map((row) => {
             const matchedMember = memberRecords.find(
@@ -170,33 +254,29 @@ function SavingsPage() {
           }
 
           void Promise.all(
-            payloads.map((payload) => createSavingMutation.mutateAsync(payload)),
+            payloads.map((payload) => createSavingAsync(payload)),
           )
             .then(() => showToast("Savings imported successfully."))
             .catch((error: Error) =>
               showToast(error.message || "Unable to import savings.", "error"),
             );
         }}
-        columns={createSavingColumns((saving) => {
-          setEditingSaving(saving);
-          setModalOpen(true);
-        }, setDeletingSaving, permissions.canEdit, permissions.canDelete)}
+        columns={savingColumns}
         getRowId={(saving) => saving.id}
         searchKeys={["member", "group", "description"]}
         searchPlaceholder="Search savings..."
-        emptyMessage={savingsQuery.isLoading ? "Loading savings..." : "No savings records found."}
+        emptyMessage="No savings records found."
+        isLoading={isLoading}
+        error={error}
+        onRetry={refetch}
         onRowClick={(saving) => navigate(`/savings/${saving.id}`)}
-        toolbarAction={permissions.canAdd ? (
+        toolbarAction={canAdd ? (
           <div className="flex flex-wrap items-center justify-end gap-2">
             <Button
               type="button"
-              onClick={() => {
-                setEditingSaving(null);
-                setModalOpen(true);
-              }}
+              onClick={openAddModal}
               className="!bg-green-600 !px-4 !py-2 text-sm text-white hover:!bg-green-700"
             >
-              <Plus className="mr-2 size-4" aria-hidden="true" />
               Add Saving
             </Button>
           </div>
@@ -206,56 +286,67 @@ function SavingsPage() {
 
       <FormModal
         open={modalOpen}
-        onOpenChange={setModalOpen}
+        onOpenChange={(open) => open ? setModalOpen(true) : handleCloseModal()}
         title={editingSaving ? "Edit saving" : "Add saving"}
         description="Enter the savings record details below."
-        fields={savingFields
-          .filter((field) => editingSaving || field.name !== "interest")
-          .map((field) =>
-          field.name === "member"
-            ? {
-                ...field,
-                options: memberRecords.map((member) => ({
-                  label: member.name,
-                  value: String(member.id),
-                })),
-              }
-            : field,
-          )}
-        initialValues={
-          editingSaving
-            ? {
-                ...editingSaving,
-                member: String(editingSaving.memberId ?? ""),
-                newMember: String(editingSaving.newMember),
-              }
-            : undefined
-        }
-        submitLabel={editingSaving ? "Save changes" : "Add saving"}
-        onSubmit={saveSaving}
-      />
+      >
+        <form onSubmit={handleSubmit(saveSaving)} className="space-y-3">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <Controller
+              name="member"
+              control={control}
+              render={({ field, fieldState }) => (
+                <div className="mb-3 min-w-0">
+                  <label className="mb-2 block text-sm font-semibold text-primary">Name</label>
+                  <Select {...field} className="min-h-[48px] w-full">
+                    <option value="">Select member</option>
+                    {memberRecords.map((member) => <option key={member.id} value={String(member.id)}>{member.name}</option>)}
+                  </Select>
+                  {fieldState.error && <p className="mt-1 text-xs text-red-600">{fieldState.error.message}</p>}
+                </div>
+              )}
+            />
+            <ControllerField name="date" label="Date" type="date" control={control} />
+            <ControllerField name="newMember" label="New members" type="number" control={control} />
+            <ControllerField name="payment" label="Payment" type="number" control={control} />
+            <Controller
+              name="description"
+              control={control}
+              render={({ field, fieldState }) => (
+                <div className="mb-3 min-w-0 sm:col-span-2">
+                  <label className="mb-2 block text-sm font-semibold text-primary">Description</label>
+                  <textarea {...field} className="min-h-20 w-full resize-y rounded-lg border border-slate-200 px-3 py-2 text-sm" />
+                  {fieldState.error && <p className="mt-1 text-xs text-red-600">{fieldState.error.message}</p>}
+                </div>
+              )}
+            />
+            <ControllerField name="fine" label="Fine" type="number" control={control} />
+            <ControllerField name="finePaid" label="Fine paid" type="number" control={control} />
+            {editingSaving && <ControllerField name="interest" label="Interest" type="number" control={control} />}
+          </div>
+          <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
+            <Button type="button" variant="outline" onClick={handleCloseModal}>Cancel</Button>
+            <Button type="submit" className="bg-emerald-600 text-white hover:bg-emerald-700">
+              Save
+            </Button>
+          </div>
+        </form>
+      </FormModal>
 
       <DeleteConfirmModal
         open={deletingSaving !== null}
-        onOpenChange={(open) => {
-          if (!open) setDeletingSaving(null);
-        }}
         itemName={deletingSaving?.member ?? "this saving record"}
-        onConfirm={() => {
-          if (!deletingSaving || !permissions.canDelete) return;
-          deleteSavingMutation.mutate(deletingSaving.id, {
-            onSuccess: () => {
-              showToast("Saving record deleted successfully.");
-              setDeletingSaving(null);
-            },
-            onError: (error) => showToast(error.message || "Unable to delete saving record.", "error"),
-          });
+        onConfirm={handleDelete}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDeletingSaving(null);
+          }
         }}
       />
-      {savingsQuery.isError && (
+      {isSavingsError && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
-          <span>{savingsQuery.error.message || "Unable to load savings."}</span>
-          <Button type="button" variant="outline" onClick={() => savingsQuery.refetch()}>
+          <span>{savingsError.message || "Unable to load savings."}</span>
+          <Button type="button" variant="outline" onClick={() => refetchSavings()}>
             Try again
           </Button>
         </div>

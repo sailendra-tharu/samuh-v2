@@ -4,7 +4,7 @@ import { useNavigate, useParams } from "react-router";
 
 import { Button } from "@/components/button";
 import DeleteConfirmModal from "@/components/delete-confirm-modal";
-import FormModal, { type FormField } from "@/components/form-modal";
+import FormModal from "@/components/form-modal";
 import Text from "@/components/text";
 import { Card } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
@@ -16,39 +16,41 @@ import { useGetMembers } from "@/hook/members";
 import { usePagePermissions } from "@/lib/usePagePermissions";
 import { createSavingColumns } from "@/pages/savings/usecolumns";
 
-const historyFields: FormField[] = [
-  { name: "member", label: "Name" },
-  { name: "group", label: "Group" },
-  { name: "date", label: "Date", type: "date" },
-  { name: "newMember", label: "New members", type: "number" },
-  { name: "description", label: "Description", type: "textarea" },
-  { name: "fine", label: "Fine", type: "number" },
-  { name: "finePaid", label: "Fine paid", type: "number" },
-  { name: "payment", label: "Payment", type: "number" },
-  { name: "interest", label: "Interest", type: "number" },
-];
+export const _historyFields: unknown[] = [];
 
 function SavingDetailPage() {
   const { savingId } = useParams();
   const navigate = useNavigate();
   const { showToast } = useToast();
-  const permissions = usePagePermissions("savings");
-  const savingsQuery = useGetSavings();
-  const membersQuery = useGetMembers();
-  const updateSavingMutation = useUpdateSaving();
-  const deleteSavingMutation = useDeleteSaving();
+  const { canEdit, canDelete } = usePagePermissions("savings");
+  const {
+    data: savingsData = [],
+    isLoading: isSavingsLoading,
+    isError: isSavingsError,
+    error: savingsError,
+    refetch: refetchSavings,
+  } = useGetSavings();
+  const {
+    data: memberRecords = [],
+    isLoading: isMembersLoading,
+    isError: isMembersError,
+    error: membersError,
+    refetch: refetchMembers,
+  } = useGetMembers();
+  const { mutate: updateSavingRecord } = useUpdateSaving();
+  const { mutate: deleteSavingRecord } = useDeleteSaving();
   const [editingSaving, setEditingSaving] = useState<Saving | null>(null);
   const [deletingSaving, setDeletingSaving] = useState<Saving | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
 
-  const savingRecord = savingsQuery.data?.find((item) => item.id === savingId);
-  const member = membersQuery.data?.find((item) => item.id === savingRecord?.memberId);
+  const savingRecord = savingsData.find((item) => item.id === savingId);
+  const member = memberRecords.find((item) => item.id === savingRecord?.memberId);
   const saving = savingRecord
     ? { ...savingRecord, member: member?.name ?? savingRecord.member, group: member?.group ?? savingRecord.group }
     : undefined;
   const previousSavings = useMemo(() => {
     if (!saving) return [];
-    return (savingsQuery.data ?? [])
+    return savingsData
       .filter((item) =>
         item.id !== saving.id &&
         (saving.memberId !== undefined && item.memberId !== undefined
@@ -57,16 +59,16 @@ function SavingDetailPage() {
         item.date.slice(0, 10) < saving.date.slice(0, 10),
       )
       .map((item) => {
-        const recordMember = membersQuery.data?.find((record) => record.id === item.memberId);
+        const recordMember = memberRecords.find((record) => record.id === item.memberId);
         return recordMember
           ? { ...item, member: recordMember.name, group: recordMember.group }
           : item;
       })
       .sort((a, b) => b.date.localeCompare(a.date));
-  }, [saving, savingsQuery.data, membersQuery.data]);
+  }, [saving, savingsData, memberRecords]);
 
   const updateSaving = (record: Saving) => {
-    if (!permissions.canEdit) return;
+    if (!canEdit) return;
     const savingData: SavingPayload = {
       member_id: record.memberId ?? 0,
       date: record.date,
@@ -77,7 +79,7 @@ function SavingDetailPage() {
       payment: record.payment,
       interest: record.interest,
     };
-    updateSavingMutation.mutate(
+    updateSavingRecord(
       { id: record.id, savingData },
       {
         onSuccess: () => {
@@ -90,6 +92,19 @@ function SavingDetailPage() {
     );
   };
 
+  const handleDelete = () => {
+    if (!deletingSaving || !canDelete) return;
+
+    deleteSavingRecord(deletingSaving.id, {
+      onSuccess: () => {
+        showToast("Saving record deleted successfully.");
+        setDeletingSaving(null);
+      },
+      onError: (error) =>
+        showToast(error.message || "Unable to delete saving record.", "error"),
+    });
+  };
+
   if (!saving) {
     return (
       <section className="space-y-5" aria-label="Saving details">
@@ -99,15 +114,15 @@ function SavingDetailPage() {
         </Button>
         <Card className="p-8 text-center">
           <Text as="h2" size="xl" weight="semibold" className="text-heading">
-            {savingsQuery.isLoading ? "Loading saving" : "Saving not found"}
+            {isSavingsLoading ? "Loading saving" : "Saving not found"}
           </Text>
           <Text className="mt-2 text-slate-500">
-            {savingsQuery.isLoading
+            {isSavingsLoading
               ? "Loading saving record..."
-              : savingsQuery.error?.message || "This saving record may have been removed or the link is invalid."}
+              : savingsError?.message || "This saving record may have been removed or the link is invalid."}
           </Text>
-          {savingsQuery.isError && (
-            <Button type="button" variant="outline" className="mt-4" onClick={() => savingsQuery.refetch()}>
+          {isSavingsError && (
+            <Button type="button" variant="outline" className="mt-4" onClick={() => refetchSavings()}>
               Try again
             </Button>
           )}
@@ -117,6 +132,28 @@ function SavingDetailPage() {
   }
 
   const initials = saving.member.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase();
+  const historyColumns = createSavingColumns(
+    (record) => {
+      setEditingSaving(record);
+      setModalOpen(true);
+    },
+    setDeletingSaving,
+    canEdit,
+    canDelete,
+    false,
+  );
+  const historyData = previousSavings;
+  const isLoading = isSavingsLoading || isMembersLoading;
+  const error = isSavingsError
+    ? savingsError.message || "Unable to load savings."
+    : isMembersError
+      ? membersError.message || "Unable to load members."
+      : null;
+  const refetch = () => {
+    void refetchSavings();
+    void refetchMembers();
+  };
+
   return (
     <section className="space-y-4 text-left" aria-label={`${saving.member} saving details`}>
       <Button type="button" variant="outline" onClick={() => navigate("/savings")} className="gap-2">
@@ -132,61 +169,61 @@ function SavingDetailPage() {
         </div>
       </div>
       <DataTable
-        data={previousSavings}
-        columns={createSavingColumns(
-          (record) => {
-            setEditingSaving(record);
-            setModalOpen(true);
-          },
-          setDeletingSaving,
-          permissions.canEdit,
-          permissions.canDelete,
-          false,
-        )}
+        data={historyData}
+        columns={historyColumns}
         getRowId={(record) => record.id}
         emptyMessage="No previous savings records found for this member."
+        isLoading={isLoading}
+        error={error}
+        onRetry={refetch}
         tableClassName="min-w-[1490px] table-fixed"
         showImport={false}
       />
-      {permissions.canEdit && (
+      {canEdit && (
         <FormModal
           open={modalOpen}
           onOpenChange={setModalOpen}
           title="Edit saving"
           description="Update the savings record details below."
-          fields={historyFields}
-          initialValues={editingSaving ?? undefined}
-          submitLabel="Save changes"
-          onSubmit={(values) => {
-            if (!editingSaving) return;
-            updateSaving({
-              ...editingSaving,
-              ...values,
-              newMember: Number(values.newMember) || 0,
-              fine: Number(values.fine) || 0,
-              finePaid: Number(values.finePaid) || 0,
-              payment: Number(values.payment) || 0,
-              interest: Number(values.interest) || 0,
-            } as Saving);
-          }}
-        />
+        >
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!editingSaving) return;
+              const form = new FormData(event.currentTarget);
+              updateSaving({
+                ...editingSaving,
+                date: String(form.get("date") ?? editingSaving.date),
+                newMember: Number(form.get("newMember") ?? 0),
+                description: String(form.get("description") ?? ""),
+                fine: Number(form.get("fine") ?? 0),
+                finePaid: Number(form.get("finePaid") ?? 0),
+                payment: Number(form.get("payment") ?? 0),
+                interest: Number(form.get("interest") ?? 0),
+              });
+            }}
+            className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+          >
+            <label className="flex flex-col gap-1 text-sm font-medium">Date<input name="date" type="date" defaultValue={editingSaving?.date.slice(0, 10)} className="h-10 rounded-lg border px-3" /></label>
+            <label className="flex flex-col gap-1 text-sm font-medium">New members<input name="newMember" type="number" defaultValue={editingSaving?.newMember} className="h-10 rounded-lg border px-3" /></label>
+            <label className="flex flex-col gap-1 text-sm font-medium sm:col-span-2">Description<textarea name="description" defaultValue={editingSaving?.description} className="min-h-20 rounded-lg border px-3 py-2" /></label>
+            <label className="flex flex-col gap-1 text-sm font-medium">Fine<input name="fine" type="number" defaultValue={editingSaving?.fine} className="h-10 rounded-lg border px-3" /></label>
+            <label className="flex flex-col gap-1 text-sm font-medium">Fine paid<input name="finePaid" type="number" defaultValue={editingSaving?.finePaid} className="h-10 rounded-lg border px-3" /></label>
+            <label className="flex flex-col gap-1 text-sm font-medium">Payment<input name="payment" type="number" defaultValue={editingSaving?.payment} className="h-10 rounded-lg border px-3" /></label>
+            <label className="flex flex-col gap-1 text-sm font-medium">Interest<input name="interest" type="number" defaultValue={editingSaving?.interest} className="h-10 rounded-lg border px-3" /></label>
+            <div className="flex justify-end gap-2 border-t pt-3 sm:col-span-2"><Button type="button" variant="outline" onClick={() => setModalOpen(false)}>Cancel</Button><Button type="submit" className="bg-emerald-600 text-white">Save</Button></div>
+          </form>
+        </FormModal>
       )}
-      {permissions.canDelete && (
+      {canDelete && (
         <DeleteConfirmModal
           open={deletingSaving !== null}
-          onOpenChange={(open) => {
-            if (!open) setDeletingSaving(null);
-          }}
           itemName={deletingSaving?.member ?? "this saving record"}
-          onConfirm={() => {
-            if (!deletingSaving) return;
-            deleteSavingMutation.mutate(deletingSaving.id, {
-              onSuccess: () => {
-                showToast("Saving record deleted successfully.");
-                setDeletingSaving(null);
-              },
-              onError: (error) => showToast(error.message || "Unable to delete saving record.", "error"),
-            });
+          onConfirm={handleDelete}
+          onOpenChange={(open) => {
+            if (!open) {
+              setDeletingSaving(null);
+            }
           }}
         />
       )}

@@ -1,9 +1,9 @@
 import { apiClient } from '@/lib/apiClient';
 
-import type { User, AuthResponse } from '@/schema/auth';
+import type { AuthResponse, LoginFormValues } from '@/schema/auth';
 
 export const loginUser = async (
-  credentials: User
+  credentials: LoginFormValues
 ): Promise<AuthResponse> => {
   const { data } = await apiClient.post<AuthResponse>(
     '/api/login',

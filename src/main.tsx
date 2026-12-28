@@ -3,18 +3,18 @@ import App from "./App";
 
 import { StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
-import { queryClient } from "./lib/queryClient";
-import { QueryClientProvider } from "@tanstack/react-query";
-import { AuthProvider } from "./provider/authContext";
-import Text from "./components/text";
+
+import QueryProvider from "@/provider/queryProvider";
+import { AuthProvider } from "@/provider/authContext";
 import ErrorBoundary from "@/components/error-boundary";
 import { ToastProvider } from "@/components/toast-provider";
+import Text from "@/components/text";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <ErrorBoundary>
       <ToastProvider>
-        <QueryClientProvider client={queryClient}>
+        <QueryProvider>
           <AuthProvider>
             <Suspense
               fallback={
@@ -26,7 +26,7 @@ createRoot(document.getElementById("root")!).render(
               <App />
             </Suspense>
           </AuthProvider>
-        </QueryClientProvider>
+        </QueryProvider>
       </ToastProvider>
     </ErrorBoundary>
   </StrictMode>,

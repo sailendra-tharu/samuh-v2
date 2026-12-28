@@ -22,9 +22,8 @@ import Text from "@/components/text";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { DateInput } from "@/components/ui/date-input";
-import { members, type Member } from "@/data/members";
-import { useToast } from "@/components/use-toast";
-import { usePagePermissions } from "@/lib/usePagePermissions";
+import { useGetMembers, useUpdateMember } from "@/hook/members";
+import type { MemberDisplay } from "@/schema/members";
 
 type DocumentKey = "citizenshipFront" | "citizenshipBack" | "birthCertificate";
 type MemberDocument = { title: string; optional?: boolean; url: string | null; isPdf: boolean };
@@ -45,9 +44,26 @@ function formatDate(value: string) {
 function MemberDetailPage() {
   const { memberId } = useParams();
   const navigate = useNavigate();
-  const { showToast } = useToast();
-  const permissions = usePagePermissions("members");
-  const member = members.find((item) => item.id === memberId);
+  const {
+    data: memberRecords = [],
+    isLoading,
+    isError,
+    error: queryError,
+    refetch,
+  } = useGetMembers();
+  const { mutate: updateMember, isPending: isUpdatingMember } = useUpdateMember();
+  const memberRecord = memberRecords.find(
+    (item) => String(item.id) === memberId,
+  );
+  const member: MemberDisplay | undefined = memberRecord
+    ? {
+        ...memberRecord,
+        id: String(memberRecord.id),
+        dob: memberRecord.dob.slice(0, 10),
+        joined: memberRecord.join_date.slice(0, 10),
+        status: "Active",
+      }
+    : undefined;
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [documents, setDocuments] = useState<Record<DocumentKey, MemberDocument>>({
     citizenshipFront: { title: documentTitles.citizenshipFront, url: null, isPdf: false },
@@ -61,7 +77,7 @@ function MemberDetailPage() {
   });
   const [previewDocument, setPreviewDocument] = useState<MemberDocument | null>(null);
   const [isEditing, setIsEditing] = useState(false);
-  const [draftMember, setDraftMember] = useState<Member | null>(null);
+  const [draftMember, setDraftMember] = useState<MemberDisplay | null>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const documentInputRefs = useRef<Partial<Record<DocumentKey, HTMLInputElement | null>>>({});
   const documentsRef = useRef(documents);
@@ -83,6 +99,37 @@ function MemberDetailPage() {
     },
     [],
   );
+
+  if (isLoading) {
+    return (
+      <section className="space-y-5" aria-label="Loading member details">
+        <Button type="button" variant="outline" onClick={() => navigate("/members")} className="gap-2">
+          <ArrowLeft size={16} aria-hidden="true" />
+          Back to Members
+        </Button>
+        <Card className="p-8 text-center">
+          <Text className="text-slate-500">Loading member details...</Text>
+        </Card>
+      </section>
+    );
+  }
+
+  if (isError) {
+    return (
+      <section className="space-y-5" aria-label="Unable to load member details">
+        <Button type="button" variant="outline" onClick={() => navigate("/members")} className="gap-2">
+          <ArrowLeft size={16} aria-hidden="true" />
+          Back to Members
+        </Button>
+        <Card className="space-y-3 p-8 text-center">
+          <Text className="text-red-600">{queryError.message || "Unable to load member details."}</Text>
+          <Button type="button" variant="outline" onClick={() => refetch()}>
+            Try again
+          </Button>
+        </Card>
+      </section>
+    );
+  }
 
   if (!member) {
     return (
@@ -152,13 +199,30 @@ function MemberDetailPage() {
   };
 
   const saveMember = () => {
-    if (draftMember) Object.assign(member, draftMember);
-    setIsEditing(false);
-    setDraftMember(null);
-    showToast("Member updated successfully.");
+    if (!draftMember) return;
+
+    updateMember(
+      {
+        id: Number(member.id),
+        memberData: {
+          name: draftMember.name,
+          email: draftMember.email,
+          phone: draftMember.phone,
+          dob: draftMember.dob,
+          join_date: draftMember.joined,
+          group: draftMember.group,
+        },
+      },
+      {
+        onSuccess: () => {
+          setIsEditing(false);
+          setDraftMember(null);
+        },
+      },
+    );
   };
 
-  const updateMemberField = (field: keyof Member, value: string) => {
+  const updateMemberField = (field: keyof MemberDisplay, value: string) => {
     setDraftMember((current) => (current ? { ...current, [field]: value } : current));
   };
 
@@ -177,7 +241,7 @@ function MemberDetailPage() {
       </div>
 
       <div className="flex items-center gap-6 px-4 pb-1 sm:px-6">
-        {permissions.canEdit && <Button
+        <Button
           type="button"
           variant="ghost"
           onClick={() => photoInputRef.current?.click()}
@@ -186,7 +250,7 @@ function MemberDetailPage() {
         >
           {photoUrl || member.photoUrl ? (
             <img
-              src={photoUrl || member.photoUrl}
+              src={photoUrl || member.photoUrl || undefined}
               alt={`${visibleMember.name} profile`}
               className="size-full object-cover"
             />
@@ -196,8 +260,8 @@ function MemberDetailPage() {
           <span className="absolute inset-0 flex items-center justify-center bg-black/45 opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100">
             <Camera size={22} aria-hidden="true" />
           </span>
-        </Button>}
-        {permissions.canEdit && <Input
+        </Button>
+        <Input
           ref={photoInputRef}
           type="file"
           accept="image/*"
@@ -208,7 +272,7 @@ function MemberDetailPage() {
             if (file?.type.startsWith("image/")) setPhotoUrl(URL.createObjectURL(file));
             event.target.value = "";
           }}
-        />}
+        />
         <div className="min-w-0">
           <Text as="h1" size="3xl" weight="bold" className="truncate text-slate-900">
             {visibleMember.name}
@@ -229,7 +293,7 @@ function MemberDetailPage() {
               Member Information
             </Text>
           </div>
-          {isEditing && permissions.canEdit ? (
+          {isEditing ? (
             <div className="flex gap-2">
               <Button
                 type="button"
@@ -246,12 +310,13 @@ function MemberDetailPage() {
               <Button
                 type="button"
                 onClick={saveMember}
+                disabled={isUpdatingMember}
                 className="gap-2 rounded-xl !bg-emerald-600 px-4 py-2 text-sm text-white hover:!bg-emerald-700"
               >
-                Save
+                {isUpdatingMember ? "Saving..." : "Save"}
               </Button>
             </div>
-          ) : permissions.canEdit ? (
+          ) : (
             <Button
               type="button"
               variant="outline"
@@ -261,7 +326,7 @@ function MemberDetailPage() {
               <Pencil size={16} aria-hidden="true" />
               Edit
             </Button>
-          ) : null}
+          )}
         </div>
         <div className="grid gap-x-8 px-5 pb-4 pt-2 sm:grid-cols-2 sm:px-6">
           {details.map(({ label, value, icon: Icon, field }) => (
@@ -324,7 +389,7 @@ function MemberDetailPage() {
                   onClick={() =>
                     document.url
                       ? setPreviewDocument(document)
-                      : permissions.canEdit && documentInputRefs.current[key]?.click()
+                      : documentInputRefs.current[key]?.click()
                   }
                   className="!grid h-28 w-full place-items-center overflow-hidden !rounded-lg !border !border-slate-100 !bg-white !p-0 text-emerald-700 hover:!bg-slate-50 focus-visible:!ring-2 focus-visible:!ring-emerald-500"
                   aria-label={
@@ -353,7 +418,7 @@ function MemberDetailPage() {
                     </div>
                   )}
                 </Button>
-                {permissions.canEdit && <Input
+                <Input
                   ref={(element) => {
                     documentInputRefs.current[key] = element;
                   }}
@@ -365,7 +430,7 @@ function MemberDetailPage() {
                     setDocumentFile(key, event.target.files?.[0]);
                     event.target.value = "";
                   }}
-                />}
+                />
                 <div className="mt-2 flex flex-wrap items-center justify-between gap-1">
                   {document.url ? (
                     <Button
@@ -380,7 +445,7 @@ function MemberDetailPage() {
                   ) : (
                     <span className="px-2.5 text-xs text-slate-400">No file selected</span>
                   )}
-                  {permissions.canEdit && <Button
+                  <Button
                     type="button"
                     variant="outline"
                     onClick={() => documentInputRefs.current[key]?.click()}
@@ -388,8 +453,8 @@ function MemberDetailPage() {
                   >
                     <RefreshCw size={14} />
                     {document.url ? "Replace" : "Upload"}
-                  </Button>}
-                  {permissions.canDelete && document.url && (
+                  </Button>
+                  {document.url && (
                     <Button
                       type="button"
                       variant="outline"

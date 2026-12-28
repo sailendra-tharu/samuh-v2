@@ -22,7 +22,6 @@ import sidebarBackground from "@/assets/sidebar.webp";
 import { useAuth } from "@/provider/useAuth";
 import { Button } from "@/components/button";
 import Text from "@/components/text";
-import { canAccess, isAdministrator, type PermissionModule } from "@/lib/permissions";
 
 function GenerateIcon({ size = 18, strokeWidth = 2.2 }: { size?: number; strokeWidth?: number }) {
   return (
@@ -163,9 +162,7 @@ function Sidebar({ isOpen, onOpenChange }: SidebarProps) {
 
         {/* Navigation */}
         <nav className="flex flex-1 flex-col gap-1" aria-label="Main navigation">
-          {navigationItems
-            .filter(({ module }) => canAccess(user, module as PermissionModule, "view"))
-            .map(({ label, icon: Icon, path }) => {
+          {navigationItems.map(({ label, icon: Icon, path }) => {
             const isAccountItem = label === "Account";
             const isAccountActive = location.pathname.startsWith("/account");
             const isActive = path
@@ -220,9 +217,7 @@ function Sidebar({ isOpen, onOpenChange }: SidebarProps) {
                     {[
                       { label: "My Account", path: "/account" },
                       { label: "Samuh Account", path: "/account/samuh" },
-                      ...(isAdministrator(user)
-                        ? [{ label: "Settings", path: "/account/settings" }]
-                        : []),
+                      { label: "Settings", path: "/account/settings" },
                     ].map((item) => {
                       const childIsActive = location.pathname === item.path;
                       return (
@@ -250,7 +245,7 @@ function Sidebar({ isOpen, onOpenChange }: SidebarProps) {
                 )}
               </div>
             );
-            })}
+          })}
         </nav>
 
         {/* User Profile and Logout */}

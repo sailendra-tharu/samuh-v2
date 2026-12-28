@@ -12,20 +12,20 @@ import LoginCard from "@/components/logincard";
 
 import { useLogin } from "@/hook/login";
 import { useToast } from "@/components/use-toast";
-import { LoginSchema, type User } from "@/schema/auth";
+import { LoginSchema, type LoginFormValues } from "@/schema/auth";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ControllerField } from "@/components/controller";
 
 function Login() {
   const [showPassword, setShowPassword] = useState(false);
-  const loginMutation = useLogin();
+  const { mutateAsync: login } = useLogin();
   const { showToast } = useToast();
 
   const {
     control,
     handleSubmit,
     formState: { isSubmitting },
-  } = useForm<User>({
+  } = useForm<LoginFormValues>({
     resolver: zodResolver(LoginSchema),
     defaultValues: {
       email: "",
@@ -33,9 +33,9 @@ function Login() {
     },
   });
 
-  const onSubmit = async (data: User) => {
+  const onSubmit = async (data: LoginFormValues) => {
     try {
-      await loginMutation.mutateAsync(data);
+      await login(data);
     } catch (error) {
       showToast(
         error instanceof Error ? error.message : "Login failed",

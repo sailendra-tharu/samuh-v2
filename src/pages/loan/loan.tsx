@@ -1,12 +1,16 @@
-import { Banknote, HandCoins, Plus, ReceiptText, Wallet } from "lucide-react";
+import { Banknote, HandCoins, ReceiptText, Wallet } from "lucide-react";
 import { useNavigate } from "react-router";
 import { useState } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 
 import { Button } from "@/components/button";
 import DashboardStatCard from "@/components/dashboardStatCard";
 import { DataTable } from "@/components/ui/data-table";
 import { type Loan } from "@/data/loans";
-import FormModal, { type FormField } from "@/components/form-modal";
+import FormModal from "@/components/form-modal";
+import { ControllerField } from "@/components/controller";
 import DeleteConfirmModal from "@/components/delete-confirm-modal";
 import { useToast } from "@/components/use-toast";
 import { useCreateLoan, useDeleteLoan, useGetLoans, useUpdateLoan } from "@/hook/loans";
@@ -14,35 +18,46 @@ import { useGetMembers } from "@/hook/members";
 import type { LoanPayload } from "@/api/loans";
 import { usePagePermissions } from "@/lib/usePagePermissions";
 import { createLoanColumns } from "@/pages/loan/usecolumns";
+import { Select } from "@/components/ui/select";
 
-const loanFields: FormField[] = [
-  { name: "member", label: "Member", type: "select", required: true },
-  { name: "date", label: "Date", type: "date" },
-  { name: "term", label: "Term (years)", placeholder: "e.g. 1" },
-  {
-    name: "status",
-    label: "Status",
-    type: "select",
-    options: [
-      { label: "Active", value: "active" },
-      { label: "Paid", value: "completed" },
-      { label: "Overdue", value: "defaulted" },
-    ],
-  },
-  { name: "description", label: "Description", type: "textarea" },
-  { name: "principal", label: "Principal amount", type: "number" },
-  { name: "renewal", label: "Renewal", type: "number" },
-  { name: "renewalPaid", label: "Renewal paid", type: "number" },
-  { name: "fine", label: "Fine", type: "number" },
-  { name: "finePaid", label: "Fine paid", type: "number" },
-  { name: "interest", label: "Interest", type: "number" },
-  { name: "emi", label: "EMI", type: "number" },
-  { name: "paidPrincipal", label: "Paid principal", type: "number" },
-  { name: "remainingPrincipal", label: "Remaining principal", type: "number" },
-];
+const LoanFormSchema = z.object({
+  member: z.string().min(1, "Member is required"),
+  date: z.string().optional(),
+  term: z.string().min(1, "Term is required"),
+  status: z.enum(["active", "completed", "defaulted"]),
+  description: z.string().optional(),
+  principal: z.string(),
+  renewal: z.string(),
+  renewalPaid: z.string(),
+  fine: z.string(),
+  finePaid: z.string(),
+  interest: z.string(),
+  emi: z.string(),
+  paidPrincipal: z.string(),
+  remainingPrincipal: z.string(),
+});
+
+type LoanFormValues = z.infer<typeof LoanFormSchema>;
+
+const loanDefaults: LoanFormValues = {
+  member: "",
+  date: "",
+  term: "",
+  status: "active",
+  description: "",
+  principal: "0",
+  renewal: "0",
+  renewalPaid: "0",
+  fine: "0",
+  finePaid: "0",
+  interest: "0",
+  emi: "0",
+  paidPrincipal: "0",
+  remainingPrincipal: "0",
+};
 
 function toLoanPayload(
-  values: Record<string, string | number | boolean>,
+  values: LoanFormValues | Record<string, string | number | boolean>,
   memberId: number,
 ): LoanPayload {
   const rawTerm = String(values.term ?? "").trim().toLowerCase();
@@ -70,25 +85,28 @@ function toLoanPayload(
   };
 }
 
-const getTermInMonths = (term: string) => {
-  const normalizedTerm = term.trim().toLowerCase();
-  const termValue = Number.parseFloat(normalizedTerm);
-  if (!Number.isFinite(termValue) || termValue <= 0) return 0;
-  if (/\b(month|months|mo|mos)\b/.test(normalizedTerm)) return termValue;
-  return termValue * 12;
-};
-
 function LoanPage() {
   const navigate = useNavigate();
   const { showToast } = useToast();
-  const permissions = usePagePermissions("loans");
-  const loansQuery = useGetLoans();
-  const membersQuery = useGetMembers();
-  const createLoanMutation = useCreateLoan();
-  const updateLoanMutation = useUpdateLoan();
-  const deleteLoanMutation = useDeleteLoan();
-  const memberRecords = membersQuery.data ?? [];
-  const memberLoans = (loansQuery.data ?? []).map((loan) => {
+  const { canAdd, canEdit, canDelete } = usePagePermissions("loans");
+  const {
+    data: loanData = [],
+    isLoading: isLoansLoading,
+    isError: isLoansError,
+    error: loansError,
+    refetch: refetchLoans,
+  } = useGetLoans();
+  const {
+    data: memberRecords = [],
+    isLoading: isMembersLoading,
+    isError: isMembersError,
+    error: membersError,
+    refetch: refetchMembers,
+  } = useGetMembers();
+  const { mutate: createLoan, mutateAsync: createLoanAsync } = useCreateLoan();
+  const { mutate: updateLoan } = useUpdateLoan();
+  const { mutate: deleteLoan } = useDeleteLoan();
+  const memberLoans = loanData.map((loan) => {
     const member = memberRecords.find((record) => record.id === loan.memberId);
     return member ? { ...loan, member: member.name } : loan;
   });
@@ -109,41 +127,59 @@ function LoanPage() {
   const [editingLoan, setEditingLoan] = useState<Loan | null>(null);
   const [deletingLoan, setDeletingLoan] = useState<Loan | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
-  const updateLoanCalculations = (name: string, _value: string, form: HTMLFormElement) => {
-    if (name !== "principal" && name !== "term" && name !== "paidPrincipal") return;
+  const { control, handleSubmit, reset } = useForm<LoanFormValues>({
+    resolver: zodResolver(LoanFormSchema),
+    defaultValues: loanDefaults,
+    mode: "onChange",
+  });
 
-    const principalField = form.elements.namedItem("principal");
-    const termField = form.elements.namedItem("term");
-    const interestField = form.elements.namedItem("interest");
-    const emiField = form.elements.namedItem("emi");
-    const paidPrincipalField = form.elements.namedItem("paidPrincipal");
-    const remainingPrincipalField = form.elements.namedItem("remainingPrincipal");
-    if (
-      !(principalField instanceof HTMLInputElement) ||
-      !(termField instanceof HTMLInputElement) ||
-      !(interestField instanceof HTMLInputElement) ||
-      !(emiField instanceof HTMLInputElement) ||
-      !(paidPrincipalField instanceof HTMLInputElement) ||
-      !(remainingPrincipalField instanceof HTMLInputElement)
-    ) {
-      return;
-    }
-
-    const principal = Number(principalField.value) || 0;
-    const paidPrincipal = Number(paidPrincipalField.value) || 0;
-    const termMonths = getTermInMonths(termField.value);
-    const interest =
-      principal <= 50_000
-        ? principal * 0.0075
-        : 50_000 * 0.0075 + (principal - 50_000) * 0.01;
-
-    interestField.value = String(Math.round(interest));
-    emiField.value =
-      principal > 0 && termMonths > 0 ? (principal / termMonths).toFixed(2) : "";
-    remainingPrincipalField.value =
-      principal > 0 ? String(Math.max(principal - paidPrincipal, 0)) : "";
+  const handleCloseModal = () => {
+    setModalOpen(false);
+    setEditingLoan(null);
+    reset(loanDefaults);
   };
-  const saveLoan = (values: Record<string, string | number | boolean>) => {
+
+  const openAddModal = () => {
+    setEditingLoan(null);
+    reset(loanDefaults);
+    setModalOpen(true);
+  };
+
+  const openEditModal = (loan: Loan) => {
+    setEditingLoan(loan);
+    reset({
+      member: String(loan.memberId ?? ""),
+      date: loan.date,
+      term: String(Number.parseFloat(loan.term) || ""),
+      status: loan.status === "Paid" ? "completed" : loan.status === "Overdue" ? "defaulted" : "active",
+      description: loan.description,
+      principal: String(loan.principal),
+      renewal: String(loan.renewal),
+      renewalPaid: String(loan.renewalPaid),
+      fine: String(loan.fine),
+      finePaid: String(loan.finePaid),
+      interest: String(loan.interest),
+      emi: String(loan.emi),
+      paidPrincipal: String(loan.paidPrincipal),
+      remainingPrincipal: String(loan.remainingPrincipal),
+    });
+    setModalOpen(true);
+  };
+
+  const handleDelete = () => {
+    if (!deletingLoan || !canDelete) return;
+
+    deleteLoan(deletingLoan.id, {
+      onSuccess: () => {
+        showToast("Loan deleted successfully.");
+        setDeletingLoan(null);
+      },
+      onError: (error) =>
+        showToast(error.message || "Unable to delete loan.", "error"),
+    });
+  };
+
+  const saveLoan = (values: LoanFormValues) => {
     const memberId = Number(values.member);
     const memberExists = memberRecords.some((member) => member.id === memberId);
     if (!Number.isInteger(memberId) || memberId <= 0 || !memberExists) {
@@ -152,8 +188,8 @@ function LoanPage() {
     }
     const loanData = toLoanPayload(values, memberId);
     if (editingLoan) {
-      if (!permissions.canEdit) return;
-      updateLoanMutation.mutate(
+      if (!canEdit) return;
+      updateLoan(
         { id: editingLoan.id, loanData },
         {
           onSuccess: () => {
@@ -166,14 +202,32 @@ function LoanPage() {
       );
       return;
     }
-    if (!permissions.canAdd) return;
-    createLoanMutation.mutate(loanData, {
+    if (!canAdd) return;
+    createLoan(loanData, {
       onSuccess: () => {
         showToast("Loan added successfully.");
         setModalOpen(false);
+        handleCloseModal();
       },
       onError: (error) => showToast(error.message || "Unable to add loan.", "error"),
     });
+  };
+
+  const loanColumns = createLoanColumns(
+    openEditModal,
+    setDeletingLoan,
+    canEdit,
+    canDelete,
+  );
+  const isLoading = isLoansLoading || isMembersLoading;
+  const error = isLoansError
+    ? loansError.message || "Unable to load loans."
+    : isMembersError
+      ? membersError.message || "Unable to load members."
+      : null;
+  const refetch = () => {
+    void refetchLoans();
+    void refetchMembers();
   };
 
   return (
@@ -217,7 +271,7 @@ function LoanPage() {
       </div>
       <DataTable
         data={loanRows}
-        showImport={permissions.canAdd || permissions.canEdit}
+        showImport={canAdd || canEdit}
         onDataChange={(rows) => {
           const payloads = rows.map((row) => {
             const matchedMember = memberRecords.find(
@@ -234,92 +288,118 @@ function LoanPage() {
           }
           void Promise.all(
             payloads.map(({ row, memberId }) =>
-              createLoanMutation.mutateAsync(toLoanPayload(row as unknown as Record<string, string | number | boolean>, memberId)),
+              createLoanAsync(toLoanPayload(row as unknown as Record<string, string | number | boolean>, memberId)),
             ),
           )
             .then(() => showToast("Loans imported successfully."))
             .catch((error: Error) => showToast(error.message || "Unable to import loans.", "error"));
         }}
-        columns={createLoanColumns((loan) => {
-          setEditingLoan(loan);
-          setModalOpen(true);
-        }, setDeletingLoan, permissions.canEdit, permissions.canDelete)}
+        columns={loanColumns}
         getRowId={(loan) => loan.id}
         searchKeys={["id", "member", "term", "status", "description"]}
         searchPlaceholder="Search loans..."
-        emptyMessage={loansQuery.isLoading ? "Loading loans..." : "No loan records found."}
+        emptyMessage="No loan records found."
+        isLoading={isLoading}
+        error={error}
+        onRetry={refetch}
         onRowClick={(loan) => navigate(`/loans/${loan.id}`)}
-        toolbarAction={permissions.canAdd && memberRecords.length > 0 ? (
+        toolbarAction={canAdd && memberRecords.length > 0 ? (
           <div className="flex flex-wrap items-center justify-end gap-2">
             <Button
-              onClick={() => {
-                setEditingLoan(null);
-                setModalOpen(true);
-              }}
+              onClick={openAddModal}
               className="!bg-green-600 !px-4 !py-2 text-sm text-white hover:!bg-green-700"
             >
-              <Plus className="mr-2 size-4" aria-hidden="true" />
               Add Loan
             </Button>
           </div>
         ) : null}
         tableClassName="min-w-[1900px] table-fixed"
       />
-      {permissions.canAdd && !membersQuery.isLoading && memberRecords.length === 0 && (
+      {canAdd && !isMembersLoading && memberRecords.length === 0 && (
         <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800" role="status">
           Add a member before creating a loan.
         </p>
       )}
       <FormModal
         open={modalOpen}
-        onOpenChange={setModalOpen}
+        onOpenChange={(open) => open ? setModalOpen(true) : handleCloseModal()}
         title={editingLoan ? "Edit loan" : "Add loan"}
         description="Enter the loan details below."
-        fields={loanFields.map((field) =>
-          field.name === "member"
-            ? {
-                ...field,
-                options: memberRecords.map((member) => ({ label: member.name, value: String(member.id) })),
-              }
-            : field,
-        )}
-        initialValues={editingLoan
-          ? {
-              ...editingLoan,
-              member: String(editingLoan.memberId ?? ""),
-              status: editingLoan.status === "Paid"
-                ? "completed"
-                : editingLoan.status === "Overdue"
-                  ? "defaulted"
-                  : "active",
-              term: String(Number.parseFloat(editingLoan.term) || ""),
-            }
-          : undefined}
-        submitLabel={editingLoan ? "Save changes" : "Add loan"}
-        onSubmit={saveLoan}
-        onFieldChange={editingLoan ? undefined : updateLoanCalculations}
-      />
+      >
+        <form onSubmit={handleSubmit(saveLoan)} className="space-y-3">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <Controller
+              name="member"
+              control={control}
+              render={({ field, fieldState }) => (
+                <div className="mb-3 min-w-0">
+                  <label className="mb-2 block text-sm font-semibold text-primary">Member</label>
+                  <Select {...field} className="min-h-[48px] w-full">
+                    <option value="">Select member</option>
+                    {memberRecords.map((member) => <option key={member.id} value={String(member.id)}>{member.name}</option>)}
+                  </Select>
+                  {fieldState.error && <p className="mt-1 text-xs text-red-600">{fieldState.error.message}</p>}
+                </div>
+              )}
+            />
+            <ControllerField name="date" label="Date" type="date" control={control} />
+            <ControllerField name="term" label="Term (years)" control={control} />
+            <Controller
+              name="status"
+              control={control}
+              render={({ field }) => (
+                <div className="mb-3 min-w-0">
+                  <label className="mb-2 block text-sm font-semibold text-primary">Status</label>
+                  <Select {...field} className="min-h-[48px] w-full">
+                    <option value="active">Active</option>
+                    <option value="completed">Paid</option>
+                    <option value="defaulted">Overdue</option>
+                  </Select>
+                </div>
+              )}
+            />
+            <Controller
+              name="description"
+              control={control}
+              render={({ field }) => (
+                <div className="mb-3 min-w-0 sm:col-span-2">
+                  <label className="mb-2 block text-sm font-semibold text-primary">Description</label>
+                  <textarea {...field} className="min-h-20 w-full resize-y rounded-lg border border-slate-200 px-3 py-2 text-sm" />
+                </div>
+              )}
+            />
+            <ControllerField name="principal" label="Principal amount" type="number" control={control} />
+            <ControllerField name="renewal" label="Renewal" type="number" control={control} />
+            <ControllerField name="renewalPaid" label="Renewal paid" type="number" control={control} />
+            <ControllerField name="fine" label="Fine" type="number" control={control} />
+            <ControllerField name="finePaid" label="Fine paid" type="number" control={control} />
+            <ControllerField name="interest" label="Interest" type="number" control={control} />
+            <ControllerField name="emi" label="EMI" type="number" control={control} />
+            <ControllerField name="paidPrincipal" label="Paid principal" type="number" control={control} />
+            <ControllerField name="remainingPrincipal" label="Remaining principal" type="number" control={control} />
+          </div>
+          <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
+            <Button type="button" variant="outline" onClick={handleCloseModal}>Cancel</Button>
+            <Button type="submit" className="bg-emerald-600 text-white hover:bg-emerald-700">
+              Save
+            </Button>
+          </div>
+        </form>
+      </FormModal>
       <DeleteConfirmModal
         open={deletingLoan !== null}
-        onOpenChange={(open) => {
-          if (!open) setDeletingLoan(null);
-        }}
         itemName={deletingLoan?.id ?? "this loan"}
-        onConfirm={() => {
-          if (!deletingLoan || !permissions.canDelete) return;
-          deleteLoanMutation.mutate(deletingLoan.id, {
-            onSuccess: () => {
-              showToast("Loan deleted successfully.");
-              setDeletingLoan(null);
-            },
-            onError: (error) => showToast(error.message || "Unable to delete loan.", "error"),
-          });
+        onConfirm={handleDelete}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDeletingLoan(null);
+          }
         }}
       />
-      {loansQuery.isError && (
+      {isLoansError && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
-          <span>{loansQuery.error.message || "Unable to load loans."}</span>
-          <Button type="button" variant="outline" onClick={() => loansQuery.refetch()}>
+          <span>{loansError.message || "Unable to load loans."}</span>
+          <Button type="button" variant="outline" onClick={() => refetchLoans()}>
             Try again
           </Button>
         </div>

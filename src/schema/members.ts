@@ -15,6 +15,14 @@ export const MemberRecordSchema = MemberSchema.extend({
   created_at: z.string().optional(),
 });
 
+export const MemberDisplaySchema = MemberRecordSchema.extend({
+  id: z.string(),
+  joined: z.string(),
+  status: z.string().optional(),
+  photoUrl: z.string().nullable().optional(),
+  citizenshipNumber: z.string().optional(),
+});
+
 export const MemberListResponseSchema = z.object({
   message: z.string(),
   data: z.array(MemberRecordSchema),
@@ -36,4 +44,5 @@ export type MemberUpdate = z.infer<typeof MemberUpdateSchema>;
 export type MemberResponse = z.infer<typeof MemberResponseSchema>;
 export type MemberDeleteResponse = z.infer<typeof MemberDeleteResponseSchema>;
 export type MemberRecord = z.infer<typeof MemberRecordSchema>;
+export type MemberDisplay = z.infer<typeof MemberDisplaySchema>;
 export type MemberListResponse = z.infer<typeof MemberListResponseSchema>;

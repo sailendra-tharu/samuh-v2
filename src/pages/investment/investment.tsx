@@ -1,10 +1,14 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { Banknote, Pencil, Plus, TrendingUp, Trash2, UsersRound } from "lucide-react";
+import { Banknote, Pencil, TrendingUp, Trash2, UsersRound } from "lucide-react";
 import { useState } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 
 import { Button } from "@/components/button";
 import DashboardStatCard from "@/components/dashboardStatCard";
-import FormModal, { type FormField } from "@/components/form-modal";
+import FormModal from "@/components/form-modal";
+import { ControllerField } from "@/components/controller";
 import DeleteConfirmModal from "@/components/delete-confirm-modal";
 import { useToast } from "@/components/use-toast";
 import { usePagePermissions } from "@/lib/usePagePermissions";
@@ -113,14 +117,25 @@ const investments: Investment[] = [
   },
 ];
 
-const investmentFields: FormField[] = [
-  { name: "date", label: "Date", type: "date", required: true },
-  { name: "investor", label: "Investor", required: true },
-  { name: "group", label: "Group", required: true },
-  { name: "amount", label: "Investment amount", type: "number", required: true },
-  { name: "returnAmount", label: "Return amount", type: "number", required: true },
-  { name: "description", label: "Description", type: "textarea", required: true },
-];
+const InvestmentSchema = z.object({
+  date: z.string().min(1, "Date is required"),
+  investor: z.string().min(1, "Investor is required"),
+  group: z.string().min(1, "Group is required"),
+  amount: z.string().refine((value) => Number(value) > 0, "Investment amount is required"),
+  returnAmount: z.string().refine((value) => Number(value) >= 0, "Return amount is required"),
+  description: z.string().min(1, "Description is required"),
+});
+
+type InvestmentFormValues = z.infer<typeof InvestmentSchema>;
+
+const investmentDefaults: InvestmentFormValues = {
+  date: "",
+  investor: "",
+  group: "",
+  amount: "",
+  returnAmount: "",
+  description: "",
+};
 
 const createColumns = (
   onEdit: (investment: Investment) => void,
@@ -207,36 +222,91 @@ const createColumns = (
 
 function InvestmentPage() {
   const { showToast } = useToast();
-  const permissions = usePagePermissions("investment");
+  const { canAdd, canEdit, canDelete } = usePagePermissions("investment");
   const [investmentRows, setInvestmentRows] = useState(investments);
   const [editingInvestment, setEditingInvestment] = useState<Investment | null>(null);
   const [deletingInvestment, setDeletingInvestment] = useState<Investment | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
+  const { control, handleSubmit, reset } = useForm<InvestmentFormValues>({
+    resolver: zodResolver(InvestmentSchema),
+    defaultValues: investmentDefaults,
+    mode: "onChange",
+  });
+
+  const handleCloseModal = () => {
+    setModalOpen(false);
+    setEditingInvestment(null);
+    reset(investmentDefaults);
+  };
+
+  const openAddModal = () => {
+    setEditingInvestment(null);
+    reset(investmentDefaults);
+    setModalOpen(true);
+  };
+
+  const openEditModal = (investment: Investment) => {
+    setEditingInvestment(investment);
+    reset({
+      date: investment.date,
+      investor: investment.investor,
+      group: investment.group,
+      amount: String(investment.amount),
+      returnAmount: String(investment.returnAmount),
+      description: investment.description,
+    });
+    setModalOpen(true);
+  };
+
   const totalInvested = investmentRows.reduce((total, investment) => total + investment.amount, 0);
   const totalReturn = investmentRows.reduce(
     (total, investment) => total + investment.returnAmount,
     0,
   );
   const investorCount = new Set(investmentRows.map((investment) => investment.investor)).size;
-  const saveInvestment = (values: Record<string, string | number | boolean>) => {
-    if (editingInvestment ? !permissions.canEdit : !permissions.canAdd) return;
+  const saveInvestment = (values: InvestmentFormValues) => {
+    if (editingInvestment ? !canEdit : !canAdd) return;
+    const investmentValues = {
+      ...values,
+      amount: Number(values.amount),
+      returnAmount: Number(values.returnAmount),
+    };
     if (editingInvestment) {
       setInvestmentRows((rows) =>
         rows.map((investment) =>
           investment.id === editingInvestment.id
-            ? ({ ...investment, ...values } as Investment)
+            ? ({ ...investment, ...investmentValues } as Investment)
             : investment,
         ),
       );
       showToast("Investment updated successfully.");
+      handleCloseModal();
       return;
     }
     setInvestmentRows((rows) => [
       ...rows,
-      { ...values, id: `INV-${String(Date.now()).slice(-6)}` } as Investment,
+      { ...investmentValues, id: `INV-${String(Date.now()).slice(-6)}` } as Investment,
     ]);
     showToast("Investment added successfully.");
+    handleCloseModal();
   };
+
+  const handleDelete = () => {
+    if (!deletingInvestment || !canDelete) return;
+
+    setInvestmentRows((rows) =>
+      rows.filter((investment) => investment.id !== deletingInvestment.id),
+    );
+    showToast("Investment deleted successfully.");
+    setDeletingInvestment(null);
+  };
+
+  const investmentColumns = createColumns(
+    openEditModal,
+    setDeletingInvestment,
+    canEdit,
+    canDelete,
+  );
 
   return (
     <section className="space-y-6 text-left" aria-label="Investments">
@@ -256,25 +326,18 @@ function InvestmentPage() {
       </div>
       <DataTable
         data={investmentRows}
-        showImport={permissions.canAdd || permissions.canEdit}
-        columns={createColumns((investment) => {
-          setEditingInvestment(investment);
-          setModalOpen(true);
-        }, setDeletingInvestment, permissions.canEdit, permissions.canDelete)}
+        showImport={canAdd || canEdit}
+        columns={investmentColumns}
         getRowId={(investment) => investment.id}
         searchKeys={["id", "investor", "group", "description"]}
         searchPlaceholder="Search investments..."
         emptyMessage="No investment records found."
-        toolbarAction={permissions.canAdd ? (
+        toolbarAction={canAdd ? (
           <div className="flex flex-wrap items-center justify-end gap-2">
             <Button
-              onClick={() => {
-                setEditingInvestment(null);
-                setModalOpen(true);
-              }}
+              onClick={openAddModal}
               className="!bg-green-600 !px-4 !py-2 text-sm text-white hover:!bg-green-700"
             >
-              <Plus className="mr-2 size-4" aria-hidden="true" />
               Add Investment
             </Button>
           </div>
@@ -283,27 +346,45 @@ function InvestmentPage() {
       />
       <FormModal
         open={modalOpen}
-        onOpenChange={setModalOpen}
+        onOpenChange={(open) => open ? setModalOpen(true) : handleCloseModal()}
         title={editingInvestment ? "Edit investment" : "Add investment"}
         description="Enter the investment details below."
-        fields={investmentFields}
-        initialValues={editingInvestment ?? undefined}
-        submitLabel={editingInvestment ? "Save changes" : "Add investment"}
-        onSubmit={saveInvestment}
-      />
+      >
+        <form onSubmit={handleSubmit(saveInvestment)} className="space-y-3">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <ControllerField name="date" label="Date" type="date" control={control} />
+            <ControllerField name="investor" label="Investor" control={control} />
+            <ControllerField name="group" label="Group" control={control} />
+            <ControllerField name="amount" label="Investment amount" type="number" control={control} />
+            <ControllerField name="returnAmount" label="Return amount" type="number" control={control} />
+            <Controller
+              name="description"
+              control={control}
+              render={({ field, fieldState }) => (
+                <div className="mb-3 min-w-0 sm:col-span-2">
+                  <label className="mb-2 block text-sm font-semibold text-primary">Description</label>
+                  <textarea {...field} className="min-h-20 w-full resize-y rounded-lg border border-slate-200 px-3 py-2 text-sm" />
+                  {fieldState.error && <p className="mt-1 text-xs text-red-600">{fieldState.error.message}</p>}
+                </div>
+              )}
+            />
+          </div>
+          <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
+            <Button type="button" variant="outline" onClick={handleCloseModal}>Cancel</Button>
+            <Button type="submit" className="bg-emerald-600 text-white hover:bg-emerald-700">
+              Save
+            </Button>
+          </div>
+        </form>
+      </FormModal>
       <DeleteConfirmModal
         open={deletingInvestment !== null}
-        onOpenChange={(open) => {
-          if (!open) setDeletingInvestment(null);
-        }}
         itemName={deletingInvestment?.id ?? "this investment"}
-        onConfirm={() => {
-          if (!deletingInvestment || !permissions.canDelete) return;
-          setInvestmentRows((rows) =>
-            rows.filter((investment) => investment.id !== deletingInvestment.id),
-          );
-          showToast("Investment deleted successfully.");
-          setDeletingInvestment(null);
+        onConfirm={handleDelete}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDeletingInvestment(null);
+          }
         }}
       />
     </section>

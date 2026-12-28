@@ -1,5 +1,14 @@
+
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createMember, deleteMember, getMembers, updateMember } from '@/api/members';
+
+import {
+  createMember,
+  deleteMember,
+  getMembers,
+  updateMember,
+} from '@/api/members';
+
+import { useToast } from '@/components/use-toast';
 
 import type {
   MemberDeleteResponse,
@@ -15,6 +24,7 @@ export const memberQueryKeys = {
 
 export const useCreateMember = () => {
   const queryClient = useQueryClient();
+  const { showToast } = useToast();
 
   return useMutation<MemberResponse, Error, Members>({
     mutationFn: createMember,
@@ -23,28 +33,58 @@ export const useCreateMember = () => {
       queryClient.invalidateQueries({
         queryKey: memberQueryKeys.all,
       });
+
+      showToast('Member added successfully.');
+    },
+
+    onError: (error) => {
+      showToast(error.message || 'Unable to add member.', 'error');
     },
   });
 };
 
 export const useUpdateMember = () => {
   const queryClient = useQueryClient();
+  const { showToast } = useToast();
 
-  return useMutation<MemberResponse, Error, { id: number; memberData: MemberUpdate }>({
+  return useMutation<
+    MemberResponse,
+    Error,
+    { id: number; memberData: MemberUpdate }
+  >({
     mutationFn: ({ id, memberData }) => updateMember(id, memberData),
+
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: memberQueryKeys.all });
+      queryClient.invalidateQueries({
+        queryKey: memberQueryKeys.all,
+      });
+
+      showToast('Member updated successfully.');
+    },
+
+    onError: (error) => {
+      showToast(error.message || 'Unable to update member.', 'error');
     },
   });
 };
 
 export const useDeleteMember = () => {
   const queryClient = useQueryClient();
+  const { showToast } = useToast();
 
   return useMutation<MemberDeleteResponse, Error, number>({
     mutationFn: deleteMember,
+
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: memberQueryKeys.all });
+      queryClient.invalidateQueries({
+        queryKey: memberQueryKeys.all,
+      });
+
+      showToast('Member deleted successfully.');
+    },
+
+    onError: (error) => {
+      showToast(error.message || 'Unable to delete member.', 'error');
     },
   });
 };

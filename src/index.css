@@ -140,6 +140,15 @@ body {
   display: none;
 }
 
+[data-slot="dialog-content"] > form {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+[data-slot="dialog-content"] > form::-webkit-scrollbar {
+  display: none;
+}
+
 h1,
 h2 {
   font-family: var(--heading);

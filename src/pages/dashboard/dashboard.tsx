@@ -22,14 +22,11 @@ import { useGetSavings } from "@/hook/savings";
 import { useGetLoans } from "@/hook/loans";
 
 function Dashboard() {
-  const membersQuery = useGetMembers();
-  const savingsQuery = useGetSavings();
-  const loansQuery = useGetLoans();
+  const { data: members = [] } = useGetMembers();
+  const { data: savings = [] } = useGetSavings();
+  const { data: loans = [] } = useGetLoans();
   const profitEntries = readProfitEntries();
   const lossEntries = readLossEntries();
-  const members = membersQuery.data ?? [];
-  const savings = savingsQuery.data ?? [];
-  const loans = loansQuery.data ?? [];
   const today = new Date();
   const currentMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
   const currentMonthProfit = profitEntries

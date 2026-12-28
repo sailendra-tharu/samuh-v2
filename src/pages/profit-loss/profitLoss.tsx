@@ -1,10 +1,14 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { Banknote, Pencil, Plus, Trash2, TrendingDown, TrendingUp } from "lucide-react";
+import { Banknote, Pencil, Trash2, TrendingDown, TrendingUp } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 
 import { Button } from "@/components/button";
 import DashboardStatCard from "@/components/dashboardStatCard";
-import FormModal, { type FormField } from "@/components/form-modal";
+import FormModal from "@/components/form-modal";
+import { ControllerField } from "@/components/controller";
 import DeleteConfirmModal from "@/components/delete-confirm-modal";
 import { useToast } from "@/components/use-toast";
 import { usePagePermissions } from "@/lib/usePagePermissions";
@@ -20,12 +24,21 @@ import {
 
 type Entry = ProfitEntry;
 
-const entryFields: FormField[] = [
-  { name: "date", label: "Date", type: "date", required: true },
-  { name: "category", label: "Category", required: true },
-  { name: "description", label: "Description", type: "textarea", required: true },
-  { name: "amount", label: "Amount", type: "number", required: true },
-];
+const EntrySchema = z.object({
+  date: z.string().min(1, "Date is required"),
+  category: z.string().min(1, "Category is required"),
+  description: z.string().min(1, "Description is required"),
+  amount: z.string().refine((value) => Number(value) > 0, "Amount must be greater than zero"),
+});
+
+type EntryFormValues = z.infer<typeof EntrySchema>;
+
+const entryDefaults: EntryFormValues = {
+  date: "",
+  category: "",
+  description: "",
+  amount: "",
+};
 
 const createColumns = (
   onEdit: (entry: Entry) => void,
@@ -101,13 +114,18 @@ const createColumns = (
 
 function ProfitLossPage() {
   const { showToast } = useToast();
-  const permissions = usePagePermissions("profit-loss");
+  const { canAdd, canEdit, canDelete } = usePagePermissions("profit-loss");
   const [profitRows, setProfitRows] = useState<ProfitEntry[]>(readProfitEntries);
   const [lossRows, setLossRows] = useState<ProfitEntry[]>(readLossEntries);
   const [activeTab, setActiveTab] = useState<"profit" | "loss">("profit");
   const [editingEntry, setEditingEntry] = useState<Entry | null>(null);
   const [deletingEntry, setDeletingEntry] = useState<Entry | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
+  const { control, handleSubmit, reset } = useForm<EntryFormValues>({
+    resolver: zodResolver(EntrySchema),
+    defaultValues: entryDefaults,
+    mode: "onChange",
+  });
 
   useEffect(() => {
     localStorage.setItem(PROFIT_ENTRIES_KEY, JSON.stringify(profitRows));
@@ -115,21 +133,58 @@ function ProfitLossPage() {
   useEffect(() => {
     localStorage.setItem(LOSS_ENTRIES_KEY, JSON.stringify(lossRows));
   }, [lossRows]);
-  const saveEntry = (values: Record<string, string | number | boolean>) => {
-    if (editingEntry ? !permissions.canEdit : !permissions.canAdd) return;
+  const handleCloseModal = () => {
+    setModalOpen(false);
+    setEditingEntry(null);
+    reset(entryDefaults);
+  };
+
+  const openAddModal = (tab: "profit" | "loss") => {
+    setActiveTab(tab);
+    setEditingEntry(null);
+    reset(entryDefaults);
+    setModalOpen(true);
+  };
+
+  const openEditModal = (entry: Entry, tab: "profit" | "loss") => {
+    setActiveTab(tab);
+    setEditingEntry(entry);
+    reset({
+      date: entry.date,
+      category: entry.category,
+      description: entry.description,
+      amount: String(entry.amount),
+    });
+    setModalOpen(true);
+  };
+
+  const saveEntry = (values: EntryFormValues) => {
+    if (editingEntry ? !canEdit : !canAdd) return;
+    const entryValues = { ...values, amount: Number(values.amount) };
     const updateRows = activeTab === "profit" ? setProfitRows : setLossRows;
     if (editingEntry) {
       updateRows((rows) =>
         rows.map((entry) =>
-          entry.id === editingEntry.id ? ({ ...entry, ...values } as Entry) : entry,
+          entry.id === editingEntry.id ? ({ ...entry, ...entryValues } as Entry) : entry,
         ),
       );
       showToast(`${activeTab === "profit" ? "Profit" : "Loss"} entry updated successfully.`);
+      handleCloseModal();
       return;
     }
     const id = `${activeTab === "profit" ? "P" : "L"}-${String(Date.now()).slice(-6)}`;
-    updateRows((rows) => [...rows, { ...values, id } as Entry]);
+    updateRows((rows) => [...rows, { ...entryValues, id } as Entry]);
     showToast(`${activeTab === "profit" ? "Profit" : "Loss"} entry added successfully.`);
+    handleCloseModal();
+  };
+
+  const handleDelete = () => {
+    if (!deletingEntry || !canDelete) return;
+
+    const updateRows = activeTab === "profit" ? setProfitRows : setLossRows;
+    updateRows((rows) => rows.filter((entry) => entry.id !== deletingEntry.id));
+    showToast(`${activeTab === "profit" ? "Profit" : "Loss"} entry deleted successfully.`);
+    setDeletingEntry(null);
   };
 
   return (
@@ -144,6 +199,26 @@ function ProfitLossPage() {
           const entries = tab === "profit" ? profitRows : lossRows;
           const total = entries.reduce((sum, entry) => sum + entry.amount, 0);
           const title = tab === "profit" ? "Profit" : "Loss";
+          const tableColumns = createColumns(
+            (entry) => openEditModal(entry, tab),
+            (entry) => {
+              setActiveTab(tab);
+              setDeletingEntry(entry);
+            },
+            canEdit,
+            canDelete,
+          );
+          const searchKeys: (keyof Entry)[] = ["id", "category", "description"];
+          const searchPlaceholder = `Search ${title.toLowerCase()}...`;
+          const emptyMessage = `No ${title.toLowerCase()} entries found.`;
+          const toolbarAction = canAdd ? (
+            <Button
+              onClick={() => openAddModal(tab)}
+              className="!bg-green-600 !px-4 !py-2 text-sm text-white hover:!bg-green-700"
+            >
+              Add {title}
+            </Button>
+          ) : null;
 
           return (
             <TabsContent key={tab} value={tab}>
@@ -164,37 +239,13 @@ function ProfitLossPage() {
               </div>
               <DataTable
                 data={entries}
-                showImport={permissions.canAdd || permissions.canEdit}
-                columns={createColumns(
-                  (entry) => {
-                    setActiveTab(tab);
-                    setEditingEntry(entry);
-                    setModalOpen(true);
-                  },
-                  (entry) => {
-                    setActiveTab(tab);
-                    setDeletingEntry(entry);
-                  },
-                  permissions.canEdit,
-                  permissions.canDelete,
-                )}
+                showImport={canAdd || canEdit}
+                columns={tableColumns}
                 getRowId={(entry) => entry.id}
-                searchKeys={["id", "category", "description"]}
-                searchPlaceholder={`Search ${title.toLowerCase()}...`}
-                emptyMessage={`No ${title.toLowerCase()} entries found.`}
-                toolbarAction={permissions.canAdd ? (
-                  <Button
-                    onClick={() => {
-                      setActiveTab(tab);
-                      setEditingEntry(null);
-                      setModalOpen(true);
-                    }}
-                    className="!bg-green-600 !px-4 !py-2 text-sm text-white hover:!bg-green-700"
-                  >
-                    <Plus className="mr-2 size-4" aria-hidden="true" />
-                    Add {title}
-                  </Button>
-                ) : null}
+                searchKeys={searchKeys}
+                searchPlaceholder={searchPlaceholder}
+                emptyMessage={emptyMessage}
+                toolbarAction={toolbarAction}
                 tableClassName="min-w-[1020px] table-fixed"
               />
             </TabsContent>
@@ -203,26 +254,43 @@ function ProfitLossPage() {
       </Tabs>
       <FormModal
         open={modalOpen}
-        onOpenChange={setModalOpen}
+        onOpenChange={(open) => open ? setModalOpen(true) : handleCloseModal()}
         title={`${editingEntry ? "Edit" : "Add"} ${activeTab}`}
         description={`Enter the ${activeTab} entry details below.`}
-        fields={entryFields}
-        initialValues={editingEntry ?? undefined}
-        submitLabel={editingEntry ? "Save changes" : `Add ${activeTab}`}
-        onSubmit={saveEntry}
-      />
+      >
+        <form onSubmit={handleSubmit(saveEntry)} className="space-y-3">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <ControllerField name="date" label="Date" type="date" control={control} />
+            <ControllerField name="category" label="Category" control={control} />
+            <Controller
+              name="description"
+              control={control}
+              render={({ field, fieldState }) => (
+                <div className="mb-3 min-w-0 sm:col-span-2">
+                  <label className="mb-2 block text-sm font-semibold text-primary">Description</label>
+                  <textarea {...field} className="min-h-20 w-full resize-y rounded-lg border border-slate-200 px-3 py-2 text-sm" />
+                  {fieldState.error && <p className="mt-1 text-xs text-red-600">{fieldState.error.message}</p>}
+                </div>
+              )}
+            />
+            <ControllerField name="amount" label="Amount" type="number" control={control} />
+          </div>
+          <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
+            <Button type="button" variant="outline" onClick={handleCloseModal}>Cancel</Button>
+            <Button type="submit" className="bg-emerald-600 text-white hover:bg-emerald-700">
+              Save
+            </Button>
+          </div>
+        </form>
+      </FormModal>
       <DeleteConfirmModal
         open={deletingEntry !== null}
-        onOpenChange={(open) => {
-          if (!open) setDeletingEntry(null);
-        }}
         itemName={deletingEntry?.id ?? `this ${activeTab} entry`}
-        onConfirm={() => {
-          if (!deletingEntry || !permissions.canDelete) return;
-          const updateRows = activeTab === "profit" ? setProfitRows : setLossRows;
-          updateRows((rows) => rows.filter((entry) => entry.id !== deletingEntry.id));
-          showToast(`${activeTab === "profit" ? "Profit" : "Loss"} entry deleted successfully.`);
-          setDeletingEntry(null);
+        onConfirm={handleDelete}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDeletingEntry(null);
+          }
         }}
       />
     </section>

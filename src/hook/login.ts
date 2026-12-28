@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
-import {type User, type AuthResponse } from '@/schema/auth';
+import { type AuthResponse, type LoginFormValues } from '@/schema/auth';
 import { useAuth } from '@/provider/useAuth';
 import { loginUser } from '@/api/login';
 
@@ -9,7 +9,7 @@ export const useLogin = () => {
   const navigate = useNavigate();
   const { login } = useAuth();
 
-  return useMutation<AuthResponse, Error, User>({
+  return useMutation<AuthResponse, Error, LoginFormValues>({
     mutationFn: loginUser,
     onSuccess: (data) => {
       login(data.user, data.accessToken);

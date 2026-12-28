@@ -1,6 +1,13 @@
-import { useState, useCallback, useMemo, type ReactNode } from "react";
+import {
+  useState,
+  useCallback,
+  useMemo,
+  useEffect,
+  type ReactNode,
+} from "react";
 
 import { AuthContext, type AuthUser } from "@/provider/authContextValue";
+import { queryClient } from "@/lib/queryClient";
 
 interface AuthProviderProps {
   children: ReactNode;
@@ -9,7 +16,9 @@ interface AuthProviderProps {
 export function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<AuthUser | null>(() => {
     const savedUser = localStorage.getItem("user");
-    if (savedUser) {
+    const token = localStorage.getItem("token");
+
+    if (savedUser && token) {
       try {
         return JSON.parse(savedUser) as AuthUser;
       } catch {
@@ -38,8 +47,21 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const logout = useCallback(() => {
     localStorage.removeItem("user");
     localStorage.removeItem("token");
+    queryClient.clear();
     setUser(null);
   }, []);
+
+  // Automatically log out when apiClient receives a 401 response
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      logout();
+    };
+
+    window.addEventListener("auth:unauthorized", handleUnauthorized);
+    return () => {
+      window.removeEventListener("auth:unauthorized", handleUnauthorized);
+    };
+  }, [logout]);
 
   const value = useMemo(
     () => ({ user, isAuthenticated: !!user, login, updateUser, logout }),

@@ -1,34 +1,33 @@
-import { Controller, type Control, type FieldPath, type RegisterOptions } from "react-hook-form";
-import { Plus, type LucideIcon } from "lucide-react";
+import { Controller, type Control, type FieldPath, type FieldValues, type RegisterOptions } from "react-hook-form";
+import type { LucideIcon } from "lucide-react";
 import type { ComponentProps } from "react";
 import { Button } from "@/components/button";
 import { Input } from "@/components/ui/input";
 import Text from "@/components/text";
-import type { User } from "@/schema/auth";
 
-type ControllerFieldProps = Omit<
+type ControllerFieldProps<TFieldValues extends FieldValues> = Omit<
   ComponentProps<"input">,
   "name" | "value" | "defaultValue" | "onChange" | "onBlur"
 > & {
-  name: FieldPath<User>;
-  control: Control<User>;
+  name: FieldPath<TFieldValues>;
+  control: Control<TFieldValues>;
   label?: string;
-  rules?: RegisterOptions<User, FieldPath<User>>;
+  rules?: RegisterOptions<TFieldValues, FieldPath<TFieldValues>>;
   icon?: LucideIcon;
   rightIcon?: LucideIcon;
   onRightIconClick?: () => void;
 };
 
-export function ControllerField({
+export function ControllerField<TFieldValues extends FieldValues>({
   name,
   control,
   label,
   rules = {},
-  icon: Icon = Plus,
+  icon: Icon,
   rightIcon: RightIcon,
   onRightIconClick = () => {},
   ...props
-}: ControllerFieldProps) {
+}: ControllerFieldProps<TFieldValues>) {
   return (
     <Controller
       name={name}
