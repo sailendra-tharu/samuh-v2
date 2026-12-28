@@ -1,7 +1,6 @@
 import { apiClient } from '@/lib/apiClient';
 
 import type {
-  Members,
   MemberDeleteResponse,
   MemberListResponse,
   MemberRecord,
@@ -10,11 +9,12 @@ import type {
 } from '@/schema/members';
 
 export const createMember = async (
-  memberData: Members
+  memberData: FormData
 ): Promise<MemberResponse> => {
   const { data } = await apiClient.post<MemberResponse>(
     '/api/members',
-    memberData
+    memberData,
+    { headers: { 'Content-Type': 'multipart/form-data' } }
   );
 
   return data;
@@ -30,11 +30,14 @@ export const getMembers = async (): Promise<MemberRecord[]> => {
 
 export const updateMember = async (
   id: number,
-  memberData: MemberUpdate
+  memberData: MemberUpdate | FormData
 ): Promise<MemberResponse> => {
   const { data } = await apiClient.put<MemberResponse>(
     `/api/members/${id}`,
-    memberData
+    memberData,
+    memberData instanceof FormData
+      ? { headers: { 'Content-Type': 'multipart/form-data' } }
+      : undefined
   );
 
   return data;

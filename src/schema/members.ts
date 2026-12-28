@@ -13,6 +13,11 @@ export const MemberSchema = z.object({
 export const MemberRecordSchema = MemberSchema.extend({
   id: z.number(),
   created_at: z.string().optional(),
+  updated_at: z.string().nullable().optional(),
+  photo_url: z.string().nullable().optional(),
+  citizenship_front_url: z.string().nullable().optional(),
+  citizenship_back_url: z.string().nullable().optional(),
+  dob_url: z.string().nullable().optional(),
 });
 
 export const MemberDisplaySchema = MemberRecordSchema.extend({

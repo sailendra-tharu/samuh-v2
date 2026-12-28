@@ -15,7 +15,6 @@ import type {
   MemberRecord,
   MemberResponse,
   MemberUpdate,
-  Members,
 } from '@/schema/members';
 
 export const memberQueryKeys = {
@@ -26,7 +25,7 @@ export const useCreateMember = () => {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
 
-  return useMutation<MemberResponse, Error, Members>({
+  return useMutation<MemberResponse, Error, FormData>({
     mutationFn: createMember,
 
     onSuccess: () => {
@@ -50,7 +49,7 @@ export const useUpdateMember = () => {
   return useMutation<
     MemberResponse,
     Error,
-    { id: number; memberData: MemberUpdate }
+    { id: number; memberData: MemberUpdate | FormData }
   >({
     mutationFn: ({ id, memberData }) => updateMember(id, memberData),
 
