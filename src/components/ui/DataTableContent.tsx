@@ -59,14 +59,38 @@ export function DataTableContent<T>({
 
         <TableBody>
           {isLoading ? (
-            <TableRow className="h-64 hover:bg-transparent">
-              <TableCell
-                colSpan={table.getVisibleLeafColumns().length}
-                className="h-64 text-center text-sm text-muted-foreground"
-              >
-                Loading...
-              </TableCell>
-            </TableRow>
+            <>
+              <TableRow className="sr-only">
+                <TableCell colSpan={table.getVisibleLeafColumns().length}>
+                  Loading records
+                </TableCell>
+              </TableRow>
+              {Array.from({ length: 6 }, (_, rowIndex) => (
+                <TableRow
+                  key={`skeleton-row-${rowIndex}`}
+                  aria-hidden="true"
+                  className="hover:bg-transparent"
+                >
+                  {table.getVisibleLeafColumns().map((column, columnIndex) => {
+                    const meta = column.columnDef.meta as DataTableColumnMeta | undefined;
+                    const widthClass =
+                      columnIndex === 0
+                        ? "w-8"
+                        : columnIndex === 1
+                          ? "w-20"
+                          : columnIndex % 3 === 0
+                            ? "w-28"
+                            : "w-36";
+
+                    return (
+                      <TableCell key={`${column.id}-${rowIndex}`} className={meta?.className}>
+                        <div className={`h-4 max-w-full animate-pulse rounded bg-slate-200 ${widthClass}`} />
+                      </TableCell>
+                    );
+                  })}
+                </TableRow>
+              ))}
+            </>
           ) : error ? (
             <TableRow className="h-64 hover:bg-transparent">
               <TableCell colSpan={table.getVisibleLeafColumns().length} className="h-64">
