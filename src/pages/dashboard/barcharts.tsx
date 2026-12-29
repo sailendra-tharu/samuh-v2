@@ -1,4 +1,4 @@
-import { Bar, BarChart, CartesianGrid, XAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 
 import Text from "@/components/text";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,7 +9,7 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart";
 
-export const description = "Savings and loans by month";
+export const description = "Total savings and loans";
 
 type MonthlyData = { key: string; month: string; savings: number; loans: number };
 
@@ -35,7 +35,7 @@ export function ChartBarMultiple({ data }: { data: MonthlyData[] }) {
         </CardTitle>
         <CardDescription>
           <Text as="span" size="sm" className="text-muted-foreground">
-            Savings collected and loans issued by month
+            Total savings collected and total loans issued
           </Text>
         </CardDescription>
       </CardHeader>
@@ -43,6 +43,12 @@ export function ChartBarMultiple({ data }: { data: MonthlyData[] }) {
         <ChartContainer config={chartConfig} className="h-[260px] min-h-[260px] w-full aspect-auto">
           <BarChart accessibilityLayer data={data}>
             <CartesianGrid vertical={false} />
+            <YAxis
+              tickLine={false}
+              axisLine={false}
+              width={72}
+              tickFormatter={(value: number) => `Rs ${value.toLocaleString()}`}
+            />
             <XAxis
               dataKey="month"
               tickLine={false}

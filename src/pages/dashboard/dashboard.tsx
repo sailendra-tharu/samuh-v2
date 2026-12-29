@@ -12,7 +12,10 @@ import {
 
 import DashboardStatCard from "@/components/dashboardStatCard";
 import Text from "@/components/text";
+import { ChartBarMultiple } from "@/pages/dashboard/barcharts";
+import DashboardMetricsLineChart from "@/pages/dashboard/financialLineChart";
 import { ChartPieSavingsLoans } from "@/pages/dashboard/piecharts";
+import TopContributorsCard from "@/pages/dashboard/topContributorsCard";
 import { readLossEntries, readProfitEntries } from "@/data/profitEntries";
 import { useGetDashboard } from "@/hook/dashboard";
 
@@ -34,6 +37,14 @@ function Dashboard() {
     .reduce((total, entry) => total + entry.amount, 0);
   const totalCollection = totalProfit + totalSavings;
   const totalLoss = lossEntries.reduce((total, entry) => total + entry.amount, 0);
+  const chartMonths = [{
+    key: "summary",
+    month: "All time",
+    savings: totalSavings,
+    loans: totalLoanIssued,
+    collection: totalCollection,
+    profit: totalProfit,
+  }];
 
   return (
     <>
@@ -123,13 +134,18 @@ function Dashboard() {
             iconContainerClassName="bg-red-50 text-red-700"
           />
         </div>
-        <div className="mt-6 grid max-w-2xl items-stretch gap-4">
+        <div className="mt-6 grid items-stretch gap-4 lg:grid-cols-2">
           <ChartPieSavingsLoans
             paid={paidLoan}
             outstanding={outstandingBalance}
             totalIssued={totalLoanIssued}
             activeLoans={activeLoans}
           />
+          <ChartBarMultiple data={chartMonths} />
+        </div>
+        <div className="mt-6 grid items-stretch gap-4 lg:grid-cols-2">
+          <DashboardMetricsLineChart data={chartMonths} />
+          <TopContributorsCard contributors={[]} />
         </div>
       </section>
     </>

@@ -43,7 +43,7 @@ function DashboardMetricsLineChart({ data }: { data: MonthlyData[] }) {
         </CardTitle>
         <CardDescription>
           <Text as="span" size="sm" className="text-muted-foreground">
-            Monthly collection, profit, and savings
+            Total collection, profit, and savings
           </Text>
         </CardDescription>
       </CardHeader>
@@ -56,7 +56,7 @@ function DashboardMetricsLineChart({ data }: { data: MonthlyData[] }) {
               tickLine={false}
               axisLine={false}
               width={64}
-              tickFormatter={(value: number) => `${value.toLocaleString()}`}
+              tickFormatter={(value: number) => `Rs ${value.toLocaleString()}`}
             />
             <ChartTooltip
               cursor={false}
@@ -67,7 +67,8 @@ function DashboardMetricsLineChart({ data }: { data: MonthlyData[] }) {
               dataKey="collection"
               stroke="var(--color-collection)"
               strokeWidth={2.5}
-              dot={{ r: 5, fill: "var(--color-collection)", strokeWidth: 0 }}
+              dot={data.length === 1 ? { r: 5, fill: "var(--color-collection)", strokeWidth: 0 } : false}
+              connectNulls
               activeDot={{ r: 7, fill: "var(--color-collection)" }}
             />
             <Line
@@ -75,7 +76,8 @@ function DashboardMetricsLineChart({ data }: { data: MonthlyData[] }) {
               dataKey="profit"
               stroke="var(--color-profit)"
               strokeWidth={2.5}
-              dot={{ r: 5, fill: "var(--color-profit)", strokeWidth: 0 }}
+              dot={data.length === 1 ? { r: 5, fill: "var(--color-profit)", strokeWidth: 0 } : false}
+              connectNulls
               activeDot={{ r: 7, fill: "var(--color-profit)" }}
             />
             <Line
@@ -83,7 +85,8 @@ function DashboardMetricsLineChart({ data }: { data: MonthlyData[] }) {
               dataKey="savings"
               stroke="var(--color-savings)"
               strokeWidth={2.5}
-              dot={{ r: 5, fill: "var(--color-savings)", strokeWidth: 0 }}
+              dot={data.length === 1 ? { r: 5, fill: "var(--color-savings)", strokeWidth: 0 } : false}
+              connectNulls
               activeDot={{ r: 7, fill: "var(--color-savings)" }}
             />
           </LineChart>
