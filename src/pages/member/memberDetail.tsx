@@ -55,12 +55,13 @@ function MemberDetailPage() {
   const { memberId } = useParams();
   const navigate = useNavigate();
   const {
-    data: memberRecords = [],
+    data: paginatedMembers,
     isLoading,
     isError,
     error: queryError,
     refetch,
-  } = useGetMembers();
+  } = useGetMembers(1, 1000);
+  const memberRecords = paginatedMembers?.data ?? [];
   const memberRecord = memberRecords.find(
     (item) => String(item.id) === memberId,
   );

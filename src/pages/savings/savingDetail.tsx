@@ -24,33 +24,35 @@ function SavingDetailPage() {
   const { showToast } = useToast();
   const { canEdit, canDelete } = usePagePermissions("savings");
   const {
-    data: savingsData = [],
+    data: savingsData,
     isLoading: isSavingsLoading,
     isError: isSavingsError,
     error: savingsError,
     refetch: refetchSavings,
-  } = useGetSavings();
+  } = useGetSavings(1, 1000);
+  const savings = savingsData?.data ?? [];
   const {
-    data: memberRecords = [],
+    data: memberRecords,
     isLoading: isMembersLoading,
     isError: isMembersError,
     error: membersError,
     refetch: refetchMembers,
-  } = useGetMembers();
+  } = useGetMembers(1, 1000);
+  const members = memberRecords?.data ?? [];
   const { mutate: updateSavingRecord } = useUpdateSaving();
   const { mutate: deleteSavingRecord } = useDeleteSaving();
   const [editingSaving, setEditingSaving] = useState<Saving | null>(null);
   const [deletingSaving, setDeletingSaving] = useState<Saving | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
 
-  const savingRecord = savingsData.find((item) => item.id === savingId);
-  const member = memberRecords.find((item) => item.id === savingRecord?.memberId);
+  const savingRecord = savings.find((item) => item.id === savingId);
+  const member = members.find((item) => item.id === savingRecord?.memberId);
   const saving = savingRecord
     ? { ...savingRecord, member: member?.name ?? savingRecord.member, group: member?.group ?? savingRecord.group }
     : undefined;
   const previousSavings = useMemo(() => {
     if (!saving) return [];
-    return savingsData
+    return savings
       .filter((item) =>
         item.id !== saving.id &&
         (saving.memberId !== undefined && item.memberId !== undefined
@@ -59,13 +61,13 @@ function SavingDetailPage() {
         item.date.slice(0, 10) < saving.date.slice(0, 10),
       )
       .map((item) => {
-        const recordMember = memberRecords.find((record) => record.id === item.memberId);
+        const recordMember = members.find((record) => record.id === item.memberId);
         return recordMember
           ? { ...item, member: recordMember.name, group: recordMember.group }
           : item;
       })
       .sort((a, b) => b.date.localeCompare(a.date));
-  }, [saving, savingsData, memberRecords]);
+  }, [saving, savings, members]);
 
   const updateSaving = (record: Saving) => {
     if (!canEdit) return;

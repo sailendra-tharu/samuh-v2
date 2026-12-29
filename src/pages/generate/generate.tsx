@@ -31,9 +31,12 @@ type GeneratedReport = {
 };
 
 function GeneratePage() {
-  const { data: savingRows = [] } = useGetSavings();
-  const { data: loanData = [] } = useGetLoans();
-  const { data: memberRecords = [] } = useGetMembers();
+  const { data: paginatedSavings } = useGetSavings(1, 1000);
+  const { data: paginatedLoans } = useGetLoans(0, 1000);
+  const { data: paginatedMembers } = useGetMembers(1, 1000);
+  const savingRows = paginatedSavings?.data ?? [];
+  const loanData = paginatedLoans?.data ?? [];
+  const memberRecords = paginatedMembers?.data ?? [];
   const loanRows = loanData.map((loan) => {
     const member = memberRecords.find((record) => record.id === loan.memberId);
     return member ? { ...loan, member: member.name } : loan;

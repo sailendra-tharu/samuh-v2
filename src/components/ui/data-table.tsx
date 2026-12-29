@@ -20,6 +20,7 @@ function DataTable<T>({
   showImport,
   importValidation,
   onRowClick,
+  pagination,
   isLoading = false,
   error = null,
   onRetry,
@@ -31,6 +32,7 @@ function DataTable<T>({
     onDataChange,
     searchKeys,
     initialPageSize,
+    pagination,
   });
 
   return (

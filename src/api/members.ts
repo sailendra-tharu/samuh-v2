@@ -1,48 +1,65 @@
+
 import { apiClient } from '@/lib/apiClient';
 
 import type {
   MemberDeleteResponse,
-  MemberListResponse,
   MemberRecord,
   MemberResponse,
   MemberUpdate,
 } from '@/schema/members';
 
+export type PaginatedResponse<T> = {
+  message?: string;
+  data: T[];
+  pagination: {
+    totalItems: number;
+    totalPages: number;
+    currentPage: number;
+    limit: number;
+    hasNextPage: boolean;
+    hasPrevPage: boolean;
+  };
+};
+
+// Create member
 export const createMember = async (
   memberData: FormData
 ): Promise<MemberResponse> => {
   const { data } = await apiClient.post<MemberResponse>(
     '/api/members',
-    memberData,
-    { headers: { 'Content-Type': 'multipart/form-data' } }
+    memberData
   );
 
   return data;
 };
 
-export const getMembers = async (): Promise<MemberRecord[]> => {
-  const { data } = await apiClient.get<MemberListResponse>(
-    '/api/members'
+// Get members with pagination
+export const getMembers = async (
+  page = 1,
+  limit = 10
+): Promise<PaginatedResponse<MemberRecord>> => {
+  const { data } = await apiClient.get<PaginatedResponse<MemberRecord>>(
+    '/api/members',
+    { params: { page, limit } }
   );
 
-  return data.data;
+  return data;
 };
 
+// Update member
 export const updateMember = async (
   id: number,
   memberData: MemberUpdate | FormData
 ): Promise<MemberResponse> => {
   const { data } = await apiClient.put<MemberResponse>(
     `/api/members/${id}`,
-    memberData,
-    memberData instanceof FormData
-      ? { headers: { 'Content-Type': 'multipart/form-data' } }
-      : undefined
+    memberData
   );
 
   return data;
 };
 
+// Delete member
 export const deleteMember = async (
   id: number
 ): Promise<MemberDeleteResponse> => {

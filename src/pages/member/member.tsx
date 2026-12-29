@@ -1,4 +1,3 @@
-
 import { UsersRound } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -64,14 +63,19 @@ const defaultValues: MemberFormValues = {
 function MemberPage() {
   const navigate = useNavigate();
   const { showToast } = useToast();
+  const [pageIndex, setPageIndex] = useState(0);
+  const [pageSize, setPageSize] = useState(10);
 
   const {
-    data: memberRecords = [],
+    data: paginatedMembers,
     isLoading,
     isError,
     error: queryError,
     refetch,
-  } = useGetMembers();
+  } = useGetMembers(pageIndex + 1, pageSize);
+
+  const memberRecords = paginatedMembers?.data ?? [];
+  const rowCount = paginatedMembers?.pagination.totalItems ?? 0;
 
   const { mutate: createMember, isPending: isCreating } =
     useCreateMember();
@@ -253,6 +257,15 @@ function MemberPage() {
         isLoading={isLoading}
         error={error}
         onRetry={refetch}
+        pagination={{
+          pageIndex,
+          pageSize,
+          rowCount,
+          onPaginationChange: ({ pageIndex: nextPageIndex, pageSize: nextPageSize }) => {
+            setPageIndex(nextPageIndex);
+            setPageSize(nextPageSize);
+          },
+        }}
         showImport
         onRowClick={(member) =>
           navigate(`/members/${member.id}`)

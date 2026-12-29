@@ -13,15 +13,18 @@ export const LoginSchema = z.object({
 });
 
 export const UserSchema = z.object({
-  id: z.string(),
+  id: z.union([z.string(), z.number()]),
   email: z.string().email(),
   name: z.string(),
-  role: z.string(),
+  role: z.string().optional(),
 });
 
 export const AuthResponseSchema = z.object({
-  user: UserSchema,
+  message: z.string().optional(),
   accessToken: z.string().optional(),
+  access_token: z.string().optional(),
+  token: z.string().optional(),
+  user: UserSchema,
 });
 
 export type LoginFormValues = z.infer<typeof LoginSchema>;

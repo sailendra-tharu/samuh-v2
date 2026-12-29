@@ -38,8 +38,10 @@ function formatAmount(value: number) {
 
 function SamuhAccountPage() {
   const { previousSavingRows } = useSavings();
-  const { data: savingRows = [] } = useGetSavings();
-  const { data: memberRecords = [] } = useGetMembers();
+  const { data: paginatedSavings } = useGetSavings(1, 1000);
+  const { data: paginatedMembers } = useGetMembers(1, 1000);
+  const savingRows = paginatedSavings?.data ?? [];
+  const memberRecords = paginatedMembers?.data ?? [];
   const [transactions] = useState<FundTransaction[]>(readFundTransactions);
   const [departedMemberIds, setDepartedMemberIds] = useState<string[]>(readDepartedMemberIds);
   const [memberSearch, setMemberSearch] = useState("");

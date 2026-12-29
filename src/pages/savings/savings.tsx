@@ -21,7 +21,6 @@ import {
   useUpdateSaving,
 } from "@/hook/savings";
 import { useGetMembers } from "@/hook/members";
-import { usePagePermissions } from "@/lib/usePagePermissions";
 import { createSavingColumns } from "@/pages/savings/usecolumns";
 import type { Saving } from "@/data/savings";
 
@@ -65,22 +64,27 @@ function toSavingPayload(values: SavingFormValues): SavingPayload {
 function SavingsPage() {
   const navigate = useNavigate();
   const { showToast } = useToast();
-  const { canAdd, canEdit, canDelete } = usePagePermissions("savings");
+  const [pageIndex, setPageIndex] = useState(0);
+  const [pageSize, setPageSize] = useState(10);
 
   const {
-    data: savingsData = [],
+    data: paginatedSavings,
     isLoading: isSavingsLoading,
     isError: isSavingsError,
     error: savingsError,
     refetch: refetchSavings,
-  } = useGetSavings();
+  } = useGetSavings(pageIndex + 1, pageSize);
+  const savingsData = paginatedSavings?.data ?? [];
+  const savingRowCount = paginatedSavings?.pagination.totalItems ?? 0;
+
   const {
-    data: memberRecords = [],
+    data: paginatedMembers,
     isLoading: isMembersLoading,
     isError: isMembersError,
     error: membersError,
     refetch: refetchMembers,
-  } = useGetMembers();
+  } = useGetMembers(1, 1000);
+  const memberRecords = paginatedMembers?.data ?? [];
   const { mutate: createSaving, mutateAsync: createSavingAsync } = useCreateSaving();
   const { mutate: updateSaving } = useUpdateSaving();
   const { mutate: deleteSaving } = useDeleteSaving();
@@ -142,7 +146,7 @@ function SavingsPage() {
   };
 
   const handleDelete = () => {
-    if (!deletingSaving || !canDelete) return;
+    if (!deletingSaving) return;
 
     deleteSaving(deletingSaving.id, {
       onSuccess: () => {
@@ -155,7 +159,6 @@ function SavingsPage() {
   };
 
   const saveSaving = (values: SavingFormValues) => {
-    if (editingSaving ? !canEdit : !canAdd) return;
     const savingData = toSavingPayload(values);
     if (!Number.isInteger(savingData.member_id) || savingData.member_id <= 0) {
       showToast("Select a valid member.", "error");
@@ -189,8 +192,8 @@ function SavingsPage() {
   const savingColumns = createSavingColumns(
     openEditModal,
     setDeletingSaving,
-    canEdit,
-    canDelete,
+    true,
+    true,
   );
   const isLoading = isSavingsLoading || isMembersLoading;
   const error = isSavingsError
@@ -231,7 +234,7 @@ function SavingsPage() {
 
       <DataTable
         data={savingRows}
-        showImport={canAdd || canEdit}
+        showImport={true}
         onDataChange={(rows) => {
           const payloads = rows.map((row) => {
             const matchedMember = memberRecords.find(
@@ -269,8 +272,17 @@ function SavingsPage() {
         isLoading={isLoading}
         error={error}
         onRetry={refetch}
+        pagination={{
+          pageIndex,
+          pageSize,
+          rowCount: savingRowCount,
+          onPaginationChange: ({ pageIndex: nextPageIndex, pageSize: nextPageSize }) => {
+            setPageIndex(nextPageIndex);
+            setPageSize(nextPageSize);
+          },
+        }}
         onRowClick={(saving) => navigate(`/savings/${saving.id}`)}
-        toolbarAction={canAdd ? (
+        toolbarAction={(
           <div className="flex flex-wrap items-center justify-end gap-2">
             <Button
               type="button"
@@ -280,7 +292,7 @@ function SavingsPage() {
               Add Saving
             </Button>
           </div>
-        ) : null}
+        )}
         tableClassName="min-w-[1490px] table-fixed"
       />
 

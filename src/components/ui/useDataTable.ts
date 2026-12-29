@@ -19,18 +19,19 @@ export function useDataTable<T>({
   onDataChange,
   searchKeys = EMPTY_SEARCH_KEYS,
   initialPageSize = 10,
+  pagination,
 }: Pick<
   DataTableProps<T>,
-  "data" | "columns" | "getRowId" | "onDataChange" | "searchKeys" | "initialPageSize"
+  "data" | "columns" | "getRowId" | "onDataChange" | "searchKeys" | "initialPageSize" | "pagination"
 >) {
   const [tableData, setTableData] = useState<T[]>(data);
   const [query, setQuery] = useState("");
   const [year, setYear] = useState("");
   const [month, setMonth] = useState("");
   const [importMessage, setImportMessage] = useState("");
-  const [pagination, setPagination] = useState<PaginationState>({
-    pageIndex: 0,
-    pageSize: initialPageSize,
+  const [paginationState, setPaginationState] = useState<PaginationState>({
+    pageIndex: pagination?.pageIndex ?? 0,
+    pageSize: pagination?.pageSize ?? initialPageSize,
   });
 
   useEffect(() => {
@@ -38,8 +39,19 @@ export function useDataTable<T>({
   }, [data]);
 
   useEffect(() => {
-    setPagination((current) => ({ ...current, pageIndex: 0 }));
-  }, [tableData.length]);
+    if (!pagination) {
+      setPaginationState((current) => ({ ...current, pageIndex: 0 }));
+    }
+  }, [tableData.length, pagination]);
+
+  useEffect(() => {
+    if (pagination) {
+      setPaginationState({
+        pageIndex: pagination.pageIndex,
+        pageSize: pagination.pageSize,
+      });
+    }
+  }, [pagination?.pageIndex, pagination?.pageSize]);
 
   const filteredData = useMemo(() => {
     return tableData.filter((record) => {
@@ -63,31 +75,52 @@ export function useDataTable<T>({
     });
   }, [tableData, year, month, query, searchKeys]);
 
+  const handlePaginationChange = useCallback(
+    (updater: PaginationState | ((old: PaginationState) => PaginationState)) => {
+      setPaginationState((current) => {
+        const next = typeof updater === "function" ? updater(current) : updater;
+        if (pagination) {
+          pagination.onPaginationChange({
+            pageIndex: next.pageIndex,
+            pageSize: next.pageSize,
+          });
+        }
+        return next;
+      });
+    },
+    [pagination],
+  );
+
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
     data: filteredData,
     columns,
     getRowId: (row) => String(getRowId(row)),
-    state: { pagination },
-    onPaginationChange: setPagination,
+    state: { pagination: paginationState },
+    onPaginationChange: handlePaginationChange,
+    manualPagination: Boolean(pagination),
+    rowCount: pagination?.rowCount,
+    pageCount: pagination
+      ? Math.max(Math.ceil(pagination.rowCount / pagination.pageSize), 1)
+      : undefined,
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
+    getPaginationRowModel: pagination ? undefined : getPaginationRowModel(),
   });
 
   const handleQueryChange = useCallback((value: string) => {
     setQuery(value);
-    setPagination((current) => ({ ...current, pageIndex: 0 }));
+    setPaginationState((current) => ({ ...current, pageIndex: 0 }));
   }, []);
 
   const handleYearChange = useCallback((value: string) => {
     setYear(value);
-    setPagination((current) => ({ ...current, pageIndex: 0 }));
+    setPaginationState((current) => ({ ...current, pageIndex: 0 }));
   }, []);
 
   const handleMonthChange = useCallback((value: string) => {
     setMonth(value);
-    setPagination((current) => ({ ...current, pageIndex: 0 }));
+    setPaginationState((current) => ({ ...current, pageIndex: 0 }));
   }, []);
 
   const handleImportedRows = useCallback(
@@ -101,7 +134,7 @@ export function useDataTable<T>({
         setQuery("");
       }
 
-      setPagination((current) => ({ ...current, pageIndex: 0 }));
+      setPaginationState((current) => ({ ...current, pageIndex: 0 }));
     },
     [onDataChange],
   );

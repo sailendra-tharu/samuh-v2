@@ -9,6 +9,13 @@ export type DataTableColumnMeta = {
 
 export type DataTableColumn<TData> = ColumnDef<TData, unknown>;
 
+export type OffsetPagination = {
+  pageIndex: number;
+  pageSize: number;
+  rowCount: number;
+  onPaginationChange: (pagination: { pageIndex: number; pageSize: number }) => void;
+};
+
 export type DataTableProps<T> = {
   data: T[];
   onDataChange?: (rows: T[]) => void;
@@ -23,6 +30,7 @@ export type DataTableProps<T> = {
   emptyMessage?: string;
   tableClassName?: string;
   initialPageSize?: number;
+  pagination?: OffsetPagination;
   toolbarAction?: ReactNode;
   showImport?: boolean;
   importValidation?: ImportValidationOptions<T>;

@@ -6,6 +6,7 @@ import {
   deleteMember,
   getMembers,
   updateMember,
+  type PaginatedResponse,
 } from '@/api/members';
 
 import { useToast } from '@/components/use-toast';
@@ -19,7 +20,15 @@ import type {
 
 export const memberQueryKeys = {
   all: ['members'] as const,
+  list: (page: number, limit: number) =>
+    [...memberQueryKeys.all, page, limit] as const,
 };
+
+export const useGetMembers = (page = 1, limit = 10) =>
+  useQuery<PaginatedResponse<MemberRecord>, Error>({
+    queryKey: memberQueryKeys.list(page, limit),
+    queryFn: () => getMembers(page, limit),
+  });
 
 export const useCreateMember = () => {
   const queryClient = useQueryClient();
@@ -27,15 +36,10 @@ export const useCreateMember = () => {
 
   return useMutation<MemberResponse, Error, FormData>({
     mutationFn: createMember,
-
     onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: memberQueryKeys.all,
-      });
-
+      queryClient.invalidateQueries({ queryKey: memberQueryKeys.all });
       showToast('Member added successfully.');
     },
-
     onError: (error) => {
       showToast(error.message || 'Unable to add member.', 'error');
     },
@@ -52,15 +56,10 @@ export const useUpdateMember = () => {
     { id: number; memberData: MemberUpdate | FormData }
   >({
     mutationFn: ({ id, memberData }) => updateMember(id, memberData),
-
     onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: memberQueryKeys.all,
-      });
-
+      queryClient.invalidateQueries({ queryKey: memberQueryKeys.all });
       showToast('Member updated successfully.');
     },
-
     onError: (error) => {
       showToast(error.message || 'Unable to update member.', 'error');
     },
@@ -73,24 +72,12 @@ export const useDeleteMember = () => {
 
   return useMutation<MemberDeleteResponse, Error, number>({
     mutationFn: deleteMember,
-
     onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: memberQueryKeys.all,
-      });
-
+      queryClient.invalidateQueries({ queryKey: memberQueryKeys.all });
       showToast('Member deleted successfully.');
     },
-
     onError: (error) => {
       showToast(error.message || 'Unable to delete member.', 'error');
     },
-  });
-};
-
-export const useGetMembers = () => {
-  return useQuery<MemberRecord[], Error>({
-    queryKey: memberQueryKeys.all,
-    queryFn: getMembers,
   });
 };

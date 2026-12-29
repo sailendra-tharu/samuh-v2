@@ -50,32 +50,34 @@ function LoanDetailPage() {
   const { showToast } = useToast();
   const { canEdit, canDelete } = usePagePermissions("loans");
   const {
-    data: loanData = [],
+    data: loanData,
     isLoading: isLoansLoading,
     isError: isLoansError,
     error: loansError,
     refetch: refetchLoans,
-  } = useGetLoans();
+  } = useGetLoans(0, 1000);
+  const loans = loanData?.data ?? [];
   const {
-    data: memberRecords = [],
+    data: memberRecords,
     isLoading: isMembersLoading,
     isError: isMembersError,
     error: membersError,
     refetch: refetchMembers,
-  } = useGetMembers();
+  } = useGetMembers(1, 1000);
+  const members = memberRecords?.data ?? [];
   const { mutate: updateLoanRecord } = useUpdateLoan();
   const { mutate: deleteLoanRecord } = useDeleteLoan();
   const [editingLoan, setEditingLoan] = useState<Loan | null>(null);
   const [deletingLoan, setDeletingLoan] = useState<Loan | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
-  const loanRecord = loanData.find((item) => item.id === loanId);
-  const loanMember = memberRecords.find((item) => item.id === loanRecord?.memberId);
+  const loanRecord = loans.find((item) => item.id === loanId);
+  const loanMember = members.find((item) => item.id === loanRecord?.memberId);
   const loan = loanRecord
     ? { ...loanRecord, member: loanMember?.name ?? loanRecord.member }
     : undefined;
   const previousLoans = useMemo(() => {
     if (!loan) return [];
-    return loanData
+    return loans
       .filter((item) =>
         item.id !== loan.id &&
         (loan.memberId !== undefined && item.memberId !== undefined
@@ -84,11 +86,11 @@ function LoanDetailPage() {
         item.date.slice(0, 10) < loan.date.slice(0, 10),
       )
       .map((item) => {
-        const member = memberRecords.find((record) => record.id === item.memberId);
+        const member = members.find((record) => record.id === item.memberId);
         return member ? { ...item, member: member.name } : item;
       })
       .sort((a, b) => b.date.localeCompare(a.date));
-  }, [loan, loanData, memberRecords]);
+  }, [loan, loans, members]);
 
   if (!loan) {
     return (
@@ -150,7 +152,7 @@ function LoanDetailPage() {
 
   const updateLoan = (updatedLoan: Loan) => {
     if (!canEdit) return;
-    const memberId = memberRecords.find(
+    const memberId = members.find(
       (member) => member.name.toLocaleLowerCase() === updatedLoan.member.trim().toLocaleLowerCase(),
     )?.id ?? updatedLoan.memberId;
     if (!memberId) {

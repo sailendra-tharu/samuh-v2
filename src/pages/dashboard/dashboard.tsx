@@ -22,9 +22,12 @@ import { useGetSavings } from "@/hook/savings";
 import { useGetLoans } from "@/hook/loans";
 
 function Dashboard() {
-  const { data: members = [] } = useGetMembers();
-  const { data: savings = [] } = useGetSavings();
-  const { data: loans = [] } = useGetLoans();
+  const { data: paginatedMembers } = useGetMembers(1, 1000);
+  const { data: paginatedSavings } = useGetSavings(1, 1000);
+  const { data: paginatedLoans } = useGetLoans(0, 1000);
+  const members = paginatedMembers?.data ?? [];
+  const savings = paginatedSavings?.data ?? [];
+  const loans = paginatedLoans?.data ?? [];
   const profitEntries = readProfitEntries();
   const lossEntries = readLossEntries();
   const today = new Date();

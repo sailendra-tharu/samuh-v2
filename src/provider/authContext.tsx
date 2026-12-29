@@ -25,17 +25,17 @@ export function AuthProvider({ children }: AuthProviderProps) {
         localStorage.removeItem("user");
         localStorage.removeItem("token");
       }
+    } else {
+      localStorage.removeItem("user");
+      localStorage.removeItem("token");
     }
+
     return null;
   });
 
-  const login = useCallback((userData: AuthUser, token?: string) => {
+  const login = useCallback((userData: AuthUser, token: string) => {
     localStorage.setItem("user", JSON.stringify(userData));
-    if (token) {
-      localStorage.setItem("token", token);
-    } else {
-      localStorage.removeItem("token");
-    }
+    localStorage.setItem("token", token);
     setUser(userData);
   }, []);
 

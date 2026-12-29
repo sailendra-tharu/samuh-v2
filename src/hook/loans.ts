@@ -1,4 +1,6 @@
+
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
 import {
   createLoan,
   deleteLoan,
@@ -7,36 +9,54 @@ import {
   type LoanDeleteResponse,
   type LoanPayload,
   type LoanResponse,
+  type PaginatedLoanResponse,
 } from '@/api/loans';
-import type { Loan } from '@/data/loans';
 
 export const loanQueryKeys = {
   all: ['loans'] as const,
+  list: (page: number, limit: number) =>
+    [...loanQueryKeys.all, page, limit] as const,
 };
 
-export const useGetLoans = () =>
-  useQuery<Loan[], Error>({ queryKey: loanQueryKeys.all, queryFn: getLoans });
+export const useGetLoans = (page = 1, limit = 10) =>
+  useQuery<PaginatedLoanResponse, Error>({
+    queryKey: loanQueryKeys.list(page, limit),
+    queryFn: () => getLoans(page, limit),
+  });
 
 export const useCreateLoan = () => {
   const queryClient = useQueryClient();
+
   return useMutation<LoanResponse, Error, LoanPayload>({
     mutationFn: createLoan,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: loanQueryKeys.all }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: loanQueryKeys.all });
+    },
   });
 };
 
 export const useUpdateLoan = () => {
   const queryClient = useQueryClient();
-  return useMutation<LoanResponse, Error, { id: string; loanData: LoanPayload }>({
+
+  return useMutation<
+    LoanResponse,
+    Error,
+    { id: string; loanData: LoanPayload }
+  >({
     mutationFn: ({ id, loanData }) => updateLoan(id, loanData),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: loanQueryKeys.all }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: loanQueryKeys.all });
+    },
   });
 };
 
 export const useDeleteLoan = () => {
   const queryClient = useQueryClient();
+
   return useMutation<LoanDeleteResponse, Error, string>({
     mutationFn: deleteLoan,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: loanQueryKeys.all }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: loanQueryKeys.all });
+    },
   });
 };
