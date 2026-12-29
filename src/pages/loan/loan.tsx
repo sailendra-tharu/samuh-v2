@@ -115,7 +115,10 @@ function LoanPage() {
   } = useGetLoans(pageIndex * pageSize, pageSize);
 
   const loanData = paginatedLoans?.data ?? [];
-  const loanRowCount = paginatedLoans?.pagination.rowCount ?? 0;
+  const loanRowCount =
+    paginatedLoans?.pagination?.rowCount ??
+    paginatedLoans?.pagination?.totalItems ??
+    loanData.length;
 
   const {
     data: paginatedMembers,

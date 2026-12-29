@@ -1,4 +1,3 @@
-
 import { apiClient } from '@/lib/apiClient';
 import { SavingSchema, type SavingInput } from '@/schema/saving';
 import type { Saving as SavingRecord } from '@/data/savings';
@@ -17,13 +16,14 @@ export type SavingDeleteResponse = {
 
 export type PaginatedSavingResponse = {
   data: SavingRecord[];
-  pagination: {
-    totalItems: number;
-    totalPages: number;
-    currentPage: number;
-    limit: number;
-    hasNextPage: boolean;
-    hasPrevPage: boolean;
+  pagination?: {
+    totalItems?: number;
+    rowCount?: number;
+    totalPages?: number;
+    currentPage?: number;
+    limit?: number;
+    hasNextPage?: boolean;
+    hasPrevPage?: boolean;
   };
 };
 
@@ -77,14 +77,45 @@ export const getSavings = async (
   page = 1,
   limit = 10
 ): Promise<PaginatedSavingResponse> => {
-  const { data } = await apiClient.get<PaginatedSavingResponse>(
+  const { data } = await apiClient.get<unknown>(
     '/api/saving',
     { params: { page, limit } }
   );
 
+  if (Array.isArray(data)) {
+    return {
+      data: data.map((record) => mapSaving(record as Record<string, unknown>)),
+      pagination: { totalItems: data.length, rowCount: data.length, limit },
+    };
+  }
+
+  if (typeof data === 'object' && data !== null && 'data' in data) {
+    const response = data as {
+      data: Record<string, unknown>[];
+      pagination?: PaginatedSavingResponse['pagination'];
+    };
+    const records = Array.isArray(response.data) ? response.data : [];
+    const mapped = records.map(mapSaving);
+
+    return {
+      data: mapped,
+      pagination: {
+        ...response.pagination,
+        totalItems:
+          response.pagination?.totalItems ??
+          response.pagination?.rowCount ??
+          mapped.length,
+        rowCount:
+          response.pagination?.rowCount ??
+          response.pagination?.totalItems ??
+          mapped.length,
+      },
+    };
+  }
+
   return {
-    ...data,
-    data: data.data.map(mapSaving),
+    data: [],
+    pagination: { totalItems: 0, rowCount: 0, limit },
   };
 };
 

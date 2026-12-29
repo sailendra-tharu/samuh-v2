@@ -1,4 +1,3 @@
-
 import { apiClient } from '@/lib/apiClient';
 import { LoanSchema, type LoanInput } from '@/schema/loan';
 import type { Loan as LoanRecord, LoanStatus } from '@/data/loans';
@@ -17,10 +16,11 @@ export type LoanDeleteResponse = {
 
 export type PaginatedLoanResponse = {
   data: LoanRecord[];
-  pagination: {
-    offset: number;
-    limit: number;
-    rowCount: number;
+  pagination?: {
+    offset?: number;
+    limit?: number;
+    rowCount?: number;
+    totalItems?: number;
   };
 };
 
@@ -99,14 +99,45 @@ export const getLoans = async (
   offset = 0,
   limit = 10
 ): Promise<PaginatedLoanResponse> => {
-  const { data } = await apiClient.get<PaginatedLoanResponse>(
+  const { data } = await apiClient.get<unknown>(
     '/api/loan',
     { params: { offset, limit } }
   );
 
+  if (Array.isArray(data)) {
+    return {
+      data: data.map((record) => mapLoan(record as Record<string, unknown>)),
+      pagination: { offset, limit, rowCount: data.length, totalItems: data.length },
+    };
+  }
+
+  if (typeof data === 'object' && data !== null && 'data' in data) {
+    const response = data as {
+      data: Record<string, unknown>[];
+      pagination?: PaginatedLoanResponse['pagination'];
+    };
+    const records = Array.isArray(response.data) ? response.data : [];
+    const mapped = records.map(mapLoan);
+    const rowCount =
+      response.pagination?.rowCount ??
+      response.pagination?.totalItems ??
+      mapped.length;
+
+    return {
+      data: mapped,
+      pagination: {
+        ...response.pagination,
+        offset,
+        limit,
+        rowCount,
+        totalItems: rowCount,
+      },
+    };
+  }
+
   return {
-    data: data.data.map(mapLoan),
-    pagination: data.pagination,
+    data: [],
+    pagination: { offset, limit, rowCount: 0, totalItems: 0 },
   };
 };
 

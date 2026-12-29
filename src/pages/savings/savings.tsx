@@ -75,7 +75,10 @@ function SavingsPage() {
     refetch: refetchSavings,
   } = useGetSavings(pageIndex + 1, pageSize);
   const savingsData = paginatedSavings?.data ?? [];
-  const savingRowCount = paginatedSavings?.pagination.totalItems ?? 0;
+  const savingRowCount =
+    paginatedSavings?.pagination?.totalItems ??
+    paginatedSavings?.pagination?.rowCount ??
+    savingsData.length;
 
   const {
     data: paginatedMembers,

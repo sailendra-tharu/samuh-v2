@@ -75,7 +75,10 @@ function MemberPage() {
   } = useGetMembers(pageIndex + 1, pageSize);
 
   const memberRecords = paginatedMembers?.data ?? [];
-  const rowCount = paginatedMembers?.pagination.totalItems ?? 0;
+  const rowCount =
+    paginatedMembers?.pagination?.totalItems ??
+    paginatedMembers?.pagination?.rowCount ??
+    memberRecords.length;
 
   const { mutate: createMember, isPending: isCreating } =
     useCreateMember();

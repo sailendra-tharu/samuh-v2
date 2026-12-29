@@ -1,4 +1,3 @@
-
 import { apiClient } from '@/lib/apiClient';
 
 import type {
@@ -11,13 +10,14 @@ import type {
 export type PaginatedResponse<T> = {
   message?: string;
   data: T[];
-  pagination: {
-    totalItems: number;
-    totalPages: number;
-    currentPage: number;
-    limit: number;
-    hasNextPage: boolean;
-    hasPrevPage: boolean;
+  pagination?: {
+    totalItems?: number;
+    rowCount?: number;
+    totalPages?: number;
+    currentPage?: number;
+    limit?: number;
+    hasNextPage?: boolean;
+    hasPrevPage?: boolean;
   };
 };
 
@@ -38,12 +38,38 @@ export const getMembers = async (
   page = 1,
   limit = 10
 ): Promise<PaginatedResponse<MemberRecord>> => {
-  const { data } = await apiClient.get<PaginatedResponse<MemberRecord>>(
+  const { data } = await apiClient.get<unknown>(
     '/api/members',
     { params: { page, limit } }
   );
 
-  return data;
+  if (Array.isArray(data)) {
+    return {
+      data,
+      pagination: { totalItems: data.length, limit },
+    };
+  }
+
+  if (typeof data === 'object' && data !== null && 'data' in data) {
+    const response = data as {
+      data: MemberRecord[];
+      pagination?: PaginatedResponse<MemberRecord>['pagination'];
+    };
+
+    const records = Array.isArray(response.data) ? response.data : [];
+    return {
+      data: records,
+      pagination: {
+        ...response.pagination,
+        totalItems:
+          response.pagination?.totalItems ??
+          response.pagination?.rowCount ??
+          records.length,
+      },
+    };
+  }
+
+  return { data: [], pagination: { totalItems: 0, limit } };
 };
 
 // Update member
