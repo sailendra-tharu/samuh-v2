@@ -1,8 +1,18 @@
-import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
+
+import axios, {
+  type AxiosError,
+  type InternalAxiosRequestConfig
+} from 'axios';
 
 interface ApiErrorResponse {
   message?: string;
   error?: string;
+}
+
+interface TimedAxiosRequestConfig extends InternalAxiosRequestConfig {
+  metadata?: {
+    startTime: number;
+  };
 }
 
 export const apiClient = axios.create({
@@ -27,7 +37,7 @@ export const apiRoute = (route: string): string => {
     : `/api${normalizedRoute}`;
 };
 
-// Request interceptor: Attach Bearer token
+// Request interceptor
 apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
     const token = localStorage.getItem('token');
@@ -36,28 +46,51 @@ apiClient.interceptors.request.use(
       config.headers.Authorization = `Bearer ${token}`;
     }
 
+    (config as TimedAxiosRequestConfig).metadata = {
+      startTime: performance.now(),
+    };
+
     return config;
   },
   (error: AxiosError) => Promise.reject(error)
 );
 
-// Response interceptor: Handle 401s & normalize errors
+// Response interceptor
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const config = response.config as TimedAxiosRequestConfig;
+
+    const duration = config.metadata
+      ? performance.now() - config.metadata.startTime
+      : 0;
+
+    console.log(
+      `API SUCCESS: ${config.method?.toUpperCase()} ${config.url} - ${duration.toFixed(2)} ms`
+    );
+
+    return response;
+  },
   (error: AxiosError<ApiErrorResponse>) => {
-    // Ignore intentionally cancelled requests (e.g., TanStack Query unmount)
     if (axios.isCancel(error)) {
       return Promise.reject(error);
     }
 
-    // Handle expired or invalid token
+    const config = error.config as TimedAxiosRequestConfig | undefined;
+
+    if (config?.metadata) {
+      const duration = performance.now() - config.metadata.startTime;
+
+      console.log(
+        `API FAILED: ${config.method?.toUpperCase()} ${config.url} - ${duration.toFixed(2)} ms`
+      );
+    }
+
     if (error.response?.status === 401) {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
       window.dispatchEvent(new Event('auth:unauthorized'));
     }
 
-    // Extract clean message for UI toast/error displays
     const message =
       error.response?.data?.message ||
       error.response?.data?.error ||

@@ -1,3 +1,4 @@
+
 import { Banknote, HandCoins, ReceiptText, Wallet } from "lucide-react";
 import { useNavigate } from "react-router";
 import { useState } from "react";
@@ -12,7 +13,6 @@ import FormModal from "@/components/form-modal";
 import { ControllerField } from "@/components/controller";
 import DeleteConfirmModal from "@/components/delete-confirm-modal";
 import { useToast } from "@/components/use-toast";
-import { Select } from "@/components/ui/select";
 
 import type { Loan } from "@/data/loans";
 import type { LoanPayload } from "@/api/loans";
@@ -23,11 +23,11 @@ import {
   useGetLoans,
   useUpdateLoan,
 } from "@/hook/loans";
-import { useGetMembers } from "@/hook/members";
+
 import { createLoanColumns } from "@/pages/loan/usecolumns";
 
 const LoanFormSchema = z.object({
-  member: z.string().min(1, "Member is required"),
+  member: z.string().min(1, "Member ID is required"),
   date: z.string().optional(),
   term: z.string().min(1, "Term is required"),
   status: z.enum(["active", "completed", "defaulted"]),
@@ -105,7 +105,7 @@ function LoanPage() {
   const [pageIndex, setPageIndex] = useState(0);
   const [pageSize, setPageSize] = useState(10);
 
-  // DataTable uses 0-based pageIndex; API uses 1-based page.
+  // Fetch loans
   const {
     data: paginatedLoans,
     isLoading: isLoansLoading,
@@ -115,21 +115,16 @@ function LoanPage() {
   } = useGetLoans(pageIndex * pageSize, pageSize);
 
   const loanData = paginatedLoans?.data ?? [];
+
   const loanRowCount =
     paginatedLoans?.pagination?.rowCount ??
     paginatedLoans?.pagination?.totalItems ??
     loanData.length;
 
-  const {
-    data: paginatedMembers,
-    isLoading: isMembersLoading,
-    isError: isMembersError,
-    error: membersError,
-    refetch: refetchMembers,
-  } = useGetMembers(1, 1000);
-  const memberRecords = paginatedMembers?.data ?? [];
+  // Loan mutations
+  const { mutate: createLoan, mutateAsync: createLoanAsync } =
+    useCreateLoan();
 
-  const { mutate: createLoan, mutateAsync: createLoanAsync } = useCreateLoan();
   const { mutate: updateLoan } = useUpdateLoan();
   const { mutate: deleteLoan } = useDeleteLoan();
 
@@ -143,14 +138,8 @@ function LoanPage() {
     mode: "onChange",
   });
 
-  // Attach member names to loans.
-  const loanRows = loanData.map((loan) => {
-    const member = memberRecords.find(
-      (record) => Number(record.id) === Number(loan.memberId),
-    );
-
-    return member ? { ...loan, member: member.name } : loan;
-  });
+  // Use member names returned directly by the Loan API.
+  const loanRows = loanData;
 
   const handleCloseModal = () => {
     setModalOpen(false);
@@ -209,12 +198,8 @@ function LoanPage() {
   const saveLoan = (values: LoanFormValues) => {
     const memberId = Number(values.member);
 
-    const memberExists = memberRecords.some(
-      (member) => Number(member.id) === memberId,
-    );
-
-    if (!Number.isInteger(memberId) || memberId <= 0 || !memberExists) {
-      showToast("Select a valid member.", "error");
+    if (!Number.isInteger(memberId) || memberId <= 0) {
+      showToast("Enter a valid member ID.", "error");
       return;
     }
 
@@ -248,23 +233,15 @@ function LoanPage() {
     });
   };
 
-  const handleImport = async (
-    rows: Loan[],
-  ) => {
-    const payloads = rows.map((row) => {
-      const matchedMember = memberRecords.find(
-        (member) =>
-          member.name.toLowerCase() === row.member.toLowerCase(),
-      );
+  // Import loans using memberId from the imported row.
+  const handleImport = async (rows: Loan[]) => {
+    const payloads = rows.map((row) => ({
+      row,
+      memberId: Number(row.memberId) || 0,
+    }));
 
-      return {
-        row,
-        memberId: row.memberId ?? matchedMember?.id ?? 0,
-      };
-    });
-
-    if (payloads.some(({ memberId }) => Number(memberId) <= 0)) {
-      showToast("Import contains a member that could not be matched.", "error");
+    if (payloads.some(({ memberId }) => memberId <= 0)) {
+      showToast("Import contains an invalid member ID.", "error");
       return;
     }
 
@@ -273,8 +250,11 @@ function LoanPage() {
         payloads.map(({ row, memberId }) =>
           createLoanAsync(
             toLoanPayload(
-              row as unknown as Record<string, string | number | boolean>,
-              Number(memberId),
+              row as unknown as Record<
+                string,
+                string | number | boolean
+              >,
+              memberId,
             ),
           ),
         ),
@@ -283,7 +263,9 @@ function LoanPage() {
       showToast("Loans imported successfully.");
     } catch (error) {
       showToast(
-        error instanceof Error ? error.message : "Unable to import loans.",
+        error instanceof Error
+          ? error.message
+          : "Unable to import loans.",
         "error",
       );
     }
@@ -296,17 +278,14 @@ function LoanPage() {
     true,
   );
 
-  const isLoading = isLoansLoading || isMembersLoading;
+  const isLoading = isLoansLoading;
 
   const error = isLoansError
     ? loansError.message || "Unable to load loans."
-    : isMembersError
-      ? membersError.message || "Unable to load members."
-      : null;
+    : null;
 
   const refetch = () => {
     void refetchLoans();
-    void refetchMembers();
   };
 
   return (
@@ -334,7 +313,10 @@ function LoanPage() {
         <DashboardStatCard
           icon={Wallet}
           value={loanRows
-            .reduce((total, loan) => total + loan.remainingPrincipal, 0)
+            .reduce(
+              (total, loan) => total + loan.remainingPrincipal,
+              0,
+            )
             .toLocaleString()}
           label="Remaining principal"
         />
@@ -391,28 +373,17 @@ function LoanPage() {
         }}
         onRowClick={(loan) => navigate(`/loans/${loan.id}`)}
         toolbarAction={
-          memberRecords.length > 0 ? (
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              <Button
-                onClick={openAddModal}
-                className="!bg-green-600 !px-4 !py-2 text-sm text-white hover:!bg-green-700"
-              >
-                Add Loan
-              </Button>
-            </div>
-          ) : null
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <Button
+              onClick={openAddModal}
+              className="!bg-green-600 !px-4 !py-2 text-sm text-white hover:!bg-green-700"
+            >
+              Add Loan
+            </Button>
+          </div>
         }
         tableClassName="min-w-[1900px] table-fixed"
       />
-
-      {!isMembersLoading && memberRecords.length === 0 && (
-        <p
-          className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"
-          role="status"
-        >
-          Add a member before creating a loan.
-        </p>
-      )}
 
       <FormModal
         open={modalOpen}
@@ -424,31 +395,11 @@ function LoanPage() {
       >
         <form onSubmit={handleSubmit(saveLoan)} className="space-y-3">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <Controller
+            <ControllerField
               name="member"
+              label="Member ID"
+              type="number"
               control={control}
-              render={({ field, fieldState }) => (
-                <div className="mb-3 min-w-0">
-                  <label className="mb-2 block text-sm font-semibold text-primary">
-                    Member
-                  </label>
-
-                  <Select {...field} className="min-h-[48px] w-full">
-                    <option value="">Select member</option>
-                    {memberRecords.map((member) => (
-                      <option key={member.id} value={String(member.id)}>
-                        {member.name}
-                      </option>
-                    ))}
-                  </Select>
-
-                  {fieldState.error && (
-                    <p className="mt-1 text-xs text-red-600">
-                      {fieldState.error.message}
-                    </p>
-                  )}
-                </div>
-              )}
             />
 
             <ControllerField
@@ -473,11 +424,14 @@ function LoanPage() {
                     Status
                   </label>
 
-                  <Select {...field} className="min-h-[48px] w-full">
+                  <select
+                    {...field}
+                    className="min-h-[48px] w-full rounded-lg border border-slate-200 px-3"
+                  >
                     <option value="active">Active</option>
                     <option value="completed">Paid</option>
                     <option value="defaulted">Overdue</option>
-                  </Select>
+                  </select>
                 </div>
               )}
             />
@@ -505,48 +459,56 @@ function LoanPage() {
               type="number"
               control={control}
             />
+
             <ControllerField
               name="renewal"
               label="Renewal"
               type="number"
               control={control}
             />
+
             <ControllerField
               name="renewalPaid"
               label="Renewal paid"
               type="number"
               control={control}
             />
+
             <ControllerField
               name="fine"
               label="Fine"
               type="number"
               control={control}
             />
+
             <ControllerField
               name="finePaid"
               label="Fine paid"
               type="number"
               control={control}
             />
+
             <ControllerField
               name="interest"
               label="Interest"
               type="number"
               control={control}
             />
+
             <ControllerField
               name="emi"
               label="EMI"
               type="number"
               control={control}
             />
+
             <ControllerField
               name="paidPrincipal"
               label="Paid principal"
               type="number"
               control={control}
             />
+
             <ControllerField
               name="remainingPrincipal"
               label="Remaining principal"
