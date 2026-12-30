@@ -6,8 +6,8 @@ import Text from "@/components/text";
 import { Card } from "@/components/ui/card";
 import type { Loan } from "@/data/loans";
 import type { Saving } from "@/data/savings";
-import { useGetSavings } from "@/hook/savings";
-import { useGetLoans } from "@/hook/loans";
+import { getLoansReport } from "@/api/loans";
+import { getSavingsReport } from "@/api/savings";
 import { useGetMembers } from "@/hook/members";
 import { readDepartedMemberIds } from "@/lib/departedMembers";
 import {
@@ -17,11 +17,7 @@ import {
   type SavingField,
 } from "./report-editors";
 import { generateLoansPdf, generateSavingsPdf } from "./report-pdf";
-import {
-  getNextMonthDate,
-  prepareNextMonthLoans,
-  prepareNextMonthSavings,
-} from "./report-period";
+import { getNextMonthDate } from "./report-period";
 
 type GeneratedReport = {
   kind: "savings" | "loans";
@@ -31,16 +27,8 @@ type GeneratedReport = {
 };
 
 function GeneratePage() {
-  const { data: paginatedSavings } = useGetSavings(1, 1000);
-  const { data: paginatedLoans } = useGetLoans(0, 1000);
   const { data: paginatedMembers } = useGetMembers(1, 1000);
-  const savingRows = paginatedSavings?.data ?? [];
-  const loanData = paginatedLoans?.data ?? [];
   const memberRecords = paginatedMembers?.data ?? [];
-  const loanRows = loanData.map((loan) => {
-    const member = memberRecords.find((record) => record.id === loan.memberId);
-    return member ? { ...loan, member: member.name } : loan;
-  });
   const [isGenerating, setIsGenerating] = useState(false);
   const [message, setMessage] = useState("");
   const [reports, setReports] = useState<GeneratedReport[]>([]);
@@ -55,11 +43,23 @@ function GeneratePage() {
     [reports],
   );
 
-  const handleGenerate = () => {
+  const handleGenerate = async () => {
     setIsGenerating(true);
     setMessage("");
 
     try {
+      const [reportSavings, reportLoans] = await Promise.all([
+        getSavingsReport(),
+        getLoansReport(),
+      ]);
+      const savingRows = reportSavings.map((saving) => {
+        const member = memberRecords.find((record) => record.id === saving.memberId);
+        return member && !saving.member ? { ...saving, member: member.name } : saving;
+      });
+      const loanRows = reportLoans.map((loan) => {
+        const member = memberRecords.find((record) => record.id === loan.memberId);
+        return member && !loan.member ? { ...loan, member: member.name } : loan;
+      });
       const departedNames = new Set(
         memberRecords
           .filter((member) => readDepartedMemberIds().includes(String(member.id)))
@@ -71,8 +71,8 @@ function GeneratePage() {
       const activeLoans = loanRows.filter(
         (record) => !departedNames.has(record.member.trim().toLocaleLowerCase()),
       );
-      const nextMonthSavings = prepareNextMonthSavings(activeSavings);
-      const nextMonthLoans = prepareNextMonthLoans(activeLoans);
+      const nextMonthSavings = activeSavings;
+      const nextMonthLoans = activeLoans;
       const { iso: nextMonthIso } = getNextMonthDate();
       const period = nextMonthIso.slice(0, 7);
 
@@ -100,31 +100,15 @@ function GeneratePage() {
       }));
 
       setReports(generatedReports);
-      setMessage(`Savings and loan PDF reports for ${period} are ready to preview or download. Unpaid fines were moved to fine paid.`);
-    } catch {
-      setMessage("Could not generate the PDF reports. Please try again.");
+      setMessage(`Savings and loan reports for ${period} were loaded from the server and are ready to preview or download.`);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not generate the PDF reports. Please try again.");
     } finally {
       setIsGenerating(false);
     }
   };
 
   const beginEditing = (kind: GeneratedReport["kind"]) => {
-    const departedIds = new Set(readDepartedMemberIds());
-    const departedNames = new Set(
-      memberRecords
-        .filter((member) => departedIds.has(String(member.id)))
-        .map((member) => member.name.trim().toLocaleLowerCase()),
-    );
-    setDraftSavings(
-      prepareNextMonthSavings(
-        savingRows.filter((record) => !departedNames.has(record.member.trim().toLocaleLowerCase())),
-      ),
-    );
-    setDraftLoans(
-      prepareNextMonthLoans(
-        loanRows.filter((record) => !departedNames.has(record.member.trim().toLocaleLowerCase())),
-      ),
-    );
     setEditingKind(kind);
   };
 

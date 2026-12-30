@@ -14,6 +14,19 @@ export const apiClient = axios.create({
   },
 });
 
+export const apiRoute = (route: string): string => {
+  const normalizedRoute = route.startsWith('/') ? route : `/${route}`;
+  const baseUrl = apiClient.defaults.baseURL?.replace(/\/+$/, '') ?? '';
+
+  if (baseUrl.endsWith('/api') && normalizedRoute.startsWith('/api/')) {
+    return normalizedRoute.slice('/api'.length);
+  }
+
+  return normalizedRoute.startsWith('/api/')
+    ? normalizedRoute
+    : `/api${normalizedRoute}`;
+};
+
 // Request interceptor: Attach Bearer token
 apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {

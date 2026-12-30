@@ -1,4 +1,4 @@
-import { apiClient } from '@/lib/apiClient';
+import { apiClient, apiRoute } from '@/lib/apiClient';
 import { LoanSchema, type LoanInput } from '@/schema/loan';
 import type { Loan as LoanRecord, LoanStatus } from '@/data/loans';
 
@@ -92,6 +92,38 @@ const mapLoan = (record: Record<string, unknown>): LoanRecord => {
     paidPrincipal: validated.paid_principal,
     remainingPrincipal: validated.remaining_principal,
   } as LoanRecord;
+};
+
+const extractReportRecords = (payload: unknown, keys: string[]): Record<string, unknown>[] => {
+  if (Array.isArray(payload)) {
+    return payload as Record<string, unknown>[];
+  }
+
+  if (typeof payload !== 'object' || payload === null) {
+    throw new Error('The loan report response has an invalid format.');
+  }
+
+  const response = payload as Record<string, unknown>;
+  for (const key of ['data', 'rows', ...keys, 'report']) {
+    const value = response[key];
+    if (Array.isArray(value)) {
+      return value as Record<string, unknown>[];
+    }
+    if (typeof value === 'object' && value !== null) {
+      try {
+        return extractReportRecords(value, keys);
+      } catch {
+        // Continue checking alternate response fields.
+      }
+    }
+  }
+
+  throw new Error('The loan report response did not contain report rows.');
+};
+
+export const getLoansReport = async (): Promise<LoanRecord[]> => {
+  const { data } = await apiClient.get<unknown>(apiRoute('/generate/loan-report'));
+  return extractReportRecords(data, ['loans', 'loanReport']).map(mapLoan);
 };
 
 // Get paginated loans
