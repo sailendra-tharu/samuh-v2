@@ -121,9 +121,12 @@ const extractReportRecords = (payload: unknown, keys: string[]): Record<string, 
   throw new Error('The loan report response did not contain report rows.');
 };
 
-export const getLoansReport = async (): Promise<LoanRecord[]> => {
-  const { data } = await apiClient.get<unknown>(apiRoute('/generate/loan-report'));
-  return extractReportRecords(data, ['loans', 'loanReport']).map(mapLoan);
+export const getLoansReportPdf = async (): Promise<Blob> => {
+  const { data } = await apiClient.get<Blob>(
+    apiRoute('/generate/loan-report'),
+    { responseType: 'blob' }
+  );
+  return data;
 };
 
 // Get paginated loans

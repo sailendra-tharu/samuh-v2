@@ -85,9 +85,12 @@ const extractReportRecords = (payload: unknown, keys: string[]): Record<string, 
   throw new Error('The savings report response did not contain report rows.');
 };
 
-export const getSavingsReport = async (): Promise<SavingRecord[]> => {
-  const { data } = await apiClient.get<unknown>(apiRoute('/generate/saving-report'));
-  return extractReportRecords(data, ['savings', 'savingReport']).map(mapSaving);
+export const getSavingsReportPdf = async (): Promise<Blob> => {
+  const { data } = await apiClient.get<Blob>(
+    apiRoute('/generate/saving-report'),
+    { responseType: 'blob' }
+  );
+  return data;
 };
 
 // Create saving
