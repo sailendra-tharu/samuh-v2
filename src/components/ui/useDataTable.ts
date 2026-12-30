@@ -93,7 +93,7 @@ export function useDataTable<T>({
 
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
-    data: filteredData,
+    data: pagination ? filteredData.slice(0, paginationState.pageSize) : filteredData,
     columns,
     getRowId: (row) => String(getRowId(row)),
     state: { pagination: paginationState },
