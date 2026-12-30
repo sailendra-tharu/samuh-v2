@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { Download, FilePenLine, RefreshCw, Settings, Sparkles } from "lucide-react";
 
@@ -8,7 +9,6 @@ import type { Loan } from "@/data/loans";
 import type { Saving } from "@/data/savings";
 import { getLoansReport } from "@/api/loans";
 import { getSavingsReport } from "@/api/savings";
-import { useGetMembers } from "@/hook/members";
 import { readDepartedMemberIds } from "@/lib/departedMembers";
 import {
   LoanEditor,
@@ -27,8 +27,6 @@ type GeneratedReport = {
 };
 
 function GeneratePage() {
-  const { data: paginatedMembers } = useGetMembers(1, 1000);
-  const memberRecords = paginatedMembers?.data ?? [];
   const [isGenerating, setIsGenerating] = useState(false);
   const [message, setMessage] = useState("");
   const [reports, setReports] = useState<GeneratedReport[]>([]);
@@ -52,27 +50,23 @@ function GeneratePage() {
         getSavingsReport(),
         getLoansReport(),
       ]);
-      const savingRows = reportSavings.map((saving) => {
-        const member = memberRecords.find((record) => record.id === saving.memberId);
-        return member && !saving.member ? { ...saving, member: member.name } : saving;
-      });
-      const loanRows = reportLoans.map((loan) => {
-        const member = memberRecords.find((record) => record.id === loan.memberId);
-        return member && !loan.member ? { ...loan, member: member.name } : loan;
-      });
-      const departedNames = new Set(
-        memberRecords
-          .filter((member) => readDepartedMemberIds().includes(String(member.id)))
-          .map((member) => member.name.trim().toLocaleLowerCase()),
+
+      // Filter departed members using their IDs
+      const departedIds = new Set(
+        readDepartedMemberIds().map(String),
       );
-      const activeSavings = savingRows.filter(
-        (record) => !departedNames.has(record.member.trim().toLocaleLowerCase()),
+
+      const activeSavings = reportSavings.filter(
+        (record) => !departedIds.has(String(record.memberId)),
       );
-      const activeLoans = loanRows.filter(
-        (record) => !departedNames.has(record.member.trim().toLocaleLowerCase()),
+
+      const activeLoans = reportLoans.filter(
+        (record) => !departedIds.has(String(record.memberId)),
       );
+
       const nextMonthSavings = activeSavings;
       const nextMonthLoans = activeLoans;
+
       const { iso: nextMonthIso } = getNextMonthDate();
       const period = nextMonthIso.slice(0, 7);
 
@@ -100,9 +94,16 @@ function GeneratePage() {
       }));
 
       setReports(generatedReports);
-      setMessage(`Savings and loan reports for ${period} were loaded from the server and are ready to preview or download.`);
+
+      setMessage(
+        `Savings and loan reports for ${period} were loaded from the server and are ready to preview or download.`,
+      );
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not generate the PDF reports. Please try again.");
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "Could not generate the PDF reports. Please try again.",
+      );
     } finally {
       setIsGenerating(false);
     }
@@ -112,46 +113,69 @@ function GeneratePage() {
     setEditingKind(kind);
   };
 
-  const updateSaving = (index: number, field: SavingField, value: string) => {
+  const updateSaving = (
+    index: number,
+    field: SavingField,
+    value: string,
+  ) => {
     setDraftSavings((records) =>
       records.map((record, rowIndex) => {
         if (rowIndex !== index) return record;
+
         const currentValue = record[field];
+
         const nextValue =
           typeof currentValue === "number"
             ? Number(value) || 0
             : field === "newMember"
               ? value === "true"
               : value;
+
         return { ...record, [field]: nextValue } as Saving;
       }),
     );
   };
 
-  const updateLoan = (index: number, field: LoanField, value: string) => {
+  const updateLoan = (
+    index: number,
+    field: LoanField,
+    value: string,
+  ) => {
     setDraftLoans((records) =>
       records.map((record, rowIndex) => {
         if (rowIndex !== index) return record;
+
         const currentValue = record[field];
-        const nextValue = typeof currentValue === "number" ? Number(value) || 0 : value;
+
+        const nextValue =
+          typeof currentValue === "number"
+            ? Number(value) || 0
+            : value;
+
         if (field !== "emi" || typeof nextValue !== "number") {
           return { ...record, [field]: nextValue } as Loan;
         }
 
         const previousEmi = record.emi;
+
         const remainingPrincipal = Math.max(
           record.remainingPrincipal + previousEmi - nextValue,
           0,
         );
+
         const interest =
           remainingPrincipal <= 50_000
             ? remainingPrincipal * 0.0075
-            : 50_000 * 0.0075 + (remainingPrincipal - 50_000) * 0.01;
+            : 50_000 * 0.0075 +
+              (remainingPrincipal - 50_000) * 0.01;
 
         return {
           ...record,
           emi: nextValue,
-          paidPrincipal: Math.max(record.paidPrincipal - previousEmi + nextValue, 0),
+          paidPrincipal: Math.max(
+            record.paidPrincipal - previousEmi + nextValue,
+            0,
+          ),
           remainingPrincipal,
           interest: Math.round(interest * 100) / 100,
         };
@@ -161,20 +185,43 @@ function GeneratePage() {
 
   const saveEdits = (kind: GeneratedReport["kind"]) => {
     const blob =
-      kind === "savings" ? generateSavingsPdf(draftSavings) : generateLoansPdf(draftLoans);
+      kind === "savings"
+        ? generateSavingsPdf(draftSavings)
+        : generateLoansPdf(draftLoans);
+
     const url = URL.createObjectURL(blob);
-    const reportToUpdate = reports.find((report) => report.kind === kind);
-    if (!reportToUpdate) return;
+
+    const reportToUpdate = reports.find(
+      (report) => report.kind === kind,
+    );
+
+    if (!reportToUpdate) {
+      URL.revokeObjectURL(url);
+      return;
+    }
 
     setReports((currentReports) =>
-      currentReports.map((report) => (report.kind === kind ? { ...report, url } : report)),
+      currentReports.map((report) =>
+        report.kind === kind
+          ? { ...report, url }
+          : report,
+      ),
     );
+
+    URL.revokeObjectURL(reportToUpdate.url);
+
     setEditingKind(null);
-    setMessage(`${reportToUpdate.title} updated. Download the updated PDF when ready.`);
+
+    setMessage(
+      `${reportToUpdate.title} updated. Download the updated PDF when ready.`,
+    );
   };
 
   return (
-    <section className="space-y-6 text-left" aria-label="Generate">
+    <section
+      className="space-y-6 text-left"
+      aria-label="Generate"
+    >
       <Card className="flex min-h-72 flex-col items-center justify-center rounded-2xl border border-dashed border-emerald-200 bg-white p-8 text-center shadow-sm">
         <span className="relative mb-4 grid size-20 place-items-center rounded-full bg-emerald-50 text-emerald-600">
           <RefreshCw
@@ -188,12 +235,15 @@ function GeneratePage() {
             aria-hidden="true"
           />
         </span>
+
         <Text as="h3" size="lg" weight="semibold" className="text-heading">
           Your generation workspace
         </Text>
+
         <Text className="mt-2 max-w-md text-sm leading-6 text-gray-500">
           Download the current savings and loan records as separate PDF reports.
         </Text>
+
         <Button
           className="mt-5 gap-2 !bg-emerald-600 px-6 text-white hover:!bg-emerald-700 focus-visible:!ring-emerald-500"
           onClick={handleGenerate}
@@ -203,34 +253,54 @@ function GeneratePage() {
           <Sparkles size={16} aria-hidden="true" />
           {isGenerating ? "Generating..." : "Generate Next Month"}
         </Button>
-        <Text as="p" size="sm" className="mt-3 min-h-5 text-emerald-700" aria-live="polite">
+
+        <Text
+          as="p"
+          size="sm"
+          className="mt-3 min-h-5 text-emerald-700"
+          aria-live="polite"
+        >
           {message}
         </Text>
       </Card>
 
       {reports.length > 0 && (
-        <div className="flex flex-col gap-6 2xl:flex-row" aria-label="Generated PDF reports">
+        <div
+          className="flex flex-col gap-6 2xl:flex-row"
+          aria-label="Generated PDF reports"
+        >
           {reports.map((report) => (
             <Card
               key={report.filename}
               className="min-w-0 flex-1 overflow-hidden rounded-2xl border border-slate-200 bg-white !p-0 shadow-sm"
             >
               <div className="flex items-center justify-between gap-4 border-b border-slate-100 px-5 py-4">
-                <Text as="h3" size="lg" weight="semibold" className="text-heading">
+                <Text
+                  as="h3"
+                  size="lg"
+                  weight="semibold"
+                  className="text-heading"
+                >
                   {report.title}
                 </Text>
+
                 <div className="flex shrink-0 items-center gap-2">
                   <Button
                     type="button"
                     variant="outline"
                     className="gap-2 !border-emerald-200 !px-3 !py-2 text-sm !text-emerald-700 hover:!bg-emerald-50"
                     onClick={() =>
-                      editingKind === report.kind ? setEditingKind(null) : beginEditing(report.kind)
+                      editingKind === report.kind
+                        ? setEditingKind(null)
+                        : beginEditing(report.kind)
                     }
                   >
                     <FilePenLine size={16} aria-hidden="true" />
-                    {editingKind === report.kind ? "Close editor" : "Edit"}
+                    {editingKind === report.kind
+                      ? "Close editor"
+                      : "Edit"}
                   </Button>
+
                   <a
                     href={report.url}
                     download={report.filename}
@@ -241,17 +311,30 @@ function GeneratePage() {
                   </a>
                 </div>
               </div>
+
               {editingKind === report.kind && (
                 <>
                   {report.kind === "savings" ? (
-                    <SavingEditor records={draftSavings} onChange={updateSaving} />
+                    <SavingEditor
+                      records={draftSavings}
+                      onChange={updateSaving}
+                    />
                   ) : (
-                    <LoanEditor records={draftLoans} onChange={updateLoan} />
+                    <LoanEditor
+                      records={draftLoans}
+                      onChange={updateLoan}
+                    />
                   )}
+
                   <div className="flex justify-end gap-2 border-b border-slate-100 px-5 py-3">
-                    <Button type="button" variant="outline" onClick={() => setEditingKind(null)}>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setEditingKind(null)}
+                    >
                       Cancel
                     </Button>
+
                     <Button
                       type="button"
                       className="!bg-emerald-600 text-white hover:!bg-emerald-700"
@@ -262,6 +345,7 @@ function GeneratePage() {
                   </div>
                 </>
               )}
+
               <iframe
                 src={`${report.url}#toolbar=0&navpanes=0&sidebar=0&scrollbar=0&zoom=page-width`}
                 title={report.title}
