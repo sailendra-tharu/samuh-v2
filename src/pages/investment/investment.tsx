@@ -1,5 +1,5 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { Banknote, Pencil, TrendingUp, Trash2, UsersRound } from "lucide-react";
+import { Banknote, Pencil, RotateCcw, TrendingUp, Trash2, UsersRound } from "lucide-react";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -13,117 +13,24 @@ import DeleteConfirmModal from "@/components/delete-confirm-modal";
 import { useToast } from "@/components/use-toast";
 import { usePagePermissions } from "@/lib/usePagePermissions";
 import { DataTable } from "@/components/ui/data-table";
+import type { InvestmentRecord } from "@/api/investments";
+import {
+  useCreateInvestment,
+  useDeleteInvestment,
+  useGetInvestments,
+  useUpdateInvestment,
+} from "@/hook/investments";
 
-type Investment = {
-  id: string;
-  date: string;
-  investor: string;
-  group: string;
-  amount: number;
-  returnAmount: number;
-  description: string;
-};
-
-const investments: Investment[] = [
-  {
-    id: "INV-001",
-    date: "2025-01-15",
-    investor: "Aarav Sharma",
-    group: "Everest Group",
-    amount: 50000,
-    returnAmount: 5000,
-    description: "Small business investment",
-  },
-  {
-    id: "INV-002",
-    date: "2025-02-08",
-    investor: "Sita Karki",
-    group: "Himalaya Group",
-    amount: 35000,
-    returnAmount: 3500,
-    description: "Agriculture investment",
-  },
-  {
-    id: "INV-003",
-    date: "2025-03-20",
-    investor: "Nisha Gurung",
-    group: "Annapurna Group",
-    amount: 75000,
-    returnAmount: 7500,
-    description: "Community shop investment",
-  },
-  {
-    id: "INV-004",
-    date: "2025-04-04",
-    investor: "Bibek Rai",
-    group: "Himalaya Group",
-    amount: 40000,
-    returnAmount: 4000,
-    description: "Small business investment",
-  },
-  {
-    id: "INV-005",
-    date: "2025-05-12",
-    investor: "Anita Basnet",
-    group: "Annapurna Group",
-    amount: 60000,
-    returnAmount: 6000,
-    description: "Agriculture investment",
-  },
-  {
-    id: "INV-006",
-    date: "2025-06-02",
-    investor: "Puja Tamang",
-    group: "Himalaya Group",
-    amount: 25000,
-    returnAmount: 2500,
-    description: "Community shop investment",
-  },
-  {
-    id: "INV-007",
-    date: "2025-07-18",
-    investor: "Kiran Shrestha",
-    group: "Annapurna Group",
-    amount: 45000,
-    returnAmount: 4500,
-    description: "Small business investment",
-  },
-  {
-    id: "INV-008",
-    date: "2025-08-09",
-    investor: "Mina Lama",
-    group: "Everest Group",
-    amount: 30000,
-    returnAmount: 3000,
-    description: "Agriculture investment",
-  },
-  {
-    id: "INV-009",
-    date: "2025-09-11",
-    investor: "Deepak Bhandari",
-    group: "Himalaya Group",
-    amount: 55000,
-    returnAmount: 5500,
-    description: "Community shop investment",
-  },
-  {
-    id: "INV-010",
-    date: "2025-10-05",
-    investor: "Rita KC",
-    group: "Annapurna Group",
-    amount: 20000,
-    returnAmount: 2000,
-    description: "Small business investment",
-  },
-];
+type Investment = InvestmentRecord;
 
 const InvestmentSchema = z.object({
   date: z.string().min(1, "Date is required"),
   investor: z.string().min(1, "Investor is required"),
-  group: z.string().min(1, "Group is required"),
-  amount: z.string().refine((value) => Number(value) > 0, "Investment amount is required"),
+  investmentAmount: z.string().refine((value) => Number(value) > 0, "Investment amount is required"),
   returnAmount: z.string().refine((value) => Number(value) >= 0, "Return amount is required"),
-  description: z.string().min(1, "Description is required"),
+  description: z.string().optional(),
+  charge: z.string(),
+  status: z.string().min(1, "Status is required").max(20, "Status must be 20 characters or fewer"),
 });
 
 type InvestmentFormValues = z.infer<typeof InvestmentSchema>;
@@ -131,14 +38,16 @@ type InvestmentFormValues = z.infer<typeof InvestmentSchema>;
 const investmentDefaults: InvestmentFormValues = {
   date: "",
   investor: "",
-  group: "",
-  amount: "",
+  investmentAmount: "",
   returnAmount: "",
   description: "",
+  charge: "0",
+  status: "pending",
 };
 
 const createColumns = (
   onEdit: (investment: Investment) => void,
+  onReturn: (investment: Investment) => void,
   onDelete: (investment: Investment) => void,
   canEdit: boolean,
   canDelete: boolean,
@@ -166,23 +75,34 @@ const createColumns = (
     meta: { className: "w-[190px] whitespace-nowrap" },
   },
   {
-    accessorKey: "group",
-    header: "Group",
-    meta: { className: "w-[170px] whitespace-nowrap text-gray-700" },
-  },
-  {
-    accessorKey: "amount",
+    accessorKey: "investmentAmount",
     header: "Investment Amount",
     meta: {
       className: "w-[180px] whitespace-nowrap text-right font-medium tabular-nums text-heading",
     },
-    cell: ({ row }) => row.original.amount.toLocaleString(),
+    cell: ({ row }) => row.original.investmentAmount.toLocaleString(),
   },
   {
     accessorKey: "returnAmount",
     header: "Return",
     meta: { className: "w-[140px] whitespace-nowrap text-right tabular-nums text-gray-700" },
     cell: ({ row }) => row.original.returnAmount.toLocaleString(),
+  },
+  {
+    accessorKey: "charge",
+    header: "Charge",
+    meta: { className: "w-[140px] whitespace-nowrap text-right tabular-nums text-gray-700" },
+    cell: ({ row }) => row.original.charge.toLocaleString(),
+  },
+  {
+    accessorKey: "status",
+    header: "Status",
+    meta: { className: "w-[130px] whitespace-nowrap" },
+    cell: ({ row }) => (
+      <span className="inline-flex rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold capitalize text-amber-800">
+        {row.original.status}
+      </span>
+    ),
   },
   {
     accessorKey: "description",
@@ -192,9 +112,20 @@ const createColumns = (
   {
     id: "actions",
     header: () => <div className="text-center">Action</div>,
-    meta: { className: "w-[120px] whitespace-nowrap !px-0" },
+    meta: { className: "w-[160px] whitespace-nowrap !px-0" },
     cell: ({ row }) => (
       <div className="flex items-center justify-center -space-x-2">
+        {canEdit && <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          aria-label={`Record return for investment ${row.original.id}`}
+          title="Record return"
+          onClick={() => onReturn(row.original)}
+          className="!size-10 p-0 text-sky-700 hover:bg-sky-50 hover:text-sky-900"
+        >
+          <RotateCcw className="!size-5" strokeWidth={2.25} aria-hidden="true" />
+        </Button>}
         {canEdit && <Button
           type="button"
           variant="ghost"
@@ -223,7 +154,15 @@ const createColumns = (
 function InvestmentPage() {
   const { showToast } = useToast();
   const { canAdd, canEdit, canDelete } = usePagePermissions("investment");
-  const [investmentRows, setInvestmentRows] = useState(investments);
+  const {
+    data: investmentRows = [],
+    isLoading,
+    error,
+    refetch,
+  } = useGetInvestments();
+  const { mutateAsync: createInvestment, isPending: isCreating } = useCreateInvestment();
+  const { mutateAsync: updateInvestment, isPending: isUpdating } = useUpdateInvestment();
+  const { mutateAsync: deleteInvestment, isPending: isDeleting } = useDeleteInvestment();
   const [editingInvestment, setEditingInvestment] = useState<Investment | null>(null);
   const [deletingInvestment, setDeletingInvestment] = useState<Investment | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
@@ -250,58 +189,70 @@ function InvestmentPage() {
     reset({
       date: investment.date,
       investor: investment.investor,
-      group: investment.group,
-      amount: String(investment.amount),
+      investmentAmount: String(investment.investmentAmount),
       returnAmount: String(investment.returnAmount),
       description: investment.description,
+      charge: String(investment.charge),
+      status: investment.status,
     });
     setModalOpen(true);
   };
 
-  const totalInvested = investmentRows.reduce((total, investment) => total + investment.amount, 0);
+  const totalInvested = investmentRows.reduce(
+    (total, investment) => total + investment.investmentAmount,
+    0,
+  );
   const totalReturn = investmentRows.reduce(
     (total, investment) => total + investment.returnAmount,
     0,
   );
   const investorCount = new Set(investmentRows.map((investment) => investment.investor)).size;
-  const saveInvestment = (values: InvestmentFormValues) => {
+  const saveInvestment = async (values: InvestmentFormValues) => {
     if (editingInvestment ? !canEdit : !canAdd) return;
-    const investmentValues = {
-      ...values,
-      amount: Number(values.amount),
-      returnAmount: Number(values.returnAmount),
+    const payload = {
+      date: values.date,
+      investor: values.investor,
+      investment_amount: Number(values.investmentAmount),
+      return: Number(values.returnAmount),
+      description: values.description ?? "",
+      charge: Number(values.charge) || 0,
+      status: values.status,
     };
-    if (editingInvestment) {
-      setInvestmentRows((rows) =>
-        rows.map((investment) =>
-          investment.id === editingInvestment.id
-            ? ({ ...investment, ...investmentValues } as Investment)
-            : investment,
-        ),
-      );
-      showToast("Investment updated successfully.");
+    try {
+      if (editingInvestment) {
+        await updateInvestment({ id: editingInvestment.id, payload });
+        showToast("Investment updated successfully.");
+      } else {
+        await createInvestment(payload);
+        showToast("Investment added successfully.");
+      }
       handleCloseModal();
-      return;
+    } catch (saveError) {
+      showToast(
+        saveError instanceof Error ? saveError.message : "Unable to save investment.",
+        "error",
+      );
     }
-    setInvestmentRows((rows) => [
-      ...rows,
-      { ...investmentValues, id: `INV-${String(Date.now()).slice(-6)}` } as Investment,
-    ]);
-    showToast("Investment added successfully.");
-    handleCloseModal();
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!deletingInvestment || !canDelete) return;
 
-    setInvestmentRows((rows) =>
-      rows.filter((investment) => investment.id !== deletingInvestment.id),
-    );
-    showToast("Investment deleted successfully.");
-    setDeletingInvestment(null);
+    try {
+      await deleteInvestment(deletingInvestment.id);
+      showToast("Investment deleted successfully.");
+      setDeletingInvestment(null);
+    } catch (deleteError) {
+      showToast(
+        deleteError instanceof Error ? deleteError.message : "Unable to delete investment.",
+        "error",
+      );
+      throw deleteError;
+    }
   };
 
   const investmentColumns = createColumns(
+    openEditModal,
     openEditModal,
     setDeletingInvestment,
     canEdit,
@@ -326,10 +277,13 @@ function InvestmentPage() {
       </div>
       <DataTable
         data={investmentRows}
+        isLoading={isLoading}
+        error={error?.message ?? null}
+        onRetry={() => void refetch()}
         showImport={canAdd || canEdit}
         columns={investmentColumns}
         getRowId={(investment) => investment.id}
-        searchKeys={["id", "investor", "group", "description"]}
+        searchKeys={["id", "investor", "description"]}
         searchPlaceholder="Search investments..."
         emptyMessage="No investment records found."
         toolbarAction={canAdd ? (
@@ -354,9 +308,33 @@ function InvestmentPage() {
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <ControllerField name="date" label="Date" type="date" control={control} />
             <ControllerField name="investor" label="Investor" control={control} />
-            <ControllerField name="group" label="Group" control={control} />
-            <ControllerField name="amount" label="Investment amount" type="number" control={control} />
+            <ControllerField name="investmentAmount" label="Investment amount" type="number" control={control} />
             <ControllerField name="returnAmount" label="Return amount" type="number" control={control} />
+            <ControllerField name="charge" label="Charge" type="number" control={control} />
+            <Controller
+              name="status"
+              control={control}
+              render={({ field, fieldState }) => (
+                <div className="mb-3 min-w-0">
+                  <label className="mb-2 block text-sm font-semibold text-primary">
+                    Status
+                  </label>
+                  <select
+                    {...field}
+                    className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15"
+                  >
+                    <option value="pending">Pending</option>
+                    <option value="alloted">Alloted</option>
+                    <option value="not alloted">Not Alloted</option>
+                  </select>
+                  {fieldState.error && (
+                    <p className="mt-1 text-xs text-red-600">
+                      {fieldState.error.message}
+                    </p>
+                  )}
+                </div>
+              )}
+            />
             <Controller
               name="description"
               control={control}
@@ -371,8 +349,8 @@ function InvestmentPage() {
           </div>
           <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
             <Button type="button" variant="outline" onClick={handleCloseModal}>Cancel</Button>
-            <Button type="submit" className="bg-emerald-600 text-white hover:bg-emerald-700">
-              Save
+            <Button type="submit" disabled={isCreating || isUpdating} className="bg-emerald-600 text-white hover:bg-emerald-700">
+              {isCreating || isUpdating ? "Saving…" : "Save"}
             </Button>
           </div>
         </form>
@@ -381,6 +359,7 @@ function InvestmentPage() {
         open={deletingInvestment !== null}
         itemName={deletingInvestment?.id ?? "this investment"}
         onConfirm={handleDelete}
+        isLoading={isDeleting}
         onOpenChange={(open) => {
           if (!open) {
             setDeletingInvestment(null);

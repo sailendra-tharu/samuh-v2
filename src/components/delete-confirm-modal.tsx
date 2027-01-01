@@ -13,13 +13,18 @@ type DeleteConfirmModalProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   itemName: string;
-  onConfirm: () => void;
+  onConfirm: () => void | Promise<void>;
+  isLoading?: boolean;
 };
 
-function DeleteConfirmModal({ open, onOpenChange, itemName, onConfirm }: DeleteConfirmModalProps) {
-  const confirmDelete = () => {
-    onConfirm();
-    onOpenChange(false);
+function DeleteConfirmModal({ open, onOpenChange, itemName, onConfirm, isLoading = false }: DeleteConfirmModalProps) {
+  const confirmDelete = async () => {
+    try {
+      await onConfirm();
+      onOpenChange(false);
+    } catch {
+      // Keep the dialog open when the delete request fails.
+    }
   };
 
   return (
@@ -50,16 +55,18 @@ function DeleteConfirmModal({ open, onOpenChange, itemName, onConfirm }: DeleteC
             type="button"
             variant="outline"
             onClick={() => onOpenChange(false)}
+            disabled={isLoading}
             className="h-10 !rounded-xl border-2 border-slate-200 bg-white text-sm font-medium text-slate-900 hover:bg-slate-50"
           >
             Cancel
           </Button>
           <Button
             type="button"
-            onClick={confirmDelete}
+            onClick={() => void confirmDelete()}
+            disabled={isLoading}
             className="h-10 !rounded-xl !bg-red-600 text-sm font-medium text-white hover:!bg-red-700"
           >
-            Yes, delete it
+            {isLoading ? "Deleting…" : "Yes, delete it"}
           </Button>
         </div>
       </DialogContent>
