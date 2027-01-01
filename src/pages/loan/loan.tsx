@@ -1,4 +1,3 @@
-
 import { Banknote, HandCoins, ReceiptText, Wallet } from "lucide-react";
 import { useNavigate } from "react-router";
 import { useEffect, useState } from "react";
@@ -194,14 +193,20 @@ function LoanPage() {
 
       if (
         !currentLatest ||
-        new Date(loan.date).getTime() >= new Date(currentLatest.date).getTime()
+        new Date(loan.date).getTime() > new Date(currentLatest.date).getTime() ||
+        (new Date(loan.date).getTime() === new Date(currentLatest.date).getTime() &&
+          Number(loan.id) > Number(currentLatest.id))
       ) {
         latestByMember.set(memberKey, loan);
       }
 
       return latestByMember;
     }, new Map<number | string, Loan>()).values(),
-  ).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  ).sort((a, b) => {
+    const dateDifference = new Date(b.date).getTime() - new Date(a.date).getTime();
+    if (dateDifference !== 0) return dateDifference;
+    return Number(b.id) - Number(a.id);
+  });
 
   const handleCloseModal = () => {
     setModalOpen(false);

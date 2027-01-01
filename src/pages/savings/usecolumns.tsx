@@ -28,7 +28,7 @@ export const createSavingColumns = (
   {
     accessorKey: "member",
     header: "Name",
-    meta: { className: "w-[170px] whitespace-nowrap" },
+    meta: { className: "w-[170px] max-w-[170px] whitespace-normal break-words" },
   },
   {
     accessorKey: "group",
@@ -44,7 +44,7 @@ export const createSavingColumns = (
   {
     accessorKey: "description",
     header: "Description",
-    meta: { className: "w-[260px] whitespace-nowrap text-gray-700" },
+    meta: { className: "w-[260px] max-w-[260px] whitespace-normal break-words text-gray-700" },
   },
   ...(
     ["fine", "finePaid", "payment", "interest"] as const

@@ -24,7 +24,7 @@ const createBaseLoanColumns = (): ColumnDef<Loan, unknown>[] => [
     meta: { className: "w-[140px] whitespace-nowrap text-gray-700" },
     cell: ({ row }) => displayDateValue(row.original.date),
   },
-  { accessorKey: "member", header: "Name", meta: { className: "w-[170px] whitespace-nowrap" } },
+  { accessorKey: "member", header: "Name", meta: { className: "w-[170px] max-w-[170px] whitespace-normal break-words" } },
   { accessorKey: "term", header: "Term", meta: { className: "w-[110px] whitespace-nowrap" } },
   {
     accessorKey: "status",
@@ -38,7 +38,7 @@ const createBaseLoanColumns = (): ColumnDef<Loan, unknown>[] => [
   },
   { accessorKey: "renewal", header: "Renewal", meta: { className: "w-[100px] whitespace-nowrap text-right tabular-nums" } },
   { accessorKey: "renewalPaid", header: "Renewal Paid", meta: { className: "w-[130px] whitespace-nowrap text-right tabular-nums" } },
-  { accessorKey: "description", header: "Description", meta: { className: "w-[220px] whitespace-nowrap text-gray-700" } },
+  { accessorKey: "description", header: "Description", meta: { className: "w-[220px] max-w-[220px] whitespace-normal break-words text-gray-700" } },
   {
     accessorKey: "principal",
     header: "Principal Amount",

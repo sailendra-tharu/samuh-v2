@@ -1,4 +1,3 @@
-
 import { HandCoins, UsersRound, WalletCards } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
@@ -112,16 +111,23 @@ function SavingsPage() {
         ? new Date(existing.date).getTime()
         : Number.NEGATIVE_INFINITY;
 
-      if (!existing || savingDate >= existingDate) {
+      const existingId = existing ? Number(existing.id) : Number.NEGATIVE_INFINITY;
+
+      if (
+        !existing ||
+        savingDate > existingDate ||
+        (savingDate === existingDate && Number(saving.id) > existingId)
+      ) {
         latestByMember.set(memberKey, saving);
       }
 
       return latestByMember;
     }, new Map<number | string, Saving>()).values(),
-  ).sort(
-    (a, b) =>
-      new Date(b.date).getTime() - new Date(a.date).getTime(),
-  );
+  ).sort((a, b) => {
+    const dateDifference = new Date(b.date).getTime() - new Date(a.date).getTime();
+    if (dateDifference !== 0) return dateDifference;
+    return Number(b.id) - Number(a.id);
+  });
 
   const [editingSaving, setEditingSaving] = useState<Saving | null>(null);
   const [deletingSaving, setDeletingSaving] = useState<Saving | null>(null);

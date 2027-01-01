@@ -88,7 +88,11 @@ function LoanDetailPage() {
         const member = members.find((record) => record.id === item.memberId);
         return member ? { ...item, member: member.name } : item;
       })
-      .sort((a, b) => b.date.localeCompare(a.date));
+      .sort((a, b) => {
+        const dateDifference = b.date.localeCompare(a.date);
+        if (dateDifference !== 0) return dateDifference;
+        return Number(b.id) - Number(a.id);
+      });
   }, [loan, loans, members]);
 
   if (!loan) {

@@ -20,6 +20,7 @@ import {
   useGetInvestments,
   useUpdateInvestment,
 } from "@/hook/investments";
+import { useCreateLoss, useCreateProfit } from "@/hook/profit-loss";
 
 type Investment = InvestmentRecord;
 
@@ -33,10 +34,24 @@ const InvestmentSchema = z.object({
   status: z.string().min(1, "Status is required").max(20, "Status must be 20 characters or fewer"),
 });
 
+const ReturnSchema = z.object({
+  date: z.string().min(1, "Date is required"),
+  amount: z.string().refine((value) => Number(value) > 0, "Return amount must be greater than zero"),
+});
+
+const getTodayDate = () => {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+
 type InvestmentFormValues = z.infer<typeof InvestmentSchema>;
+type ReturnFormValues = z.infer<typeof ReturnSchema>;
 
 const investmentDefaults: InvestmentFormValues = {
-  date: "",
+  date: getTodayDate(),
   investor: "",
   investmentAmount: "",
   returnAmount: "",
@@ -62,17 +77,16 @@ const createColumns = (
     accessorKey: "date",
     header: "Date",
     meta: { className: "w-[140px] whitespace-nowrap text-gray-700" },
-    cell: ({ row }) =>
-      new Date(`${row.original.date}T00:00:00`).toLocaleDateString("en-GB", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      }),
+    cell: ({ row }) => {
+      const date = row.original.date.slice(0, 10);
+      const [year, month, day] = date.split("-");
+      return year && month && day ? `${day}-${month}-${year}` : date;
+    },
   },
   {
     accessorKey: "investor",
     header: "Investor",
-    meta: { className: "w-[190px] whitespace-nowrap" },
+    meta: { className: "w-[190px] max-w-[190px] break-words text-gray-700" },
   },
   {
     accessorKey: "investmentAmount",
@@ -107,7 +121,7 @@ const createColumns = (
   {
     accessorKey: "description",
     header: "Description",
-    meta: { className: "w-[260px] whitespace-nowrap text-gray-700" },
+    meta: { className: "w-[260px] max-w-[260px] whitespace-normal break-words text-gray-700" },
   },
   {
     id: "actions",
@@ -155,20 +169,40 @@ function InvestmentPage() {
   const { showToast } = useToast();
   const { canAdd, canEdit, canDelete } = usePagePermissions("investment");
   const {
-    data: investmentRows = [],
+    data: fetchedInvestmentRows = [],
     isLoading,
     error,
     refetch,
   } = useGetInvestments();
+  const investmentRows = [...fetchedInvestmentRows].sort((a, b) => {
+    const dateDifference =
+      new Date(b.date).getTime() - new Date(a.date).getTime();
+    if (dateDifference !== 0) return dateDifference;
+    return Number(b.id) - Number(a.id);
+  });
   const { mutateAsync: createInvestment, isPending: isCreating } = useCreateInvestment();
   const { mutateAsync: updateInvestment, isPending: isUpdating } = useUpdateInvestment();
   const { mutateAsync: deleteInvestment, isPending: isDeleting } = useDeleteInvestment();
+  const { mutateAsync: createProfit, isPending: isRecordingProfit } = useCreateProfit();
+  const { mutateAsync: createLoss, isPending: isRecordingLoss } = useCreateLoss();
+  const isRecordingReturn = isRecordingProfit || isRecordingLoss;
   const [editingInvestment, setEditingInvestment] = useState<Investment | null>(null);
   const [deletingInvestment, setDeletingInvestment] = useState<Investment | null>(null);
+  const [returningInvestment, setReturningInvestment] = useState<Investment | null>(null);
+  const [returnModalOpen, setReturnModalOpen] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const { control, handleSubmit, reset } = useForm<InvestmentFormValues>({
     resolver: zodResolver(InvestmentSchema),
     defaultValues: investmentDefaults,
+    mode: "onChange",
+  });
+  const {
+    control: returnControl,
+    handleSubmit: handleReturnSubmit,
+    reset: resetReturn,
+  } = useForm<ReturnFormValues>({
+    resolver: zodResolver(ReturnSchema),
+    defaultValues: { date: getTodayDate(), amount: "" },
     mode: "onChange",
   });
 
@@ -180,7 +214,7 @@ function InvestmentPage() {
 
   const openAddModal = () => {
     setEditingInvestment(null);
-    reset(investmentDefaults);
+    reset({ ...investmentDefaults, date: getTodayDate() });
     setModalOpen(true);
   };
 
@@ -196,6 +230,21 @@ function InvestmentPage() {
       status: investment.status,
     });
     setModalOpen(true);
+  };
+
+  const openReturnModal = (investment: Investment) => {
+    setReturningInvestment(investment);
+    resetReturn({
+      date: getTodayDate(),
+      amount: String(investment.returnAmount || ""),
+    });
+    setReturnModalOpen(true);
+  };
+
+  const closeReturnModal = () => {
+    setReturnModalOpen(false);
+    setReturningInvestment(null);
+    resetReturn({ date: getTodayDate(), amount: "" });
   };
 
   const totalInvested = investmentRows.reduce(
@@ -235,6 +284,55 @@ function InvestmentPage() {
     }
   };
 
+  const handleReturn = (values: ReturnFormValues) => saveReturn(values);
+
+  const saveReturn = async (values: ReturnFormValues) => {
+    if (!returningInvestment || !canEdit) return;
+
+    const amount = Number(values.amount);
+    const payload = {
+      date: values.date,
+      description: `Investment return - ${returningInvestment.investor}${returningInvestment.description ? ` (${returningInvestment.description})` : ""}`,
+      amount,
+    };
+
+    try {
+      await updateInvestment({
+        id: returningInvestment.id,
+        payload: {
+          date: returningInvestment.date,
+          investor: returningInvestment.investor,
+          investment_amount: returningInvestment.investmentAmount,
+          return: amount,
+          description: returningInvestment.description,
+          charge: returningInvestment.charge,
+          status: "alloted",
+        },
+      });
+      await createProfit(payload);
+
+      if (returningInvestment.charge > 0) {
+        await createLoss({
+          date: values.date,
+          description: `Investment return charge - ${returningInvestment.investor}${returningInvestment.description ? ` (${returningInvestment.description})` : ""}`,
+          amount: returningInvestment.charge,
+        });
+      }
+
+      closeReturnModal();
+      showToast(
+        returningInvestment.charge > 0
+          ? "Investment return recorded in Profit and charge recorded in Loss."
+          : "Investment return recorded and added to Profit.",
+      );
+    } catch (returnError) {
+      showToast(
+        returnError instanceof Error ? returnError.message : "Unable to record investment return.",
+        "error",
+      );
+    }
+  };
+
   const handleDelete = async () => {
     if (!deletingInvestment || !canDelete) return;
 
@@ -253,7 +351,7 @@ function InvestmentPage() {
 
   const investmentColumns = createColumns(
     openEditModal,
-    openEditModal,
+    openReturnModal,
     setDeletingInvestment,
     canEdit,
     canDelete,
@@ -296,7 +394,7 @@ function InvestmentPage() {
             </Button>
           </div>
         ) : null}
-        tableClassName="min-w-[1250px] table-fixed"
+        tableClassName="min-w-[1450px]"
       />
       <FormModal
         open={modalOpen}
@@ -351,6 +449,25 @@ function InvestmentPage() {
             <Button type="button" variant="outline" onClick={handleCloseModal}>Cancel</Button>
             <Button type="submit" disabled={isCreating || isUpdating} className="bg-emerald-600 text-white hover:bg-emerald-700">
               {isCreating || isUpdating ? "Saving…" : "Save"}
+            </Button>
+          </div>
+        </form>
+      </FormModal>
+      <FormModal
+        open={returnModalOpen}
+        onOpenChange={(open) => open ? setReturnModalOpen(true) : closeReturnModal()}
+        title="Record Investment Return"
+        description="Enter the return details below."
+      >
+        <form onSubmit={handleReturnSubmit(handleReturn)} className="space-y-3">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <ControllerField name="date" label="Date" type="date" control={returnControl} />
+            <ControllerField name="amount" label="Return Amount" type="number" control={returnControl} />
+          </div>
+          <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
+            <Button type="button" variant="outline" onClick={closeReturnModal}>Cancel</Button>
+            <Button type="submit" disabled={isUpdating || isRecordingReturn} className="bg-emerald-600 text-white hover:bg-emerald-700">
+              {isUpdating || isRecordingReturn ? "Saving…" : "Save Return"}
             </Button>
           </div>
         </form>

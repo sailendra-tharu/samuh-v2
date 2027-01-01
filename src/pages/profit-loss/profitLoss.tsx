@@ -1,6 +1,6 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { Banknote, Pencil, Trash2, TrendingDown, TrendingUp } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -15,18 +15,21 @@ import { usePagePermissions } from "@/lib/usePagePermissions";
 import { DataTable } from "@/components/ui/data-table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
-  LOSS_ENTRIES_KEY,
-  PROFIT_ENTRIES_KEY,
-  readLossEntries,
-  readProfitEntries,
-  type ProfitEntry,
-} from "@/data/profitEntries";
+  useCreateLoss,
+  useCreateProfit,
+  useDeleteLoss,
+  useDeleteProfit,
+  useGetLosses,
+  useGetProfits,
+  useUpdateLoss,
+  useUpdateProfit,
+} from "@/hook/profit-loss";
+import type { ProfitLossEntry } from "@/api/profit-loss";
 
-type Entry = ProfitEntry;
+type Entry = ProfitLossEntry;
 
 const EntrySchema = z.object({
   date: z.string().min(1, "Date is required"),
-  category: z.string().min(1, "Category is required"),
   description: z.string().min(1, "Description is required"),
   amount: z.string().refine((value) => Number(value) > 0, "Amount must be greater than zero"),
 });
@@ -35,7 +38,6 @@ type EntryFormValues = z.infer<typeof EntrySchema>;
 
 const entryDefaults: EntryFormValues = {
   date: "",
-  category: "",
   description: "",
   amount: "",
 };
@@ -64,14 +66,9 @@ const createColumns = (
       }),
   },
   {
-    accessorKey: "category",
-    header: "Category",
-    meta: { className: "w-[220px] whitespace-nowrap" },
-  },
-  {
     accessorKey: "description",
     header: "Description",
-    meta: { className: "whitespace-nowrap text-gray-700" },
+    meta: { className: "w-[420px] max-w-[420px] whitespace-normal break-words text-gray-700" },
   },
   {
     accessorKey: "amount",
@@ -115,8 +112,14 @@ const createColumns = (
 function ProfitLossPage() {
   const { showToast } = useToast();
   const { canAdd, canEdit, canDelete } = usePagePermissions("profit-loss");
-  const [profitRows, setProfitRows] = useState<ProfitEntry[]>(readProfitEntries);
-  const [lossRows, setLossRows] = useState<ProfitEntry[]>(readLossEntries);
+  const profitQuery = useGetProfits();
+  const lossQuery = useGetLosses();
+  const { mutateAsync: createProfit, isPending: isCreatingProfit } = useCreateProfit();
+  const { mutateAsync: updateProfit, isPending: isUpdatingProfit } = useUpdateProfit();
+  const { mutateAsync: deleteProfit, isPending: isDeletingProfit } = useDeleteProfit();
+  const { mutateAsync: createLoss, isPending: isCreatingLoss } = useCreateLoss();
+  const { mutateAsync: updateLoss, isPending: isUpdatingLoss } = useUpdateLoss();
+  const { mutateAsync: deleteLoss, isPending: isDeletingLoss } = useDeleteLoss();
   const [activeTab, setActiveTab] = useState<"profit" | "loss">("profit");
   const [editingEntry, setEditingEntry] = useState<Entry | null>(null);
   const [deletingEntry, setDeletingEntry] = useState<Entry | null>(null);
@@ -127,12 +130,6 @@ function ProfitLossPage() {
     mode: "onChange",
   });
 
-  useEffect(() => {
-    localStorage.setItem(PROFIT_ENTRIES_KEY, JSON.stringify(profitRows));
-  }, [profitRows]);
-  useEffect(() => {
-    localStorage.setItem(LOSS_ENTRIES_KEY, JSON.stringify(lossRows));
-  }, [lossRows]);
   const handleCloseModal = () => {
     setModalOpen(false);
     setEditingEntry(null);
@@ -142,7 +139,10 @@ function ProfitLossPage() {
   const openAddModal = (tab: "profit" | "loss") => {
     setActiveTab(tab);
     setEditingEntry(null);
-    reset(entryDefaults);
+    reset({
+      ...entryDefaults,
+      date: new Date().toLocaleDateString("en-CA"),
+    });
     setModalOpen(true);
   };
 
@@ -151,40 +151,57 @@ function ProfitLossPage() {
     setEditingEntry(entry);
     reset({
       date: entry.date,
-      category: entry.category,
       description: entry.description,
       amount: String(entry.amount),
     });
     setModalOpen(true);
   };
 
-  const saveEntry = (values: EntryFormValues) => {
+  const saveEntry = async (values: EntryFormValues) => {
     if (editingEntry ? !canEdit : !canAdd) return;
-    const entryValues = { ...values, amount: Number(values.amount) };
-    const updateRows = activeTab === "profit" ? setProfitRows : setLossRows;
-    if (editingEntry) {
-      updateRows((rows) =>
-        rows.map((entry) =>
-          entry.id === editingEntry.id ? ({ ...entry, ...entryValues } as Entry) : entry,
-        ),
-      );
-      showToast(`${activeTab === "profit" ? "Profit" : "Loss"} entry updated successfully.`);
+    const payload = {
+      date: values.date,
+      description: values.description,
+      amount: Number(values.amount),
+    };
+
+    try {
+      if (editingEntry) {
+        if (activeTab === "profit") {
+          await updateProfit({ id: editingEntry.id, payload });
+        } else {
+          await updateLoss({ id: editingEntry.id, payload });
+        }
+        showToast(`${activeTab === "profit" ? "Profit" : "Loss"} entry updated successfully.`);
+      } else {
+        if (activeTab === "profit") {
+          await createProfit(payload);
+        } else {
+          await createLoss(payload);
+        }
+        showToast(`${activeTab === "profit" ? "Profit" : "Loss"} entry added successfully.`);
+      }
       handleCloseModal();
-      return;
+    } catch (saveError) {
+      showToast(saveError instanceof Error ? saveError.message : "Unable to save entry.", "error");
     }
-    const id = `${activeTab === "profit" ? "P" : "L"}-${String(Date.now()).slice(-6)}`;
-    updateRows((rows) => [...rows, { ...entryValues, id } as Entry]);
-    showToast(`${activeTab === "profit" ? "Profit" : "Loss"} entry added successfully.`);
-    handleCloseModal();
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!deletingEntry || !canDelete) return;
 
-    const updateRows = activeTab === "profit" ? setProfitRows : setLossRows;
-    updateRows((rows) => rows.filter((entry) => entry.id !== deletingEntry.id));
-    showToast(`${activeTab === "profit" ? "Profit" : "Loss"} entry deleted successfully.`);
-    setDeletingEntry(null);
+    try {
+      if (activeTab === "profit") {
+        await deleteProfit(deletingEntry.id);
+      } else {
+        await deleteLoss(deletingEntry.id);
+      }
+      showToast(`${activeTab === "profit" ? "Profit" : "Loss"} entry deleted successfully.`);
+      setDeletingEntry(null);
+    } catch (deleteError) {
+      showToast(deleteError instanceof Error ? deleteError.message : "Unable to delete entry.", "error");
+      throw deleteError;
+    }
   };
 
   return (
@@ -196,7 +213,11 @@ function ProfitLossPage() {
         </TabsList>
 
         {(["profit", "loss"] as const).map((tab) => {
-          const entries = tab === "profit" ? profitRows : lossRows;
+          const entries = [...(tab === "profit" ? profitQuery.data ?? [] : lossQuery.data ?? [])].sort((a, b) => {
+            const dateDifference = b.date.localeCompare(a.date);
+            if (dateDifference !== 0) return dateDifference;
+            return b.id.localeCompare(a.id);
+          });
           const total = entries.reduce((sum, entry) => sum + entry.amount, 0);
           const title = tab === "profit" ? "Profit" : "Loss";
           const tableColumns = createColumns(
@@ -208,7 +229,7 @@ function ProfitLossPage() {
             canEdit,
             canDelete,
           );
-          const searchKeys: (keyof Entry)[] = ["id", "category", "description"];
+          const searchKeys: (keyof Entry)[] = ["id", "description"];
           const searchPlaceholder = `Search ${title.toLowerCase()}...`;
           const emptyMessage = `No ${title.toLowerCase()} entries found.`;
           const toolbarAction = canAdd ? (
@@ -239,6 +260,16 @@ function ProfitLossPage() {
               </div>
               <DataTable
                 data={entries}
+                isLoading={tab === "profit" ? profitQuery.isLoading : lossQuery.isLoading}
+                error={
+                  tab === "profit"
+                    ? profitQuery.error?.message ?? null
+                    : lossQuery.error?.message ?? null
+                }
+                onRetry={() => {
+                  if (tab === "profit") void profitQuery.refetch();
+                  else void lossQuery.refetch();
+                }}
                 showImport={canAdd || canEdit}
                 columns={tableColumns}
                 getRowId={(entry) => entry.id}
@@ -261,7 +292,6 @@ function ProfitLossPage() {
         <form onSubmit={handleSubmit(saveEntry)} className="space-y-3">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <ControllerField name="date" label="Date" type="date" control={control} />
-            <ControllerField name="category" label="Category" control={control} />
             <Controller
               name="description"
               control={control}
@@ -277,8 +307,12 @@ function ProfitLossPage() {
           </div>
           <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
             <Button type="button" variant="outline" onClick={handleCloseModal}>Cancel</Button>
-            <Button type="submit" className="bg-emerald-600 text-white hover:bg-emerald-700">
-              Save
+            <Button
+              type="submit"
+              disabled={isCreatingProfit || isCreatingLoss || isUpdatingProfit || isUpdatingLoss}
+              className="bg-emerald-600 text-white hover:bg-emerald-700"
+            >
+              {isCreatingProfit || isCreatingLoss || isUpdatingProfit || isUpdatingLoss ? "Saving…" : "Save"}
             </Button>
           </div>
         </form>
@@ -287,6 +321,7 @@ function ProfitLossPage() {
         open={deletingEntry !== null}
         itemName={deletingEntry?.id ?? `this ${activeTab} entry`}
         onConfirm={handleDelete}
+        isLoading={isDeletingProfit || isDeletingLoss}
         onOpenChange={(open) => {
           if (!open) {
             setDeletingEntry(null);

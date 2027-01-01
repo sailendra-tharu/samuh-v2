@@ -109,12 +109,19 @@ function MemberPage() {
 
   const members: MemberDisplay[] = useMemo(
     () =>
-      memberRecords.map((member) => ({
-        ...member,
-        id: String(member.id),
-        dob: member.dob?.slice(0, 10) ?? "",
-        joined: member.join_date?.slice(0, 10) ?? "",
-      })),
+      memberRecords
+        .map((member) => ({
+          ...member,
+          id: String(member.id),
+          dob: member.dob?.slice(0, 10) ?? "",
+          joined: member.join_date?.slice(0, 10) ?? "",
+        }))
+        .sort((a, b) => {
+          const dateDifference =
+            new Date(b.joined).getTime() - new Date(a.joined).getTime();
+          if (dateDifference !== 0) return dateDifference;
+          return Number(b.id) - Number(a.id);
+        }),
     [memberRecords]
   );
 
@@ -201,6 +208,7 @@ function MemberPage() {
 
     createMember(memberData, {
       onSuccess: () => {
+        setPageIndex(0);
         closeModal();
         showToast("Member created successfully", "success");
       },

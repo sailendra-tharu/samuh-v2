@@ -65,7 +65,11 @@ function SavingDetailPage() {
           ? { ...item, member: recordMember.name, group: recordMember.group }
           : item;
       })
-      .sort((a, b) => b.date.localeCompare(a.date));
+      .sort((a, b) => {
+        const dateDifference = b.date.localeCompare(a.date);
+        if (dateDifference !== 0) return dateDifference;
+        return Number(b.id) - Number(a.id);
+      });
   }, [saving, savings, members]);
 
   const updateSaving = (record: Saving) => {
