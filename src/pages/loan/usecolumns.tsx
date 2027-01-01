@@ -1,5 +1,5 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/button";
 import type { Loan } from "@/data/loans";
@@ -88,6 +88,7 @@ const createActionColumn = (
   onDelete: (loan: Loan) => void,
   canEdit: boolean,
   canDelete: boolean,
+  onAdd?: (loan: Loan) => void,
   stopPropagation = false,
 ): ColumnDef<Loan, unknown> => ({
   id: "actions",
@@ -95,6 +96,21 @@ const createActionColumn = (
   meta: { className: "w-[120px] whitespace-nowrap !px-0" },
   cell: ({ row }) => (
     <div className="flex items-center justify-center -space-x-2">
+      {onAdd && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          aria-label={`Add loan for ${row.original.member}`}
+          onClick={(event) => {
+            if (stopPropagation) event.stopPropagation();
+            onAdd(row.original);
+          }}
+          className="!size-10 p-0 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-900"
+        >
+          <Plus className="!size-5" strokeWidth={2.25} aria-hidden="true" />
+        </Button>
+      )}
       {canEdit && (
         <Button
           type="button"
@@ -131,9 +147,10 @@ export const createLoanColumns = (
   onDelete: (loan: Loan) => void,
   canEdit: boolean,
   canDelete: boolean,
+  onAdd: (loan: Loan) => void,
 ): ColumnDef<Loan, unknown>[] => [
   ...createBaseLoanColumns(),
-  createActionColumn(onEdit, onDelete, canEdit, canDelete, true),
+  createActionColumn(onEdit, onDelete, canEdit, canDelete, onAdd, true),
 ];
 
 export const createPreviousLoanColumns = (

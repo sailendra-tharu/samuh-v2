@@ -9,8 +9,8 @@ import { DataTable } from "@/components/ui/data-table";
 import FormModal from "@/components/form-modal";
 import DeleteConfirmModal from "@/components/delete-confirm-modal";
 import { useToast } from "@/components/use-toast";
-import { useDeleteLoan, useGetLoans, useUpdateLoan } from "@/hook/loans";
-import { useGetMembers } from "@/hook/members";
+import { useDeleteLoan, useGetAllLoans, useUpdateLoan } from "@/hook/loans";
+import { useGetAllMembers } from "@/hook/members";
 import type { LoanPayload } from "@/api/loans";
 import { usePagePermissions } from "@/lib/usePagePermissions";
 import type { Loan } from "@/data/loans";
@@ -55,16 +55,16 @@ function LoanDetailPage() {
     isError: isLoansError,
     error: loansError,
     refetch: refetchLoans,
-  } = useGetLoans(0, 1000);
-  const loans = loanData?.data ?? [];
+  } = useGetAllLoans();
+  const loans = loanData ?? [];
   const {
     data: memberRecords,
     isLoading: isMembersLoading,
     isError: isMembersError,
     error: membersError,
     refetch: refetchMembers,
-  } = useGetMembers(1, 1000);
-  const members = memberRecords?.data ?? [];
+  } = useGetAllMembers();
+  const members = memberRecords ?? [];
   const { mutate: updateLoanRecord } = useUpdateLoan();
   const { mutate: deleteLoanRecord } = useDeleteLoan();
   const [editingLoan, setEditingLoan] = useState<Loan | null>(null);
@@ -82,8 +82,7 @@ function LoanDetailPage() {
         item.id !== loan.id &&
         (loan.memberId !== undefined && item.memberId !== undefined
           ? item.memberId === loan.memberId
-          : item.member.trim().toLocaleLowerCase() === loan.member.trim().toLocaleLowerCase()) &&
-        item.date.slice(0, 10) < loan.date.slice(0, 10),
+          : item.member.trim().toLocaleLowerCase() === loan.member.trim().toLocaleLowerCase()),
       )
       .map((item) => {
         const member = members.find((record) => record.id === item.memberId);

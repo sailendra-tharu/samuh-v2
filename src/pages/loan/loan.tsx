@@ -1,18 +1,21 @@
 
 import { Banknote, HandCoins, ReceiptText, Wallet } from "lucide-react";
 import { useNavigate } from "react-router";
-import { useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { useEffect, useState } from "react";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 
 import { Button } from "@/components/button";
 import DashboardStatCard from "@/components/dashboardStatCard";
 import { DataTable } from "@/components/ui/data-table";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import FormModal from "@/components/form-modal";
 import { ControllerField } from "@/components/controller";
 import DeleteConfirmModal from "@/components/delete-confirm-modal";
 import { useToast } from "@/components/use-toast";
+import { useGetAllMembers } from "@/hook/members";
 
 import type { Loan } from "@/data/loans";
 import type { LoanPayload } from "@/api/loans";
@@ -20,14 +23,15 @@ import type { LoanPayload } from "@/api/loans";
 import {
   useCreateLoan,
   useDeleteLoan,
-  useGetLoans,
+  useGetAllLoans,
   useUpdateLoan,
 } from "@/hook/loans";
 
 import { createLoanColumns } from "@/pages/loan/usecolumns";
+import { getLocalDateInputValue } from "@/lib/date";
 
 const LoanFormSchema = z.object({
-  member: z.string().min(1, "Member ID is required"),
+  member: z.string().min(1, "Select a registered member"),
   date: z.string().optional(),
   term: z.string().min(1, "Term is required"),
   status: z.enum(["active", "completed", "defaulted"]),
@@ -101,25 +105,16 @@ function toLoanPayload(
 function LoanPage() {
   const navigate = useNavigate();
   const { showToast } = useToast();
-
-  const [pageIndex, setPageIndex] = useState(0);
-  const [pageSize, setPageSize] = useState(10);
-
-  // Fetch loans
+  const { data: members = [], isLoading: isMembersLoading } = useGetAllMembers();
   const {
-    data: paginatedLoans,
+    data: allLoans = [],
     isLoading: isLoansLoading,
     isError: isLoansError,
     error: loansError,
     refetch: refetchLoans,
-  } = useGetLoans(pageIndex * pageSize, pageSize);
+  } = useGetAllLoans();
 
-  const loanData = paginatedLoans?.data ?? [];
-
-  const loanRowCount =
-    paginatedLoans?.pagination?.rowCount ??
-    paginatedLoans?.pagination?.totalItems ??
-    loanData.length;
+  const loanRowCount = allLoans.length;
 
   // Loan mutations
   const { mutate: createLoan, mutateAsync: createLoanAsync } =
@@ -132,14 +127,81 @@ function LoanPage() {
   const [deletingLoan, setDeletingLoan] = useState<Loan | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
 
-  const { control, handleSubmit, reset } = useForm<LoanFormValues>({
+  const { control, handleSubmit, reset, setValue } = useForm<LoanFormValues>({
     resolver: zodResolver(LoanFormSchema),
     defaultValues: loanDefaults,
     mode: "onChange",
   });
+  const selectedMemberId = useWatch({ control, name: "member" });
+  const watchedTerm = useWatch({ control, name: "term" });
+  const watchedPrincipal = useWatch({ control, name: "principal" });
+  const watchedPaidPrincipal = useWatch({ control, name: "paidPrincipal" });
+
+  useEffect(() => {
+    if (editingLoan || !selectedMemberId) return;
+
+    const memberId = Number(selectedMemberId);
+    const outstandingFine = allLoans
+      .filter((loan) => loan.memberId === memberId)
+      .reduce((balance, loan) => balance + loan.fine - loan.finePaid, 0);
+
+    setValue("finePaid", String(Math.max(outstandingFine, 0)), {
+      shouldValidate: true,
+    });
+  }, [allLoans, editingLoan, selectedMemberId, setValue]);
+
+  useEffect(() => {
+    const principal = Number(watchedPrincipal) || 0;
+    const paidPrincipal = Number(watchedPaidPrincipal) || 0;
+    const remainingPrincipal = Math.max(principal - paidPrincipal, 0);
+
+    setValue("remainingPrincipal", String(remainingPrincipal), {
+      shouldValidate: true,
+    });
+  }, [setValue, watchedPaidPrincipal, watchedPrincipal]);
+
+  useEffect(() => {
+    const principal = Number(watchedPrincipal) || 0;
+    const baseTierPrincipal = Math.min(Math.max(principal, 0), 50_000);
+    const excessPrincipal = Math.max(principal - 50_000, 0);
+    const interest = baseTierPrincipal * 0.0075 + excessPrincipal * 0.01;
+
+    setValue("interest", interest > 0 ? String(Math.round(interest)) : "0", {
+      shouldValidate: true,
+    });
+  }, [setValue, watchedPrincipal]);
+
+  useEffect(() => {
+    const rawTerm = String(watchedTerm ?? "").trim().toLowerCase();
+    const termValue = Number.parseFloat(rawTerm);
+    const termMonths = /\b(month|months|mo|mos)\b/.test(rawTerm)
+      ? termValue
+      : termValue * 12;
+    const principal = Number(watchedPrincipal) || 0;
+    const emi = termMonths > 0 ? principal / termMonths : 0;
+
+    setValue("emi", emi > 0 ? String(Math.round(emi)) : "0", {
+      shouldValidate: true,
+    });
+  }, [setValue, watchedPrincipal, watchedTerm]);
 
   // Use member names returned directly by the Loan API.
-  const loanRows = loanData;
+  const loanRows = Array.from(
+    allLoans.reduce((latestByMember, loan) => {
+      const memberKey =
+        loan.memberId ?? loan.member.trim().toLocaleLowerCase();
+      const currentLatest = latestByMember.get(memberKey);
+
+      if (
+        !currentLatest ||
+        new Date(loan.date).getTime() >= new Date(currentLatest.date).getTime()
+      ) {
+        latestByMember.set(memberKey, loan);
+      }
+
+      return latestByMember;
+    }, new Map<number | string, Loan>()).values(),
+  ).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
   const handleCloseModal = () => {
     setModalOpen(false);
@@ -149,7 +211,33 @@ function LoanPage() {
 
   const openAddModal = () => {
     setEditingLoan(null);
-    reset(loanDefaults);
+    reset({ ...loanDefaults, date: getLocalDateInputValue() });
+    setModalOpen(true);
+  };
+
+  const openAddForMember = (loan: Loan) => {
+    const previousLoan = allLoans
+      .filter((record) => record.memberId === loan.memberId)
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
+
+    setEditingLoan(null);
+    reset({
+      ...loanDefaults,
+      member: String(loan.memberId ?? ""),
+      date: getLocalDateInputValue(),
+      term: previousLoan ? String(Number.parseFloat(previousLoan.term) || "") : "",
+      principal: previousLoan ? String(previousLoan.principal) : loanDefaults.principal,
+      paidPrincipal: previousLoan
+        ? String(
+            Math.min(
+              previousLoan.principal,
+              (previousLoan.paidPrincipal ||
+                Math.max(previousLoan.principal - previousLoan.remainingPrincipal, 0)) +
+                previousLoan.emi,
+            ),
+          )
+        : loanDefaults.paidPrincipal,
+    });
     setModalOpen(true);
   };
 
@@ -158,7 +246,7 @@ function LoanPage() {
 
     reset({
       member: String(loan.memberId ?? ""),
-      date: loan.date,
+      date: loan.date.slice(0, 10),
       term: String(Number.parseFloat(loan.term) || ""),
       status:
         loan.status === "Paid"
@@ -276,6 +364,7 @@ function LoanPage() {
     setDeletingLoan,
     true,
     true,
+    openAddForMember,
   );
 
   const isLoading = isLoansLoading;
@@ -359,18 +448,6 @@ function LoanPage() {
         onRetry={refetch}
         showImport
         onDataChange={handleImport}
-        pagination={{
-          pageIndex,
-          pageSize,
-          rowCount: loanRowCount,
-          onPaginationChange: ({
-            pageIndex: nextPageIndex,
-            pageSize: nextPageSize,
-          }) => {
-            setPageIndex(nextPageIndex);
-            setPageSize(nextPageSize);
-          },
-        }}
         onRowClick={(loan) => navigate(`/loans/${loan.id}`)}
         toolbarAction={
           <div className="flex flex-wrap items-center justify-end gap-2">
@@ -395,18 +472,65 @@ function LoanPage() {
       >
         <form onSubmit={handleSubmit(saveLoan)} className="space-y-3">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <ControllerField
+            <Controller
               name="member"
-              label="Member ID"
-              type="number"
               control={control}
+              render={({ field, fieldState }) => (
+                <div className="mb-3 min-w-0">
+                  <label className="mb-2 block text-sm font-semibold text-primary">
+                    Member Name
+                  </label>
+                  <Select {...field} disabled={isMembersLoading}>
+                    <option value="">
+                      {isMembersLoading ? "Loading members..." : "Select a member"}
+                    </option>
+                    {editingLoan?.memberId &&
+                      !members.some((member) => member.id === editingLoan.memberId) && (
+                        <option value={String(editingLoan.memberId)}>
+                          {editingLoan.member} (not in registered members)
+                        </option>
+                      )}
+                    {members.map((member) => (
+                      <option key={member.id} value={String(member.id)}>
+                        {member.name}
+                      </option>
+                    ))}
+                  </Select>
+                  {fieldState.error && (
+                    <p className="mt-1 text-xs text-red-600">{fieldState.error.message}</p>
+                  )}
+                </div>
+              )}
             />
 
-            <ControllerField
+            <Controller
               name="date"
-              label="Date"
-              type="date"
               control={control}
+              render={({ field, fieldState }) => (
+                <div className="mb-3 min-w-0">
+                  <label
+                    htmlFor="loan-date"
+                    className="mb-2 block text-sm font-semibold text-primary"
+                  >
+                    Date
+                  </label>
+                  <Input
+                    id="loan-date"
+                    name={field.name}
+                    type="date"
+                    value={field.value ?? ""}
+                    onBlur={field.onBlur}
+                    onChange={(event) => field.onChange(event.currentTarget.value)}
+                    ref={field.ref}
+                    className="w-full"
+                  />
+                  {fieldState.error && (
+                    <p className="mt-1 text-xs text-red-600">
+                      {fieldState.error.message}
+                    </p>
+                  )}
+                </div>
+              )}
             />
 
             <ControllerField
@@ -492,6 +616,7 @@ function LoanPage() {
               name="interest"
               label="Interest"
               type="number"
+              readOnly
               control={control}
             />
 
@@ -503,15 +628,8 @@ function LoanPage() {
             />
 
             <ControllerField
-              name="paidPrincipal"
-              label="Paid principal"
-              type="number"
-              control={control}
-            />
-
-            <ControllerField
               name="remainingPrincipal"
-              label="Remaining principal"
+              label="Remaining Principal"
               type="number"
               control={control}
             />

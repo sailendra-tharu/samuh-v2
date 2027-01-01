@@ -1,7 +1,7 @@
 
 import { HandCoins, UsersRound, WalletCards } from "lucide-react";
-import { useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { useEffect, useState } from "react";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useNavigate } from "react-router";
@@ -12,19 +12,23 @@ import FormModal from "@/components/form-modal";
 import DeleteConfirmModal from "@/components/delete-confirm-modal";
 import { useToast } from "@/components/use-toast";
 import { DataTable } from "@/components/ui/data-table";
+import { Select } from "@/components/ui/select";
 import { ControllerField } from "@/components/controller";
 import type { SavingPayload } from "@/api/savings";
 import {
   useCreateSaving,
   useDeleteSaving,
+  useGetAllSavings,
   useGetSavings,
   useUpdateSaving,
 } from "@/hook/savings";
+import { useGetAllMembers } from "@/hook/members";
 import { createSavingColumns } from "@/pages/savings/usecolumns";
 import type { Saving } from "@/data/savings";
+import { getLocalDateInputValue } from "@/lib/date";
 
 const SavingFormSchema = z.object({
-  member: z.string().min(1, "Member ID is required"),
+  member: z.string().min(1, "Select a registered member"),
   date: z.string().optional(),
   newMember: z.string(),
   payment: z.string(),
@@ -40,7 +44,7 @@ const savingDefaults: SavingFormValues = {
   member: "",
   date: "",
   newMember: "0",
-  payment: "0",
+  payment: "1100",
   description: "",
   fine: "0",
   finePaid: "0",
@@ -82,6 +86,13 @@ function SavingsPage() {
     paginatedSavings?.pagination?.rowCount ??
     savingsData.length;
 
+  const { data: members = [], isLoading: isMembersLoading } = useGetAllMembers();
+  const {
+    data: allSavings = [],
+    isLoading: isAllSavingsLoading,
+    isError: isAllSavingsError,
+  } = useGetAllSavings();
+
   const { mutate: createSaving, mutateAsync: createSavingAsync } =
     useCreateSaving();
 
@@ -116,11 +127,25 @@ function SavingsPage() {
   const [deletingSaving, setDeletingSaving] = useState<Saving | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
 
-  const { control, handleSubmit, reset } = useForm<SavingFormValues>({
+  const { control, handleSubmit, reset, setValue } = useForm<SavingFormValues>({
     resolver: zodResolver(SavingFormSchema),
     defaultValues: savingDefaults,
     mode: "onChange",
   });
+  const selectedMemberId = Number(useWatch({ control, name: "member" }));
+  const enteredPayment = Number(useWatch({ control, name: "payment" })) || 0;
+  const outstandingFine = allSavings
+    .filter((saving) => saving.memberId === selectedMemberId)
+    .reduce((balance, saving) => balance + saving.fine - saving.finePaid, 0);
+
+  useEffect(() => {
+    if (!modalOpen || editingSaving) return;
+    setValue(
+      "finePaid",
+      enteredPayment > 0 ? String(Math.max(outstandingFine, 0)) : "0",
+      { shouldValidate: true },
+    );
+  }, [editingSaving, enteredPayment, modalOpen, outstandingFine, setValue]);
 
   const handleCloseModal = () => {
     setModalOpen(false);
@@ -130,7 +155,17 @@ function SavingsPage() {
 
   const openAddModal = () => {
     setEditingSaving(null);
-    reset(savingDefaults);
+    reset({ ...savingDefaults, date: getLocalDateInputValue() });
+    setModalOpen(true);
+  };
+
+  const openAddForMember = (saving: Saving) => {
+    setEditingSaving(null);
+    reset({
+      ...savingDefaults,
+      member: String(saving.memberId ?? ""),
+      date: getLocalDateInputValue(),
+    });
     setModalOpen(true);
   };
 
@@ -169,6 +204,16 @@ function SavingsPage() {
 
   const saveSaving = (values: SavingFormValues) => {
     const savingData = toSavingPayload(values);
+
+    if (!editingSaving && isAllSavingsError) {
+      showToast("Unable to check the member's outstanding fine. Try again.", "error");
+      return;
+    }
+
+    if (!editingSaving && isAllSavingsLoading) {
+      showToast("Please wait while saving history loads.", "error");
+      return;
+    }
 
     if (
       !Number.isInteger(savingData.member_id) ||
@@ -216,6 +261,8 @@ function SavingsPage() {
     setDeletingSaving,
     true,
     true,
+    true,
+    openAddForMember,
   );
 
   const isLoading = isSavingsLoading;
@@ -345,11 +392,35 @@ function SavingsPage() {
       >
         <form onSubmit={handleSubmit(saveSaving)} className="space-y-3">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <ControllerField
+            <Controller
               name="member"
-              label="Member ID"
-              type="number"
               control={control}
+              render={({ field, fieldState }) => (
+                <div className="mb-3 min-w-0">
+                  <label className="mb-2 block text-sm font-semibold text-primary">
+                    Member Name
+                  </label>
+                  <Select {...field} disabled={isMembersLoading}>
+                    <option value="">
+                      {isMembersLoading ? "Loading members..." : "Select a member"}
+                    </option>
+                    {editingSaving?.memberId &&
+                      !members.some((member) => member.id === editingSaving.memberId) && (
+                        <option value={String(editingSaving.memberId)}>
+                          {editingSaving.member} (not in registered members)
+                        </option>
+                      )}
+                    {members.map((member) => (
+                      <option key={member.id} value={String(member.id)}>
+                        {member.name}
+                      </option>
+                    ))}
+                  </Select>
+                  {fieldState.error && (
+                    <p className="mt-1 text-xs text-red-600">{fieldState.error.message}</p>
+                  )}
+                </div>
+              )}
             />
 
             <ControllerField
@@ -431,6 +502,7 @@ function SavingsPage() {
 
             <Button
               type="submit"
+              disabled={!editingSaving && isAllSavingsLoading}
               className="bg-emerald-600 text-white hover:bg-emerald-700"
             >
               Save

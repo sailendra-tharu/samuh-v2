@@ -1,5 +1,5 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/button";
 import type { Saving } from "@/data/savings";
@@ -11,6 +11,7 @@ export const createSavingColumns = (
   canEdit: boolean,
   canDelete: boolean,
   stopPropagation = true,
+  onAdd?: (saving: Saving) => void,
 ): ColumnDef<Saving, unknown>[] => [
   {
     id: "serial",
@@ -67,6 +68,21 @@ export const createSavingColumns = (
     meta: { className: "w-[120px] whitespace-nowrap !px-0" },
     cell: ({ row }) => (
       <div className="flex items-center justify-center -space-x-2">
+        {onAdd && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-label={`Add saving for ${row.original.member}`}
+            className="!size-10 p-0 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-900"
+            onClick={(event) => {
+              if (stopPropagation) event.stopPropagation();
+              onAdd(row.original);
+            }}
+          >
+            <Plus className="!size-5" strokeWidth={2.25} aria-hidden="true" />
+          </Button>
+        )}
         {canEdit && (
           <Button
             type="button"

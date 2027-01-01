@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   createMember,
   deleteMember,
+  getAllMembers,
   getMembers,
   updateMember,
   type PaginatedResponse,
@@ -28,6 +29,12 @@ export const useGetMembers = (page = 1, limit = 10) =>
   useQuery<PaginatedResponse<MemberRecord>, Error>({
     queryKey: memberQueryKeys.list(page, limit),
     queryFn: () => getMembers(page, limit),
+  });
+
+export const useGetAllMembers = () =>
+  useQuery({
+    queryKey: [...memberQueryKeys.all, 'all-pages'],
+    queryFn: () => getAllMembers(100),
   });
 
 export const useCreateMember = () => {

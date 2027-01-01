@@ -119,6 +119,29 @@ export const getSavings = async (
   };
 };
 
+export const getAllSavings = async (limit = 100): Promise<SavingRecord[]> => {
+  const allSavings: SavingRecord[] = [];
+  let page = 1;
+
+  while (true) {
+    const response = await getSavings(page, limit);
+    allSavings.push(...response.data);
+
+    const pagination = response.pagination;
+    if (
+      pagination?.hasNextPage === false ||
+      (pagination?.totalPages !== undefined && page >= pagination.totalPages) ||
+      response.data.length < limit
+    ) {
+      break;
+    }
+
+    page += 1;
+  }
+
+  return allSavings;
+};
+
 // Update saving
 export const updateSaving = async (
   id: string,

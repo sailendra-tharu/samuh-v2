@@ -11,8 +11,8 @@ import { DataTable } from "@/components/ui/data-table";
 import { useToast } from "@/components/use-toast";
 import type { SavingPayload } from "@/api/savings";
 import type { Saving } from "@/data/savings";
-import { useDeleteSaving, useGetSavings, useUpdateSaving } from "@/hook/savings";
-import { useGetMembers } from "@/hook/members";
+import { useDeleteSaving, useGetAllSavings, useUpdateSaving } from "@/hook/savings";
+import { useGetAllMembers } from "@/hook/members";
 import { usePagePermissions } from "@/lib/usePagePermissions";
 import { createSavingColumns } from "@/pages/savings/usecolumns";
 
@@ -29,16 +29,16 @@ function SavingDetailPage() {
     isError: isSavingsError,
     error: savingsError,
     refetch: refetchSavings,
-  } = useGetSavings(1, 1000);
-  const savings = savingsData?.data ?? [];
+  } = useGetAllSavings();
+  const savings = savingsData ?? [];
   const {
     data: memberRecords,
     isLoading: isMembersLoading,
     isError: isMembersError,
     error: membersError,
     refetch: refetchMembers,
-  } = useGetMembers(1, 1000);
-  const members = memberRecords?.data ?? [];
+  } = useGetAllMembers();
+  const members = memberRecords ?? [];
   const { mutate: updateSavingRecord } = useUpdateSaving();
   const { mutate: deleteSavingRecord } = useDeleteSaving();
   const [editingSaving, setEditingSaving] = useState<Saving | null>(null);
@@ -50,15 +50,14 @@ function SavingDetailPage() {
   const saving = savingRecord
     ? { ...savingRecord, member: member?.name ?? savingRecord.member, group: member?.group ?? savingRecord.group }
     : undefined;
-  const previousSavings = useMemo(() => {
+  const memberSavings = useMemo(() => {
     if (!saving) return [];
     return savings
       .filter((item) =>
         item.id !== saving.id &&
         (saving.memberId !== undefined && item.memberId !== undefined
           ? item.memberId === saving.memberId
-          : item.member.trim().toLocaleLowerCase() === saving.member.trim().toLocaleLowerCase()) &&
-        item.date.slice(0, 10) < saving.date.slice(0, 10),
+          : item.member.trim().toLocaleLowerCase() === saving.member.trim().toLocaleLowerCase()),
       )
       .map((item) => {
         const recordMember = members.find((record) => record.id === item.memberId);
@@ -144,7 +143,7 @@ function SavingDetailPage() {
     canDelete,
     false,
   );
-  const historyData = previousSavings;
+  const historyData = memberSavings;
   const isLoading = isSavingsLoading || isMembersLoading;
   const error = isSavingsError
     ? savingsError.message || "Unable to load savings."

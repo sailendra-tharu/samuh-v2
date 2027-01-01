@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   createLoan,
   deleteLoan,
+  getAllLoans,
   getLoans,
   updateLoan,
   type LoanDeleteResponse,
@@ -22,6 +23,12 @@ export const useGetLoans = (page = 1, limit = 10) =>
   useQuery<PaginatedLoanResponse, Error>({
     queryKey: loanQueryKeys.list(page, limit),
     queryFn: () => getLoans(page, limit),
+  });
+
+export const useGetAllLoans = () =>
+  useQuery({
+    queryKey: [...loanQueryKeys.all, 'all-pages'],
+    queryFn: () => getAllLoans(100),
   });
 
 export const useCreateLoan = () => {

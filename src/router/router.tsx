@@ -16,7 +16,6 @@ const Loan = lazy(() => import("@/pages/loan/loan"));
 const LoanDetail = lazy(() => import("@/pages/loan/loanDetail"));
 const Investment = lazy(() => import("@/pages/investment/investment"));
 const ProfitLoss = lazy(() => import("@/pages/profit-loss/profitLoss"));
-const Generate = lazy(() => import("@/pages/generate/generate"));
 const Account = lazy(() => import("@/pages/account/account"));
 const SamuhAccount = lazy(() => import("@/pages/account/samuhAccount.tsx"));
 const AppLayout = lazy(() => import("@/layout/appLayout"));
@@ -83,10 +82,6 @@ export const router = createBrowserRouter([
           {
             path: "/profit-loss",
             element: <ProfitLoss />,
-          },
-          {
-            path: "/generate",
-            element: <Generate />,
           },
           {
             path: "/account",

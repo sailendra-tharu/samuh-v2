@@ -141,6 +141,22 @@ export const getLoans = async (
   };
 };
 
+export const getAllLoans = async (limit = 100): Promise<LoanRecord[]> => {
+  const allLoans = new Map<string, LoanRecord>();
+  let offset = 0;
+
+  while (true) {
+    const response = await getLoans(offset, limit);
+    const newRecords = response.data.filter((loan) => !allLoans.has(loan.id));
+    newRecords.forEach((loan) => allLoans.set(loan.id, loan));
+
+    if (response.data.length < limit || newRecords.length === 0) break;
+    offset += limit;
+  }
+
+  return Array.from(allLoans.values());
+};
+
 // Create loan
 export const createLoan = async (
   loanData: LoanPayload

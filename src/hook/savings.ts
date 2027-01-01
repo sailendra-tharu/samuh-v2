@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   createSaving,
   deleteSaving,
+  getAllSavings,
   getSavings,
   updateSaving,
   type PaginatedSavingResponse,
@@ -22,6 +23,12 @@ export const useGetSavings = (page = 1, limit = 10) =>
   useQuery<PaginatedSavingResponse, Error>({
     queryKey: savingQueryKeys.list(page, limit),
     queryFn: () => getSavings(page, limit),
+  });
+
+export const useGetAllSavings = () =>
+  useQuery({
+    queryKey: [...savingQueryKeys.all, 'all-pages'],
+    queryFn: () => getAllSavings(100),
   });
 
 export const useCreateSaving = () => {

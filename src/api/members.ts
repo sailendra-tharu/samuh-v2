@@ -72,6 +72,29 @@ export const getMembers = async (
   return { data: [], pagination: { totalItems: 0, limit } };
 };
 
+export const getAllMembers = async (limit = 100): Promise<MemberRecord[]> => {
+  const allMembers: MemberRecord[] = [];
+  let page = 1;
+
+  while (true) {
+    const response = await getMembers(page, limit);
+    allMembers.push(...response.data);
+
+    const pagination = response.pagination;
+    if (
+      pagination?.hasNextPage === false ||
+      (pagination?.totalPages !== undefined && page >= pagination.totalPages) ||
+      response.data.length < limit
+    ) {
+      break;
+    }
+
+    page += 1;
+  }
+
+  return allMembers;
+};
+
 // Update member
 export const updateMember = async (
   id: number,
