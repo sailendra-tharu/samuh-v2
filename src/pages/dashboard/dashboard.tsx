@@ -16,35 +16,70 @@ import { ChartBarMultiple } from "@/pages/dashboard/barcharts";
 import DashboardMetricsLineChart from "@/pages/dashboard/financialLineChart";
 import { ChartPieSavingsLoans } from "@/pages/dashboard/piecharts";
 import TopContributorsCard from "@/pages/dashboard/topContributorsCard";
-import { readLossEntries, readProfitEntries } from "@/data/profitEntries";
-import { useGetDashboard } from "@/hook/dashboard";
+import { useGetDashboard, useGetDashboardCharts } from "@/hook/dashboard";
+import { useGetAllSavings } from "@/hook/savings";
 
 function Dashboard() {
   const { data: summary } = useGetDashboard();
-  const profitEntries = readProfitEntries();
-  const lossEntries = readLossEntries();
+  const { data: chartData = [] } = useGetDashboardCharts(12);
+  const { data: allSavings = [] } = useGetAllSavings();
   const totalMembers = summary?.totalMembers ?? 0;
   const totalSavings = summary?.totalSaving ?? 0;
   const totalLoanIssued = summary?.totalLoanIssued ?? 0;
   const outstandingBalance = summary?.remainingLoan ?? 0;
   const paidLoan = summary?.paidLoan ?? 0;
   const activeLoans = summary?.activeLoan ?? 0;
-  const totalProfit = profitEntries.reduce((total, entry) => total + entry.amount, 0);
+  const totalProfit = summary?.totalProfit ?? 0;
+  const investmentFunds = summary?.investmentFunds ?? 0;
+  const totalLoss = summary?.totalLoss ?? 0;
   const today = new Date();
   const currentMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
-  const currentMonthProfit = profitEntries
-    .filter((entry) => entry.date.slice(0, 7) === currentMonth)
-    .reduce((total, entry) => total + entry.amount, 0);
+  const currentMonthProfit = chartData.find((entry) => entry.month === currentMonth)?.profit ?? 0;
   const totalCollection = totalProfit + totalSavings;
-  const totalLoss = lossEntries.reduce((total, entry) => total + entry.amount, 0);
-  const chartMonths = [{
-    key: "summary",
-    month: "All time",
-    savings: totalSavings,
-    loans: totalLoanIssued,
-    collection: totalCollection,
-    profit: totalProfit,
-  }];
+  const chartMonths = chartData.map((entry) => {
+    const [yearText, monthText] = entry.month.split("-");
+    const year = Number(yearText);
+    const monthNumber = Number(monthText);
+    const monthDate =
+      Number.isFinite(year) && Number.isFinite(monthNumber)
+        ? new Date(year, monthNumber - 1, 1)
+        : null;
+
+    return {
+      key: entry.month,
+      month: monthDate
+        ? monthDate.toLocaleDateString("en-US", { month: "short" })
+        : entry.month,
+      savings: entry.saving,
+      loans: 0,
+      collection: entry.totalCollection,
+      profit: entry.profit,
+    };
+  });
+
+  const topContributors = Array.from(
+    allSavings.reduce((rankings, saving) => {
+      const name = saving.member?.trim();
+      const payment = Number(saving.payment) || 0;
+      if (!name || payment <= 0) return rankings;
+
+      const memberKey = saving.memberId ?? name;
+      const current = rankings.get(memberKey) ?? {
+        name,
+        contributions: 0,
+        total: 0,
+      };
+
+      rankings.set(memberKey, {
+        name,
+        contributions: current.contributions + 1,
+        total: current.total + payment,
+      });
+      return rankings;
+    }, new Map<number | string, { name: string; contributions: number; total: number }>()).values(),
+  )
+    .sort((a, b) => b.total - a.total)
+    .slice(0, 5);
 
   return (
     <>
@@ -123,7 +158,7 @@ function Dashboard() {
           />
           <DashboardStatCard
             icon={Landmark}
-            value="—"
+            value={investmentFunds.toLocaleString()}
             label="Investment funds"
             iconContainerClassName="bg-red-50 text-red-700"
           />
@@ -145,7 +180,7 @@ function Dashboard() {
         </div>
         <div className="mt-6 grid items-stretch gap-4 lg:grid-cols-2">
           <DashboardMetricsLineChart data={chartMonths} />
-          <TopContributorsCard contributors={[]} />
+          <TopContributorsCard contributors={topContributors} />
         </div>
       </section>
     </>

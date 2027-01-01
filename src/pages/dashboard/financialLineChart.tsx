@@ -19,16 +19,16 @@ type MonthlyData = {
 
 const chartConfig = {
   collection: {
-    label: "Total collection",
+    label: "Collection",
     color: "var(--color-brand-accent)",
   },
   profit: {
-    label: "Total profit",
+    label: "Profit",
     color: "var(--color-loan-health)",
   },
   savings: {
-    label: "Total savings",
-    color: "var(--color-blue-600)",
+    label: "Savings",
+    color: "#2563eb",
   },
 } satisfies ChartConfig;
 
@@ -71,7 +71,7 @@ function DashboardMetricsLineChart({ data }: { data: MonthlyData[] }) {
               connectNulls
               activeDot={{ r: 7, fill: "var(--color-collection)" }}
             />
-            <Line
+          <Line
               type="monotone"
               dataKey="profit"
               stroke="var(--color-profit)"
@@ -80,7 +80,7 @@ function DashboardMetricsLineChart({ data }: { data: MonthlyData[] }) {
               connectNulls
               activeDot={{ r: 7, fill: "var(--color-profit)" }}
             />
-            <Line
+             <Line
               type="monotone"
               dataKey="savings"
               stroke="var(--color-savings)"

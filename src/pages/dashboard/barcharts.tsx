@@ -9,17 +9,17 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart";
 
-export const description = "Total savings and loans";
+export const description = "Total savings and profit";
 
-type MonthlyData = { key: string; month: string; savings: number; loans: number };
+type MonthlyData = { key: string; month: string; savings: number; profit: number };
 
 const chartConfig = {
   savings: {
     label: "Savings",
     color: "var(--color-brand-accent)",
   },
-  loans: {
-    label: "Loans",
+  profit: {
+    label: "Profit",
     color: "var(--color-red-600)",
   },
 } satisfies ChartConfig;
@@ -30,12 +30,12 @@ export function ChartBarMultiple({ data }: { data: MonthlyData[] }) {
       <CardHeader className="pb-2">
         <CardTitle>
           <Text as="span" size="base" weight="medium">
-            Savings and Loans
+            Savings and Profit
           </Text>
         </CardTitle>
         <CardDescription>
           <Text as="span" size="sm" className="text-muted-foreground">
-            Total savings collected and total loans issued
+            Total savings collected and total profit earned
           </Text>
         </CardDescription>
       </CardHeader>
@@ -58,7 +58,7 @@ export function ChartBarMultiple({ data }: { data: MonthlyData[] }) {
             />
             <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="dot" />} />
             <Bar dataKey="savings" fill="var(--color-brand-accent)" radius={4} />
-            <Bar dataKey="loans" fill="var(--color-red-600)" radius={4} />
+            <Bar dataKey="profit" fill="var(--color-red-600)" radius={4} />
           </BarChart>
         </ChartContainer>
       </CardContent>
