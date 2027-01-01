@@ -9,8 +9,6 @@ import {
   CreditCard,
   LayoutDashboard,
   LogOut,
-  RefreshCw,
-  Settings,
   TrendingUp,
   UsersRound,
   Wallet,
@@ -23,26 +21,6 @@ import { useAuth } from "@/provider/useAuth";
 import { Button } from "@/components/button";
 import Text from "@/components/text";
 
-function GenerateIcon({ size = 18, strokeWidth = 2.2 }: { size?: number; strokeWidth?: number }) {
-  return (
-    <span
-      className="relative grid shrink-0 place-items-center"
-      style={{ width: size, height: size }}
-    >
-      <RefreshCw
-        className="absolute inset-0 size-full"
-        strokeWidth={strokeWidth}
-        aria-hidden="true"
-      />
-      <Settings
-        className="relative size-[55%] fill-current"
-        strokeWidth={strokeWidth}
-        aria-hidden="true"
-      />
-    </span>
-  );
-}
-
 const navigationItems = [
   { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard", module: "dashboard" },
   { label: "Members", icon: UsersRound, path: "/members", module: "members" },
@@ -51,7 +29,6 @@ const navigationItems = [
   { label: "Investment", icon: TrendingUp, path: "/investment", module: "investment" },
   { label: "Profit & Loss", icon: ChartNoAxesCombined, path: "/profit-loss", module: "profit-loss" },
   { label: "Account", icon: CircleUserRound, path: "/account", module: "account" },
-  { label: "Generate", icon: GenerateIcon, path: "/generate", module: "generate" },
 ];
 
 interface SidebarProps {
